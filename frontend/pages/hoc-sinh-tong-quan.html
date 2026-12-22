@@ -2105,6 +2105,13 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
           });
         });
+
+        if (vungSuKienCal) {
+          ganSuKienDeXuatDoiLich(vungSuKienCal, {
+            thongBao: hienThongBaoHs,
+            taiLai: () => Promise.all([taiTatCaDonHs(), taiTongQuanHocSinh()]),
+          });
+        }
       }
 
       function renderTatCaDonHs() {
