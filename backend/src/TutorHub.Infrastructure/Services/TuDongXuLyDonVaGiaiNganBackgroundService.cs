@@ -9,7 +9,7 @@ namespace TutorHub.Infrastructure.Services;
 /// <summary>
 /// Tác vụ nền định kỳ thực thi:
 /// 1) Tự động giải ngân đơn `DA_XAC_NHAN` quá `BookingPolicy:AutoDisbursementHours` (mặc định 24h) sau `KetThucLuc` (bỏ qua `TRANH_CHAP`).
-/// 2) Chuyển `HET_HAN` cho đơn `CHO_XAC_NHAN` quá `min(HanPhanHoi, BatDauLuc)` và đơn `DA_XAC_NHAN` có phí chưa thanh toán quá `BatDauLuc` (hoàn 100% về ví học viên nếu đã `DANG_GIU`).
+/// 2) Chuyển `HET_HAN` cho đơn `CHO_XAC_NHAN` quá `min(HanPhanHoi, BatDauLuc)` và đơn `DA_XAC_NHAN` có phí chưa thanh toán quá `BatDauLuc` (hoàn 100% về ví học sinh nếu đã `DANG_GIU`).
 /// </summary>
 public sealed class TuDongXuLyDonVaGiaiNganBackgroundService : BackgroundService
 {
@@ -46,13 +46,14 @@ public sealed class TuDongXuLyDonVaGiaiNganBackgroundService : BackgroundService
                 var taiChinh = scope.ServiceProvider.GetRequiredService<IViVaTaiChinhService>();
                 var kq = await taiChinh.ChayChuKyTuDongXuLyDonVaGiaiNganAsync(null, stoppingToken);
 
-                if (kq.SoDonDaGiaiNgan > 0 || kq.SoDonChuyenHetHan > 0)
+                if (kq.SoDonDaGiaiNgan > 0 || kq.SoDonChuyenHetHan > 0 || kq.SoDonDaNhacLich > 0)
                 {
                     _logger.LogInformation(
-                        "Chu kỳ tự động hoàn tất: giải ngân {GiaiNgan} đơn, hết hạn {HetHan} đơn (hoàn tiền {HoanTien} đơn).",
+                        "Chu kỳ tự động hoàn tất: giải ngân {GiaiNgan} đơn, hết hạn {HetHan} đơn (hoàn tiền {HoanTien} đơn), nhắc lịch {NhacLich} đơn.",
                         kq.SoDonDaGiaiNgan,
                         kq.SoDonChuyenHetHan,
-                        kq.SoDonDaHoanTienKhiHetHan);
+                        kq.SoDonDaHoanTienKhiHetHan,
+                        kq.SoDonDaNhacLich);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

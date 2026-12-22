@@ -32,6 +32,18 @@ public interface IDonDatLichService
         Guid donId,
         string lyDo,
         CancellationToken cancellationToken = default);
+
+    Task<DonDatLichChiTietDto> DoiLichDonAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donId,
+        DoiLichDonYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default);
+
+    Task<KetQuaDatLichLapDto> TaoDonDatLichLapAsync(
+        Guid hocSinhId,
+        TaoDonDatLichLapYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default);
 }
 
 public interface IHoiThoaiService

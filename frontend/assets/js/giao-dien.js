@@ -3,6 +3,7 @@
  * vẫn tách biệt rõ ràng 4 cổng vai trò (Khách công khai, Cổng Học sinh, Cổng Gia sư, Cổng Quản trị).
  */
 import { api, layAccessToken, luuPhienToken, xoaPhienToken } from './api.js';
+import { API_BASE_URL } from './config.js';
 import { dinhDangTienVnd } from './dinh-dang.js';
 import { icons } from './icons.js';
 import { layNhanVaiTro } from './trang-thai.js';
@@ -26,8 +27,18 @@ export function toiUuUrlCloudinary(url) {
   return url;
 }
 
+/**
+ * Đổi giá trị ảnh từ API thành URL mở được: URL đầy đủ và đường dẫn tĩnh giữ nguyên,
+ * storage key tương đối (kho Public trên đĩa của backend) trỏ về `/api/tep-cong-khai/*`.
+ */
+export function layUrlAnh(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (/^(https?:|data:|blob:|\/)/i.test(url)) return toiUuUrlCloudinary(url);
+  return `${API_BASE_URL}/tep-cong-khai/${url.split('/').map(encodeURIComponent).join('/')}`;
+}
+
 export function layAnhGiaSu(gs) {
-  if (gs?.anhDaiDienUrl) return toiUuUrlCloudinary(gs.anhDaiDienUrl);
+  if (gs?.anhDaiDienUrl) return layUrlAnh(gs.anhDaiDienUrl);
   const id = String(gs?.id || '').toLowerCase();
   if (ANH_CHAN_DUNG_MAC_DINH[id]) return ANH_CHAN_DUNG_MAC_DINH[id];
   const ten = (gs?.hoTen || '').toLowerCase();
@@ -260,7 +271,7 @@ export function renderHeader(selector = '#khung-header') {
                 ? `
             <a class="sp-dropdown-menu-item" href="/pages/quan-ly-gia-su.html?tab=tab-tin-nhan">
               <span class="sp-menu-item-icon">${icons.messageCircle(16)}</span>
-              <span>Tin nhắn học viên</span>
+              <span>Tin nhắn học sinh</span>
             </a>
             <a class="sp-dropdown-menu-item" href="/pages/quan-ly-gia-su.html?tab=tab-lich-ranh">
               <span class="sp-menu-item-icon">${icons.calendar(16)}</span>

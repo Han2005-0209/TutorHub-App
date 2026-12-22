@@ -193,6 +193,34 @@ public sealed class QuanTriController : ControllerBase
         return Ok(new PhanHoiApi<MonHocQuanTriDto>(dto));
     }
 
+    [HttpGet("ma-giam-gia")]
+    public async Task<ActionResult<PhanHoiApi<IReadOnlyList<MaGiamGiaQuanTriDto>>>> LayDsMaGiamGia(CancellationToken cancellationToken)
+    {
+        var ds = await _service.LayDsMaGiamGiaQuanTriAsync(cancellationToken);
+        return Ok(new PhanHoiApi<IReadOnlyList<MaGiamGiaQuanTriDto>>(ds));
+    }
+
+    [HttpPost("ma-giam-gia")]
+    public async Task<ActionResult<PhanHoiApi<MaGiamGiaQuanTriDto>>> TaoMaGiamGia(
+        [FromBody] TaoMaGiamGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        var quanTriId = User.LayNguoiDungId();
+        var dto = await _service.TaoMaGiamGiaAsync(quanTriId, yeuCau, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, new PhanHoiApi<MaGiamGiaQuanTriDto>(dto));
+    }
+
+    [HttpPatch("ma-giam-gia/{id:guid}")]
+    public async Task<ActionResult<PhanHoiApi<MaGiamGiaQuanTriDto>>> CapNhatMaGiamGia(
+        Guid id,
+        [FromBody] CapNhatMaGiamGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        var quanTriId = User.LayNguoiDungId();
+        var dto = await _service.CapNhatMaGiamGiaAsync(quanTriId, id, yeuCau, cancellationToken);
+        return Ok(new PhanHoiApi<MaGiamGiaQuanTriDto>(dto));
+    }
+
     // API 10: Danh sách yêu cầu rút tiền gia sư
     [HttpGet("rut-tien")]
     [ProducesResponseType(typeof(PhanHoiApi<IReadOnlyList<YeuCauRutTienDto>>), StatusCodes.Status200OK)]

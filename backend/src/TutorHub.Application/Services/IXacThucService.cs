@@ -21,4 +21,9 @@ public interface IXacThucService
     Task<NguoiDungHienTaiDto> CapNhatAnhDaiDienAsync(Guid nguoiDungId, string anhDaiDienUrl, CancellationToken cancellationToken = default);
     Task DoiMatKhauAsync(Guid nguoiDungId, DoiMatKhauYeuCauDto yeuCau, CancellationToken cancellationToken = default);
     Task VoHieuHoaTaiKhoanAsync(Guid nguoiDungId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Kiểm tra tài khoản còn `HOAT_DONG`, dùng để chặn access token đã cấp trước khi tài khoản bị khóa hoặc xóa.
+    /// </summary>
+    Task<bool> TaiKhoanDangHoatDongAsync(Guid nguoiDungId, CancellationToken cancellationToken = default);
 }

@@ -167,7 +167,15 @@ public sealed class LuuTruTepService : ILuuTruTepService
             return null;
         }
 
-        var goc = Path.GetFullPath(LayThuMucGoc(laKhoPrivate: true));
+        return TimTepTrongKho(duongDanTep, laKhoPrivate: true);
+    }
+
+    public (string DuongDanVatLy, string ContentType)? LayTepCongKhai(string duongDanTep) =>
+        string.IsNullOrWhiteSpace(duongDanTep) ? null : TimTepTrongKho(duongDanTep, laKhoPrivate: false);
+
+    private (string DuongDanVatLy, string ContentType)? TimTepTrongKho(string duongDanTep, bool laKhoPrivate)
+    {
+        var goc = Path.GetFullPath(LayThuMucGoc(laKhoPrivate)) + Path.DirectorySeparatorChar;
         var duongDanSach = duongDanTep.Replace('\\', '/').TrimStart('/');
         if (duongDanSach.Contains("..", StringComparison.Ordinal))
         {

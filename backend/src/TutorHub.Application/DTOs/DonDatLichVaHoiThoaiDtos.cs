@@ -16,6 +16,26 @@ public sealed record TaoDonDatLichYeuCauDto(
 public sealed record LyDoDonDatLichYeuCauDto(
     string LyDo);
 
+public sealed record DoiLichDonYeuCauDto(
+    DateTime BatDauLucMoi,
+    string? LyDo = null);
+
+public sealed record TaoDonDatLichLapYeuCauDto(
+    Guid GiaSuMonHocId,
+    HinhThucBuoiHoc HinhThuc,
+    string? DiaChiHocSinh,
+    DateTime BatDauBuoiDauLuc,
+    int ThoiLuongPhut,
+    int SoTuanLap,
+    string? MaGiamGia = null,
+    bool ThanhToanNgayBangVi = true);
+
+public sealed record KetQuaDatLichLapDto(
+    int SoBuoiTao,
+    int TongHocPhi,
+    bool DaThanhToanTamGiu,
+    IReadOnlyList<DonDatLichChiTietDto> DsDonDatLich);
+
 public sealed record DonDatLichChiTietDto(
     Guid Id,
     string MaDon,

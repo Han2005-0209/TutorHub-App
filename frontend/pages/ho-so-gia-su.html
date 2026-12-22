@@ -150,6 +150,11 @@
               <div id="bk-ds-gio" class="bk-pill-group"></div>
             </div>
 
+            <div id="bk-nhom-lich-lap">
+              <div class="form-label" style="margin-bottom: 0.32rem">Tần suất đặt lịch</div>
+              <div id="bk-lich-lap" class="bk-pill-group"></div>
+            </div>
+
             <div id="bk-nhom-ma-giam-gia">
               <label class="form-label" for="bk-ma-giam-gia" style="margin-bottom: 0.25rem">Mã giảm giá (tùy chọn)</label>
               <input id="bk-ma-giam-gia" type="text" class="form-control" style="height: 38px; text-transform: uppercase" placeholder="Nhập mã giảm giá nếu có" />
@@ -773,6 +778,7 @@
         laBuoiHocThu: false,
         hinhThuc: 'TRUC_TUYEN',
         thoiLuongPhut: 60,
+        soTuanLap: 1,
         ngay: '',
         gioBatDau: '',
       };
@@ -840,10 +846,11 @@
         const gioKetThuc = bkState.gioBatDau ? tuPhut(toPhut(bkState.gioBatDau) + bkState.thoiLuongPhut) : '--:--';
 
         let giaGocHienThi = Math.round((giaMoiGio * bkState.thoiLuongPhut) / 60);
-        let tamTinh = giaGocHienThi;
+        const soTuan = !bkState.laBuoiHocThu && bkState.soTuanLap > 1 ? bkState.soTuanLap : 1;
+        let tamTinh = giaGocHienThi * soTuan;
         let dongGiaHtml = `<strong style="color: var(--th-blush-text)">${dinhDangTienVnd(tamTinh)}</strong>`;
-        let nhanBuoi = `Chính thức (${bkState.thoiLuongPhut} phút)`;
-        let nhanSubmit = 'Xác nhận đặt lịch';
+        let nhanBuoi = soTuan > 1 ? `Định kỳ ${soTuan} tuần (${bkState.thoiLuongPhut} phút/buổi)` : `Chính thức (${bkState.thoiLuongPhut} phút)`;
+        let nhanSubmit = soTuan > 1 ? `Đặt gói ${soTuan} buổi liên tiếp` : 'Xác nhận đặt lịch';
 
         if (bkState.laBuoiHocThu && bkState.hinhThuc === 'TRUC_TUYEN') {
           giaGocHienThi = giaMoiGio;
@@ -937,14 +944,19 @@
       function renderThoiLuongPills() {
         const nhomTl = document.getElementById('bk-nhom-thoi-luong');
         const elTl = document.getElementById('bk-thoi-luong');
+        const nhomLap = document.getElementById('bk-nhom-lich-lap');
+        const elLap = document.getElementById('bk-lich-lap');
         const nhomMgg = document.getElementById('bk-nhom-ma-giam-gia');
         if (bkState.laBuoiHocThu) {
           bkState.thoiLuongPhut = 60;
+          bkState.soTuanLap = 1;
           if (nhomTl) nhomTl.style.display = 'none';
+          if (nhomLap) nhomLap.style.display = 'none';
           if (nhomMgg) nhomMgg.style.display = 'none';
           return;
         }
         if (nhomTl) nhomTl.style.display = 'block';
+        if (nhomLap) nhomLap.style.display = 'block';
         if (nhomMgg) nhomMgg.style.display = 'block';
         if (!elTl) return;
         const opts = [60, 90, 120];
@@ -961,6 +973,29 @@
             renderCacNgayTrong();
           });
         });
+
+        if (elLap) {
+          const optsLap = [
+            { tuan: 1, nhan: '1 buổi lẻ' },
+            { tuan: 2, nhan: 'Định kỳ 2 tuần' },
+            { tuan: 4, nhan: 'Định kỳ 4 tuần' },
+            { tuan: 8, nhan: 'Định kỳ 8 tuần' },
+            { tuan: 12, nhan: 'Định kỳ 12 tuần' },
+          ];
+          if (!optsLap.some((o) => o.tuan === bkState.soTuanLap)) {
+            bkState.soTuanLap = 1;
+          }
+          elLap.innerHTML = optsLap
+            .map((o) => `<button type="button" class="bk-pill ${o.tuan === bkState.soTuanLap ? 'active' : ''}" data-tuan="${o.tuan}">${o.nhan}</button>`)
+            .join('');
+          elLap.querySelectorAll('.bk-pill').forEach((b) => {
+            b.addEventListener('click', () => {
+              bkState.soTuanLap = Number(b.dataset.tuan);
+              renderThoiLuongPills();
+              capNhatTomTatGia();
+            });
+          });
+        }
       }
 
       // =========================================================================
@@ -1520,6 +1555,62 @@
         try {
           const batDauIso = new Date(`${bkState.ngay}T${bkState.gioBatDau}:00+07:00`).toISOString();
           const maGiamGia = document.getElementById('bk-ma-giam-gia')?.value?.trim() || null;
+
+          if (!bkState.laBuoiHocThu && bkState.soTuanLap > 1) {
+            let kqLap;
+            try {
+              const resLap = await api.post('/don-dat-lich/dat-lich-lap', {
+                giaSuMonHocId: bkState.giaSuMonHocId,
+                hinhThuc: bkState.hinhThuc,
+                diaChiHocSinh: bkState.hinhThuc === 'TRUC_TIEP' ? diaChiDayDu : null,
+                batDauBuoiDauLuc: batDauIso,
+                thoiLuongPhut: bkState.thoiLuongPhut,
+                soTuanLap: bkState.soTuanLap,
+                maGiamGia,
+                thanhToanNgayBangVi: true,
+              });
+              kqLap = resLap?.duLieu;
+            } catch (errLap) {
+              if (errLap?.ma === 'SO_DU_KHONG_DU') {
+                const resLapCho = await api.post('/don-dat-lich/dat-lich-lap', {
+                  giaSuMonHocId: bkState.giaSuMonHocId,
+                  hinhThuc: bkState.hinhThuc,
+                  diaChiHocSinh: bkState.hinhThuc === 'TRUC_TIEP' ? diaChiDayDu : null,
+                  batDauBuoiDauLuc: batDauIso,
+                  thoiLuongPhut: bkState.thoiLuongPhut,
+                  soTuanLap: bkState.soTuanLap,
+                  maGiamGia,
+                  thanhToanNgayBangVi: false,
+                });
+                kqLap = resLapCho?.duLieu;
+              } else {
+                throw errLap;
+              }
+            }
+
+            formDatLich.style.display = 'none';
+            bkThanhCong.style.display = 'block';
+            const elTieuDeTc = document.getElementById('bk-tieu-de-thanh-cong');
+            if (elTieuDeTc) {
+              elTieuDeTc.textContent = kqLap.daThanhToanTamGiu
+                ? `Đã đặt & tạm giữ thành công gói ${kqLap.soBuoiTao} buổi học định kỳ!`
+                : `Đã tạo chuỗi ${kqLap.soBuoiTao} buổi học định kỳ — Vui lòng nạp ví để thanh toán!`;
+            }
+            const donDau = kqLap.dsDonDatLich?.[0];
+            document.getElementById('bk-chi-tiet-thanh-cong').innerHTML = `
+              <div><strong>Số buổi tạo:</strong> ${kqLap.soBuoiTao} tuần liên tiếp (${escapeHtml(donDau?.tenMonHoc || '')})</div>
+              <div><strong>Buổi đầu tiên:</strong> ${donDau ? dinhDangNgayGioVn(donDau.batDauLuc) : ''}</div>
+              <div><strong>Tổng học phí gói:</strong> ${dinhDangTienVnd(kqLap.tongHocPhi)} · ${kqLap.daThanhToanTamGiu ? '<strong style="color: #15803d">Đã tạm giữ từ Ví học tập</strong>' : '<em>Chờ thanh toán trong Lịch học của tôi</em>'}</div>
+            `;
+            const khungTt = document.getElementById('bk-khung-thanh-toan-ngay');
+            if (khungTt) khungTt.style.display = 'none';
+            document.getElementById('btn-nhan-tin-sau-dat').onclick = () => {
+              dongModalDatLich();
+              if (bkGsHienTai) moKhungChatNhanh(bkGsHienTai);
+            };
+            if (bkGsHienTai) await taiChiTietGiaSu(bkGsHienTai.id);
+            return;
+          }
 
           const res = await api.post('/don-dat-lich', {
             giaSuMonHocId: bkState.giaSuMonHocId,

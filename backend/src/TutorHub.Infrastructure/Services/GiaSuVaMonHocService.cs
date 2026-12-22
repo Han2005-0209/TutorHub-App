@@ -1,4 +1,6 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using TutorHub.Application.Common;
 using TutorHub.Application.DTOs;
 using TutorHub.Application.Services;
@@ -10,18 +12,23 @@ namespace TutorHub.Infrastructure.Services;
 
 public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
 {
+    public const string CacheKeyDsMonHoc = "TutorHub:MonHoc:DangHoatDong";
+
     private readonly AppDbContext _db;
     private readonly ILuuTruTepService _luuTruTep;
     private readonly IKiemDuyetNoiDungService _kiemDuyet;
+    private readonly IMemoryCache? _cache;
 
     public GiaSuVaMonHocService(
         AppDbContext db,
         ILuuTruTepService luuTruTep,
-        IKiemDuyetNoiDungService kiemDuyet)
+        IKiemDuyetNoiDungService kiemDuyet,
+        IMemoryCache? cache = null)
     {
         _db = db;
         _luuTruTep = luuTruTep;
         _kiemDuyet = kiemDuyet;
+        _cache = cache;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -30,13 +37,24 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
 
     public async Task<IReadOnlyList<MonHocDto>> LayDsMonHocAsync(CancellationToken cancellationToken = default)
     {
+        if (_cache is not null && _cache.TryGetValue(CacheKeyDsMonHoc, out IReadOnlyList<MonHocDto>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
         var ds = await _db.MonHocs
             .AsNoTracking()
             .Where(m => m.DangHoatDong)
             .OrderBy(m => m.Ten)
+            .Select(m => new { m.Id, m.Ten, m.DangHoatDong })
             .ToListAsync(cancellationToken);
 
-        return ds.Select(m => new MonHocDto(m.Id, m.Ten, m.Slug, m.DangHoatDong)).ToList();
+        IReadOnlyList<MonHocDto> ketQua = ds
+            .Select(m => new MonHocDto(m.Id, m.Ten, MonHoc.TaoSlug(m.Ten), m.DangHoatDong))
+            .ToList();
+
+        _cache?.Set(CacheKeyDsMonHoc, ketQua, TimeSpan.FromMinutes(2));
+        return ketQua;
     }
 
     public IReadOnlyList<ThongTinHinhThucHocDto> LayThongTinHinhThucHoc() =>
@@ -115,7 +133,8 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
     public async Task<HoSoGiaSuToiDto> LayHoSoGiaSuToiAsync(Guid giaSuId, CancellationToken cancellationToken = default)
     {
         var giaSu = await NapGiaSuDayDuAsync(giaSuId, asNoTracking: true, cancellationToken);
-        return AnhXaHoSoGiaSuToiDto(giaSu);
+        var thongKe = await LayThongKeDonVaDanhGiaGiaSuAsync(giaSuId, cancellationToken);
+        return AnhXaHoSoGiaSuToiDto(giaSu, thongKe);
     }
 
     public async Task<HoSoGiaSuToiDto> CapNhatHoSoGiaSuToiAsync(
@@ -283,7 +302,8 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         giaSu.LyDoTuChoi = null;
 
         await _db.SaveChangesAsync(cancellationToken);
-        return AnhXaHoSoGiaSuToiDto(giaSu);
+        var thongKe = await LayThongKeDonVaDanhGiaGiaSuAsync(giaSuId, cancellationToken);
+        return AnhXaHoSoGiaSuToiDto(giaSu, thongKe);
     }
 
     public async Task<IReadOnlyList<GiayToGiaSuDto>> LayDsGiayToToiAsync(Guid giaSuId, CancellationToken cancellationToken = default)
@@ -325,6 +345,8 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
                 "Chỉ chấp nhận tệp định dạng PDF, JPG, PNG hoặc WebP.",
                 415);
         }
+
+        KiemTraChuKyTepHelper.BatBuocChuKyTepHopLe(luongTep, ext, choPhepPdf: true);
 
         var coGiaSu = await _db.GiaSus.AnyAsync(g => g.Id == giaSuId, cancellationToken);
         if (!coGiaSu)
@@ -777,131 +799,177 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         var trang = Math.Max(1, boLoc.Trang);
         var kichThuocTrang = Math.Clamp(boLoc.KichThuocTrang, 1, 200);
 
-        // 1. Đẩy toàn bộ bộ lọc có cấu trúc trực tiếp xuống SQL Server (phòng thủ nghẽn khi dữ liệu lớn)
-        var truyVan = _db.GiaSus
-            .AsNoTracking()
-            .Where(g => g.TrangThai == TrangThaiNguoiDung.HOAT_DONG &&
-                        g.TrangThaiHoSo == TrangThaiHoSoGiaSu.DA_DUYET);
-
-        if (boLoc.MonHocId.HasValue)
-        {
-            var monHocId = boLoc.MonHocId.Value;
-            truyVan = truyVan.Where(g => g.DsMonDay.Any(m => m.MonHocId == monHocId));
-        }
-
-        if (boLoc.HinhThuc == HinhThucBuoiHoc.TRUC_TUYEN)
-        {
-            truyVan = truyVan.Where(g => g.DayTrucTuyen);
-        }
-        else if (boLoc.HinhThuc == HinhThucBuoiHoc.TRUC_TIEP)
-        {
-            truyVan = truyVan.Where(g => g.DayTrucTiep);
-        }
-
-        if (boLoc.GiaToiThieu.HasValue)
-        {
-            var giaMin = boLoc.GiaToiThieu.Value;
-            truyVan = truyVan.Where(g => g.DsMonDay.Any(m => m.GiaMoiGio >= giaMin));
-        }
-
-        if (boLoc.GiaToiDa.HasValue)
-        {
-            var giaMax = boLoc.GiaToiDa.Value;
-            truyVan = truyVan.Where(g => g.DsMonDay.Any(m => m.GiaMoiGio <= giaMax));
-        }
-
-        if (boLoc.CoHocThu == true)
-        {
-            truyVan = truyVan.Where(g => g.CoHocThu && g.DayTrucTuyen);
-        }
-
-        if (boLoc.ChiDaXacMinh == true)
-        {
-            truyVan = truyVan.Where(g => g.DsGiayTo.Any(gt =>
-                (gt.Loai == LoaiGiayTo.BANG_CAP || gt.Loai == LoaiGiayTo.CHUNG_CHI) &&
-                gt.TrangThai == TrangThaiGiayTo.DA_DUYET));
-        }
-
-        // 2. Chiếu tổng hợp siêu nhẹ tại SQL Server (KHÔNG Include bảng DonDatLich/DanhGia/GiayTo tránh Cartesian explosion)
-        var truyVanChiSo = truyVan.Select(g => new ChiSoGiaSuSql
-        {
-            Id = g.Id,
-            HoTen = g.HoTen,
-            TieuDe = g.TieuDe,
-            KhuVuc = g.KhuVuc,
-            SoNamKinhNghiem = g.SoNamKinhNghiem,
-            DayTrucTuyen = g.DayTrucTuyen,
-            DayTrucTiep = g.DayTrucTiep,
-            CoHocThu = g.CoHocThu,
-            BanKinhPhucVuKm = g.BanKinhPhucVuKm,
-            GiaThapNhat = g.DsMonDay.Select(m => (int?)m.GiaMoiGio).Min() ?? 0,
-            GiaCaoNhat = g.DsMonDay.Select(m => (int?)m.GiaMoiGio).Max() ?? 0,
-            DaXacMinh = g.DsGiayTo.Any(gt =>
-                (gt.Loai == LoaiGiayTo.BANG_CAP || gt.Loai == LoaiGiayTo.CHUNG_CHI) &&
-                gt.TrangThai == TrangThaiGiayTo.DA_DUYET),
-            SoBuoiHoanThanh = g.DsMonDay
-                .SelectMany(m => m.DsDonDatLich)
-                .Count(d => d.TrangThai == TrangThaiDonDatLich.HOAN_THANH),
-            SoLuotDanhGia = g.DsMonDay
-                .SelectMany(m => m.DsDonDatLich)
-                .Count(d => d.DanhGia != null && d.DanhGia.LyDoAn == null),
-            TongDiemDanhGia = g.DsMonDay
-                .SelectMany(m => m.DsDonDatLich)
-                .Where(d => d.DanhGia != null && d.DanhGia.LyDoAn == null)
-                .Sum(d => (int?)d.DanhGia!.Diem) ?? 0
-        });
-
         var coLocTuKhoa = !string.IsNullOrWhiteSpace(boLoc.TuKhoa);
         var coLocKhuVuc = !string.IsNullOrWhiteSpace(boLoc.KhuVuc);
         var coLocToaDo = boLoc.ViDo.HasValue && boLoc.KinhDo.HasValue;
         var sapXep = boLoc.SapXep?.ToLowerInvariant() ?? "phu_hop";
+
+        // 1. Truy vấn tổng hợp set-based 1 lượt (GROUP BY trước rồi LEFT JOIN) — loại bỏ hoàn toàn 6 correlated subquery/dòng!
+        var dieuKien = new List<string>
+        {
+            "u.TrangThai = 'HOAT_DONG'",
+            "g.TrangThaiHoSo = 'DA_DUYET'"
+        };
+        var thamSo = new List<SqlParameter>();
+
+        if (boLoc.MonHocId.HasValue)
+        {
+            dieuKien.Add("EXISTS (SELECT 1 FROM GiaSuMonHoc gm WHERE gm.GiaSuId = g.Id AND gm.MonHocId = @MonHocId)");
+            thamSo.Add(new SqlParameter("@MonHocId", boLoc.MonHocId.Value));
+        }
+
+        if (boLoc.HinhThuc == HinhThucBuoiHoc.TRUC_TUYEN)
+        {
+            dieuKien.Add("g.DayTrucTuyen = 1");
+        }
+        else if (boLoc.HinhThuc == HinhThucBuoiHoc.TRUC_TIEP)
+        {
+            dieuKien.Add("g.DayTrucTiep = 1");
+        }
+
+        if (boLoc.GiaToiThieu.HasValue)
+        {
+            dieuKien.Add("EXISTS (SELECT 1 FROM GiaSuMonHoc gm WHERE gm.GiaSuId = g.Id AND gm.GiaMoiGio >= @GiaMin)");
+            thamSo.Add(new SqlParameter("@GiaMin", boLoc.GiaToiThieu.Value));
+        }
+
+        if (boLoc.GiaToiDa.HasValue)
+        {
+            dieuKien.Add("EXISTS (SELECT 1 FROM GiaSuMonHoc gm WHERE gm.GiaSuId = g.Id AND gm.GiaMoiGio <= @GiaMax)");
+            thamSo.Add(new SqlParameter("@GiaMax", boLoc.GiaToiDa.Value));
+        }
+
+        if (boLoc.CoHocThu == true)
+        {
+            dieuKien.Add("g.CoHocThu = 1 AND g.DayTrucTuyen = 1");
+        }
+
+        if (boLoc.ChiDaXacMinh == true)
+        {
+            dieuKien.Add("xm.GiaSuId IS NOT NULL");
+        }
+
+        var whereClause = string.Join(" AND ", dieuKien);
+        var fromAndJoins = $"""
+            FROM GiaSu g
+            INNER JOIN NguoiDung u ON u.Id = g.Id
+            LEFT JOIN (
+                SELECT GiaSuId, MIN(GiaMoiGio) AS GiaThapNhat, MAX(GiaMoiGio) AS GiaCaoNhat
+                FROM GiaSuMonHoc
+                GROUP BY GiaSuId
+            ) gia ON gia.GiaSuId = g.Id
+            LEFT JOIN (
+                SELECT DISTINCT GiaSuId
+                FROM GiayToGiaSu
+                WHERE TrangThai = 'DA_DUYET' AND Loai IN ('BANG_CAP', 'CHUNG_CHI')
+            ) xm ON xm.GiaSuId = g.Id
+            LEFT JOIN (
+                SELECT
+                    m.GiaSuId,
+                    SUM(CASE WHEN d.TrangThai = 'HOAN_THANH' THEN 1 ELSE 0 END) AS SoBuoiHoanThanh,
+                    SUM(CASE WHEN dg.Id IS NOT NULL AND dg.NguoiKiemDuyetId IS NULL THEN 1 ELSE 0 END) AS SoLuotDanhGia,
+                    SUM(CASE WHEN dg.Id IS NOT NULL AND dg.NguoiKiemDuyetId IS NULL THEN dg.Diem ELSE 0 END) AS TongDiemDanhGia
+                FROM GiaSuMonHoc m
+                INNER JOIN DonDatLich d ON d.GiaSuMonHocId = m.Id
+                LEFT JOIN DanhGia dg ON dg.DonDatLichId = d.Id
+                GROUP BY m.GiaSuId
+            ) tk ON tk.GiaSuId = g.Id
+            WHERE {whereClause}
+            """;
 
         int tong;
         List<ChiSoGiaSuSql> dsTrangChiSo;
 
         if (!coLocTuKhoa && !coLocKhuVuc && !coLocToaDo)
         {
-            // Nhánh phân trang thuần SQL Server: chỉ truyền đúng kichThuocTrang (12) dòng qua mạng!
-            tong = await truyVan.CountAsync(cancellationToken);
+            // Nhánh phân trang thuần SQL Server kèm COUNT(*) OVER(): chỉ 1 lượt SQL duy nhất cho cả tổng số và 12 gia sư trang hiện tại!
+            var orderClause = sapXep switch
+            {
+                "gia_tang" => "ISNULL(gia.GiaThapNhat, 0) ASC, CASE WHEN ISNULL(tk.SoLuotDanhGia, 0) > 0 THEN CAST(tk.TongDiemDanhGia AS float) / tk.SoLuotDanhGia ELSE 0.0 END DESC, ISNULL(tk.SoBuoiHoanThanh, 0) DESC",
+                "gia_giam" => "ISNULL(gia.GiaThapNhat, 0) DESC, CASE WHEN ISNULL(tk.SoLuotDanhGia, 0) > 0 THEN CAST(tk.TongDiemDanhGia AS float) / tk.SoLuotDanhGia ELSE 0.0 END DESC",
+                "danh_gia" => "CASE WHEN ISNULL(tk.SoLuotDanhGia, 0) > 0 THEN CAST(tk.TongDiemDanhGia AS float) / tk.SoLuotDanhGia ELSE 0.0 END DESC, ISNULL(tk.SoLuotDanhGia, 0) DESC, ISNULL(tk.SoBuoiHoanThanh, 0) DESC",
+                "kinh_nghiem" => "g.SoNamKinhNghiem DESC, ISNULL(tk.SoBuoiHoanThanh, 0) DESC",
+                _ => "(0.35 * (CASE WHEN ISNULL(tk.SoLuotDanhGia, 0) > 0 THEN (CAST(tk.TongDiemDanhGia AS float) / tk.SoLuotDanhGia) / 5.0 ELSE 0.0 END) + 0.25 * (CASE WHEN ISNULL(tk.SoBuoiHoanThanh, 0) > 100 THEN 100.0 ELSE CAST(ISNULL(tk.SoBuoiHoanThanh, 0) AS float) END / 100.0) + CASE WHEN xm.GiaSuId IS NOT NULL THEN 0.20 ELSE 0.0 END) DESC, ISNULL(tk.SoBuoiHoanThanh, 0) DESC, g.Id ASC"
+            };
+
+            thamSo.Add(new SqlParameter("@Offset", (trang - 1) * kichThuocTrang));
+            thamSo.Add(new SqlParameter("@PageSize", kichThuocTrang));
+
+            var sqlPaged = $"""
+                SELECT
+                    g.Id,
+                    u.HoTen,
+                    u.AnhDaiDienUrl,
+                    g.TieuDe,
+                    g.GioiThieu,
+                    g.HocVan,
+                    u.KhuVuc,
+                    g.SoNamKinhNghiem,
+                    g.DayTrucTuyen,
+                    g.DayTrucTiep,
+                    g.CoHocThu,
+                    g.BanKinhPhucVuKm,
+                    ISNULL(gia.GiaThapNhat, 0) AS GiaThapNhat,
+                    ISNULL(gia.GiaCaoNhat, 0) AS GiaCaoNhat,
+                    CAST(CASE WHEN xm.GiaSuId IS NOT NULL THEN 1 ELSE 0 END AS bit) AS DaXacMinh,
+                    ISNULL(tk.SoBuoiHoanThanh, 0) AS SoBuoiHoanThanh,
+                    ISNULL(tk.SoLuotDanhGia, 0) AS SoLuotDanhGia,
+                    ISNULL(tk.TongDiemDanhGia, 0) AS TongDiemDanhGia,
+                    COUNT(*) OVER() AS TongSoDong
+                {fromAndJoins}
+                ORDER BY {orderClause}
+                OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY
+                """;
+
+            dsTrangChiSo = await _db.Database
+                .SqlQueryRaw<ChiSoGiaSuSql>(sqlPaged, thamSo.Cast<object>().ToArray())
+                .ToListAsync(cancellationToken);
+
+            var sqlCount = "SELECT COUNT(*) AS [Value] " + fromAndJoins;
+            var countParams = thamSo.Where(p => p.ParameterName is not ("@Offset" or "@PageSize")).Cast<object>().ToArray();
+            tong = dsTrangChiSo.Count > 0
+                ? dsTrangChiSo[0].TongSoDong
+                : (trang == 1
+                    ? 0
+                    : await _db.Database
+                        .SqlQueryRaw<int>(sqlCount, countParams)
+                        .FirstAsync(cancellationToken));
+
             if (tong == 0)
             {
                 return new KetQuaPhanTrangDto<ThongTinGiaSuTomTatDto>([], trang, kichThuocTrang, 0, 0);
             }
-
-            IQueryable<ChiSoGiaSuSql> truyVanSapXep = sapXep switch
-            {
-                "gia_tang" => truyVanChiSo
-                    .OrderBy(x => x.GiaThapNhat)
-                    .ThenByDescending(x => x.SoLuotDanhGia > 0 ? (double)x.TongDiemDanhGia / x.SoLuotDanhGia : 0.0)
-                    .ThenByDescending(x => x.SoBuoiHoanThanh),
-                "gia_giam" => truyVanChiSo
-                    .OrderByDescending(x => x.GiaThapNhat)
-                    .ThenByDescending(x => x.SoLuotDanhGia > 0 ? (double)x.TongDiemDanhGia / x.SoLuotDanhGia : 0.0),
-                "danh_gia" => truyVanChiSo
-                    .OrderByDescending(x => x.SoLuotDanhGia > 0 ? (double)x.TongDiemDanhGia / x.SoLuotDanhGia : 0.0)
-                    .ThenByDescending(x => x.SoLuotDanhGia)
-                    .ThenByDescending(x => x.SoBuoiHoanThanh),
-                "kinh_nghiem" => truyVanChiSo
-                    .OrderByDescending(x => x.SoNamKinhNghiem)
-                    .ThenByDescending(x => x.SoBuoiHoanThanh),
-                _ => truyVanChiSo
-                    .OrderByDescending(x =>
-                        0.35 * ((x.SoLuotDanhGia > 0 ? (double)x.TongDiemDanhGia / x.SoLuotDanhGia : 0.0) / 5.0) +
-                        0.25 * ((x.SoBuoiHoanThanh > 100 ? 100 : x.SoBuoiHoanThanh) / 100.0) +
-                        (x.DaXacMinh ? 0.20 : 0.0))
-                    .ThenByDescending(x => x.SoBuoiHoanThanh)
-                    .ThenBy(x => x.Id)
-            };
-
-            dsTrangChiSo = await truyVanSapXep
-                .Skip((trang - 1) * kichThuocTrang)
-                .Take(kichThuocTrang)
-                .ToListAsync(cancellationToken);
         }
         else
         {
-            // Nhánh tìm kiếm tiếng Việt không dấu / khu vực / quét tọa độ quanh học sinh trên tập chỉ số siêu nhẹ
-            var dsNhe = await truyVanChiSo.ToListAsync(cancellationToken);
+            // Nhánh tìm kiếm tiếng Việt không dấu / khu vực / quét tọa độ quanh học sinh trên tập chỉ số set-based 1 lượt
+            var sqlAll = $"""
+                SELECT
+                    g.Id,
+                    u.HoTen,
+                    u.AnhDaiDienUrl,
+                    g.TieuDe,
+                    g.GioiThieu,
+                    g.HocVan,
+                    u.KhuVuc,
+                    g.SoNamKinhNghiem,
+                    g.DayTrucTuyen,
+                    g.DayTrucTiep,
+                    g.CoHocThu,
+                    g.BanKinhPhucVuKm,
+                    ISNULL(gia.GiaThapNhat, 0) AS GiaThapNhat,
+                    ISNULL(gia.GiaCaoNhat, 0) AS GiaCaoNhat,
+                    CAST(CASE WHEN xm.GiaSuId IS NOT NULL THEN 1 ELSE 0 END AS bit) AS DaXacMinh,
+                    ISNULL(tk.SoBuoiHoanThanh, 0) AS SoBuoiHoanThanh,
+                    ISNULL(tk.SoLuotDanhGia, 0) AS SoLuotDanhGia,
+                    ISNULL(tk.TongDiemDanhGia, 0) AS TongDiemDanhGia,
+                    0 AS TongSoDong
+                {fromAndJoins}
+                """;
+
+            var dsNhe = await _db.Database
+                .SqlQueryRaw<ChiSoGiaSuSql>(sqlAll, thamSo.Cast<object>().ToArray())
+                .ToListAsync(cancellationToken);
 
             Dictionary<Guid, List<string>>? mapTenMon = null;
             if (coLocTuKhoa && dsNhe.Count > 0)
@@ -1018,17 +1086,29 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             return new KetQuaPhanTrangDto<ThongTinGiaSuTomTatDto>([], trang, kichThuocTrang, tong, tongTrang);
         }
 
-        // 3. Chỉ tải hồ sơ chi tiết + danh sách môn dạy cho đúng <= 12 gia sư thuộc trang hiện tại!
+        // 3. Chỉ tải danh sách môn dạy cho đúng <= 12 gia sư thuộc trang hiện tại (không cần JOIN lại TPT GiaSu!)
         var pageIds = dsTrangChiSo.Select(x => x.Id).ToList();
-        var mapChiSo = dsTrangChiSo.ToDictionary(x => x.Id);
 
-        var dsGiaSuTrang = await _db.GiaSus
+        var dsMonTrang = await _db.GiaSuMonHocs
             .AsNoTracking()
-            .Include(g => g.DsMonDay)
-                .ThenInclude(m => m.MonHoc)
-            .AsSplitQuery()
-            .Where(g => pageIds.Contains(g.Id))
-            .ToDictionaryAsync(g => g.Id, cancellationToken);
+            .Where(m => pageIds.Contains(m.GiaSuId))
+            .Select(m => new
+            {
+                m.GiaSuId,
+                m.Id,
+                m.MonHocId,
+                TenMon = m.MonHoc != null ? m.MonHoc.Ten : "Môn học",
+                m.GiaMoiGio
+            })
+            .ToListAsync(cancellationToken);
+
+        var monTheoGiaSu = dsMonTrang
+            .GroupBy(m => m.GiaSuId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderBy(m => m.TenMon)
+                      .Select(m => new GiaSuMonHocDto(m.Id, m.MonHocId, m.TenMon, m.GiaMoiGio))
+                      .ToList());
 
         var tapYeuThich = hocSinhHienTaiId.HasValue
             ? (await _db.MucYeuThichs
@@ -1039,37 +1119,41 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             : new HashSet<Guid>();
 
         var duLieuTrang = new List<ThongTinGiaSuTomTatDto>(pageIds.Count);
-        foreach (var id in pageIds)
+        foreach (var cs in dsTrangChiSo)
         {
-            if (!dsGiaSuTrang.TryGetValue(id, out var gs))
+            var dsMonDayDto = monTheoGiaSu.TryGetValue(cs.Id, out var ms) ? ms : [];
+            var hinhThucDay = new List<HinhThucBuoiHoc>(2);
+            if (cs.DayTrucTuyen) hinhThucDay.Add(HinhThucBuoiHoc.TRUC_TUYEN);
+            if (cs.DayTrucTiep) hinhThucDay.Add(HinhThucBuoiHoc.TRUC_TIEP);
+            if (hinhThucDay.Count == 0) hinhThucDay.Add(HinhThucBuoiHoc.TRUC_TUYEN);
+
+            var gsAo = new GiaSu
             {
-                continue;
-            }
+                Id = cs.Id,
+                KhuVuc = cs.KhuVuc,
+                DayTrucTuyen = cs.DayTrucTuyen,
+                DayTrucTiep = cs.DayTrucTiep,
+                BanKinhPhucVuKm = cs.BanKinhPhucVuKm
+            };
 
-            var cs = mapChiSo[id];
-            var dsMonDayDto = gs.DsMonDay
-                .OrderBy(m => m.MonHoc?.Ten)
-                .Select(AnhXaGiaSuMonHocDto)
-                .ToList();
-
-            var (viDoMo, kinhDoMo) = gs.DayTrucTiep ? TinhToaDoMo(gs.Id, gs.KhuVuc) : ((double?)null, (double?)null);
+            var (viDoMo, kinhDoMo) = cs.DayTrucTiep ? TinhToaDoMo(cs.Id, cs.KhuVuc) : ((double?)null, (double?)null);
 
             duLieuTrang.Add(new ThongTinGiaSuTomTatDto(
-                Id: gs.Id,
-                HoTen: gs.HoTen,
-                AnhDaiDienUrl: gs.AnhDaiDienUrl,
-                KhuVuc: gs.KhuVuc,
-                TieuDe: gs.TieuDe,
-                GioiThieu: gs.GioiThieu,
-                HocVan: gs.HocVan,
-                SoNamKinhNghiem: gs.SoNamKinhNghiem,
-                HinhThucDay: gs.HinhThucDay,
-                CoDayTrucTuyen: gs.DayTrucTuyen,
-                CoDayTrucTiep: gs.DayTrucTiep,
-                MoTaHinhThucDay: TaoMoTaHinhThucDay(gs),
+                Id: cs.Id,
+                HoTen: cs.HoTen,
+                AnhDaiDienUrl: cs.AnhDaiDienUrl,
+                KhuVuc: cs.KhuVuc,
+                TieuDe: cs.TieuDe,
+                GioiThieu: cs.GioiThieu,
+                HocVan: cs.HocVan,
+                SoNamKinhNghiem: cs.SoNamKinhNghiem,
+                HinhThucDay: hinhThucDay,
+                CoDayTrucTuyen: cs.DayTrucTuyen,
+                CoDayTrucTiep: cs.DayTrucTiep,
+                MoTaHinhThucDay: TaoMoTaHinhThucDay(gsAo),
                 DaXacMinh: cs.DaXacMinh,
-                CoHocThu: gs.CoHocThu,
-                BanKinhPhucVuKm: gs.DayTrucTiep ? gs.BanKinhPhucVuKm : 0,
+                CoHocThu: cs.CoHocThu,
+                BanKinhPhucVuKm: cs.DayTrucTiep ? cs.BanKinhPhucVuKm : 0,
                 GiaThapNhat: cs.GiaThapNhat,
                 GiaCaoNhat: cs.GiaCaoNhat,
                 DiemDanhGiaTrungBinh: cs.DiemTb,
@@ -1078,7 +1162,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
                 DiemXepHang: TinhDiemXepHang(cs, boLoc.GiaToiDa),
                 ViDoMo: viDoMo,
                 KinhDoMo: kinhDoMo,
-                DaYeuThich: tapYeuThich.Contains(gs.Id),
+                DaYeuThich: tapYeuThich.Contains(cs.Id),
                 DsMonDay: dsMonDayDto));
         }
 
@@ -1094,7 +1178,10 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
     {
         public Guid Id { get; set; }
         public string HoTen { get; set; } = string.Empty;
+        public string? AnhDaiDienUrl { get; set; }
         public string TieuDe { get; set; } = string.Empty;
+        public string GioiThieu { get; set; } = string.Empty;
+        public string HocVan { get; set; } = string.Empty;
         public string? KhuVuc { get; set; }
         public int SoNamKinhNghiem { get; set; }
         public bool DayTrucTuyen { get; set; }
@@ -1107,6 +1194,9 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         public int SoBuoiHoanThanh { get; set; }
         public int SoLuotDanhGia { get; set; }
         public int TongDiemDanhGia { get; set; }
+        public int TongSoDong { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
         public double? KhoangCachKm { get; set; }
 
         public double DiemTb => SoLuotDanhGia == 0
@@ -1159,18 +1249,12 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         Guid? hocSinhHienTaiId = null,
         CancellationToken cancellationToken = default)
     {
+        // Tách truy vấn gọn nhẹ (KHÔNG Include toàn bộ lịch sử DonDatLich/DanhGia/HocSinh gây Cartesian explosion)
         var giaSu = await _db.GiaSus
             .AsNoTracking()
             .Include(g => g.DsMonDay)
                 .ThenInclude(m => m.MonHoc)
-            .Include(g => g.DsMonDay)
-                .ThenInclude(m => m.DsDonDatLich)
-                    .ThenInclude(d => d.DanhGia)
-            .Include(g => g.DsMonDay)
-                .ThenInclude(m => m.DsDonDatLich)
-                    .ThenInclude(d => d.HocSinh)
-            .Include(g => g.DsGiayTo)
-            .Include(g => g.DsLichRanh)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(
                 g => g.Id == giaSuId &&
                      g.TrangThai == TrangThaiNguoiDung.HOAT_DONG &&
@@ -1178,10 +1262,54 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
                 cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy hồ sơ gia sư hoặc hồ sơ chưa được duyệt.", 404);
 
+        var dsLichLap = await _db.LichLapHangTuans
+            .AsNoTracking()
+            .Where(l => l.GiaSuId == giaSuId)
+            .OrderBy(l => l.ThuTrongTuan)
+            .ThenBy(l => l.GioBatDau)
+            .Select(l => new LichLapHangTuanDto(
+                l.Id,
+                l.ThuTrongTuan,
+                l.GioBatDau.ToString("HH:mm"),
+                l.GioKetThuc.ToString("HH:mm"),
+                l.HinhThucLich))
+            .ToListAsync(cancellationToken);
+
+        var dsLoaiGiayToDaDuyet = await _db.GiayToGiaSus
+            .AsNoTracking()
+            .Where(g => g.GiaSuId == giaSuId &&
+                        g.TrangThai == TrangThaiGiayTo.DA_DUYET &&
+                        (g.Loai == LoaiGiayTo.BANG_CAP || g.Loai == LoaiGiayTo.CHUNG_CHI))
+            .Select(g => g.Loai)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var thongKe = await LayThongKeDonVaDanhGiaGiaSuAsync(giaSuId, cancellationToken);
+
+        var dsDanhGia = await _db.DanhGias
+            .AsNoTracking()
+            .Where(dg => dg.NguoiKiemDuyetId == null &&
+                         dg.DonDatLich != null &&
+                         dg.DonDatLich.GiaSuMonHoc != null &&
+                         dg.DonDatLich.GiaSuMonHoc.GiaSuId == giaSuId)
+            .OrderByDescending(dg => dg.TaoLuc)
+            .Take(10)
+            .Select(dg => new DanhGiaCongKhaiDto(
+                dg.Id,
+                dg.DonDatLichId,
+                dg.DonDatLich!.HocSinh != null ? dg.DonDatLich.HocSinh.HoTen : "Học sinh TutorHub",
+                dg.DonDatLich.HocSinh != null ? dg.DonDatLich.HocSinh.AnhDaiDienUrl : null,
+                dg.DonDatLich.GiaSuMonHoc!.MonHoc != null ? dg.DonDatLich.GiaSuMonHoc.MonHoc.Ten : "Môn học",
+                dg.Diem,
+                dg.BinhLuan,
+                dg.PhanHoiGiaSu,
+                dg.TaoLuc))
+            .ToListAsync(cancellationToken);
+
         var daYeuThich = hocSinhHienTaiId.HasValue &&
-                         await _db.MucYeuThichs.AnyAsync(
-                             y => y.HocSinhId == hocSinhHienTaiId.Value && y.GiaSuId == giaSuId,
-                             cancellationToken);
+                         await _db.MucYeuThichs
+                             .AsNoTracking()
+                             .AnyAsync(y => y.HocSinhId == hocSinhHienTaiId.Value && y.GiaSuId == giaSuId, cancellationToken);
 
         var duDieuKienHocThuLanDau = false;
         if (giaSu.CoHocThu && giaSu.DayTrucTuyen)
@@ -1215,37 +1343,6 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         var giaCaoNhat = dsMonDayDto.Count == 0 ? 0 : dsMonDayDto.Max(m => m.GiaMoiGio);
         var (viDoMo, kinhDoMo) = giaSu.DayTrucTiep ? TinhToaDoMo(giaSu.Id, giaSu.KhuVuc) : ((double?)null, (double?)null);
 
-        var dsLichLap = giaSu.DsLichRanh
-            .OfType<LichLapHangTuan>()
-            .OrderBy(l => l.ThuTrongTuan)
-            .ThenBy(l => l.GioBatDau)
-            .Select(AnhXaLichLapDto)
-            .ToList();
-
-        var dsDanhGia = giaSu.DsMonDay
-            .SelectMany(m => m.DsDonDatLich.Select(d => (Mon: m, Don: d)))
-            .Where(x => x.Don.DanhGia is { NguoiKiemDuyetId: null })
-            .OrderByDescending(x => x.Don.DanhGia!.TaoLuc)
-            .Take(10)
-            .Select(x => new DanhGiaCongKhaiDto(
-                Id: x.Don.DanhGia!.Id,
-                DonDatLichId: x.Don.Id,
-                TenHocSinh: x.Don.HocSinh?.HoTen ?? "Học sinh TutorHub",
-                AnhDaiDienHocSinhUrl: x.Don.HocSinh?.AnhDaiDienUrl,
-                TenMonHoc: x.Mon.MonHoc?.Ten ?? "Môn học",
-                Diem: x.Don.DanhGia.Diem,
-                BinhLuan: x.Don.DanhGia.BinhLuan,
-                PhanHoiGiaSu: x.Don.DanhGia.PhanHoiGiaSu,
-                TaoLuc: x.Don.DanhGia.TaoLuc))
-            .ToList();
-
-        var dsLoaiGiayToDaDuyet = giaSu.DsGiayTo
-            .Where(g => g.TrangThai == TrangThaiGiayTo.DA_DUYET &&
-                        (g.Loai == LoaiGiayTo.BANG_CAP || g.Loai == LoaiGiayTo.CHUNG_CHI))
-            .Select(g => g.Loai)
-            .Distinct()
-            .ToList();
-
         return new ChiTietGiaSuCongKhaiDto(
             Id: giaSu.Id,
             HoTen: giaSu.HoTen,
@@ -1259,14 +1356,14 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             CoDayTrucTuyen: giaSu.DayTrucTuyen,
             CoDayTrucTiep: giaSu.DayTrucTiep,
             MoTaHinhThucDay: TaoMoTaHinhThucDay(giaSu),
-            DaXacMinh: giaSu.DaXacMinh,
+            DaXacMinh: dsLoaiGiayToDaDuyet.Count > 0,
             CoHocThu: giaSu.CoHocThu,
             BanKinhPhucVuKm: giaSu.DayTrucTiep ? giaSu.BanKinhPhucVuKm : 0,
             GiaThapNhat: giaThapNhat,
             GiaCaoNhat: giaCaoNhat,
-            DiemDanhGiaTrungBinh: giaSu.DiemDanhGiaTrungBinh,
-            SoLuotDanhGia: giaSu.SoLuotDanhGia,
-            SoBuoiHoanThanh: giaSu.SoBuoiHoanThanh,
+            DiemDanhGiaTrungBinh: thongKe.DiemTb,
+            SoLuotDanhGia: thongKe.SoLuotDanhGia,
+            SoBuoiHoanThanh: thongKe.SoBuoiHoanThanh,
             ViDoMo: viDoMo,
             KinhDoMo: kinhDoMo,
             DaYeuThich: daYeuThich,
@@ -1281,7 +1378,8 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         Guid giaSuId,
         DateOnly tuNgay,
         DateOnly denNgay,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? boQuaDonId = null)
     {
         if (denNgay < tuNgay || denNgay.DayNumber - tuNgay.DayNumber > 31)
         {
@@ -1316,7 +1414,8 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         var dsDonBan = await _db.DonDatLichs
             .AsNoTracking()
             .Include(d => d.GiaSuMonHoc)
-            .Where(d => d.GiaSuMonHoc != null &&
+            .Where(d => (!boQuaDonId.HasValue || d.Id != boQuaDonId.Value) &&
+                        d.GiaSuMonHoc != null &&
                         d.GiaSuMonHoc.GiaSuId == giaSuId &&
                         d.BatDauLuc < mocDenUtc &&
                         d.KetThucLuc > mocTuUtc &&
@@ -1467,6 +1566,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
                         .ThenInclude(d => d.DanhGia)
             .Include(y => y.GiaSu)
                 .ThenInclude(g => g!.DsGiayTo)
+            .AsSplitQuery()
             .Where(y => y.HocSinhId == hocSinhId && y.GiaSu != null)
             .OrderByDescending(y => y.TaoLuc)
             .ToListAsync(cancellationToken);
@@ -1535,6 +1635,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
 
     private async Task<GiaSu> NapGiaSuDayDuAsync(Guid giaSuId, bool asNoTracking, CancellationToken cancellationToken)
     {
+        // Dùng AsSplitQuery và KHÔNG Include toàn bộ lịch sử DonDatLich/DanhGia (tính tổng hợp riêng bằng 1 truy vấn SQL)
         IQueryable<GiaSu> query = _db.GiaSus
             .Include(g => g.TaiKhoanVi)
             .Include(g => g.TaiKhoanNganHang)
@@ -1543,9 +1644,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             .Include(g => g.DsLichRanh)
             .Include(g => g.DsMonDay)
                 .ThenInclude(m => m.MonHoc)
-            .Include(g => g.DsMonDay)
-                .ThenInclude(m => m.DsDonDatLich)
-                    .ThenInclude(d => d.DanhGia);
+            .AsSplitQuery();
 
         if (asNoTracking)
         {
@@ -1556,7 +1655,38 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
                ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy hồ sơ gia sư.", 404);
     }
 
-    private static HoSoGiaSuToiDto AnhXaHoSoGiaSuToiDto(GiaSu giaSu)
+    private async Task<(int SoBuoiHoanThanh, int SoLuotDanhGia, double DiemTb)> LayThongKeDonVaDanhGiaGiaSuAsync(
+        Guid giaSuId,
+        CancellationToken cancellationToken)
+    {
+        var kq = await _db.GiaSus
+            .AsNoTracking()
+            .Where(g => g.Id == giaSuId)
+            .Select(g => new
+            {
+                SoBuoiHoanThanh = g.DsMonDay
+                    .SelectMany(m => m.DsDonDatLich)
+                    .Count(d => d.TrangThai == TrangThaiDonDatLich.HOAN_THANH),
+                SoLuotDanhGia = g.DsMonDay
+                    .SelectMany(m => m.DsDonDatLich)
+                    .Count(d => d.DanhGia != null && d.DanhGia.NguoiKiemDuyetId == null),
+                TongDiem = g.DsMonDay
+                    .SelectMany(m => m.DsDonDatLich)
+                    .Where(d => d.DanhGia != null && d.DanhGia.NguoiKiemDuyetId == null)
+                    .Sum(d => (int?)d.DanhGia!.Diem) ?? 0
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (kq is null) return (0, 0, 0.0);
+        var diemTb = kq.SoLuotDanhGia == 0
+            ? 0.0
+            : Math.Round((double)kq.TongDiem / kq.SoLuotDanhGia, 2, MidpointRounding.AwayFromZero);
+        return (kq.SoBuoiHoanThanh, kq.SoLuotDanhGia, diemTb);
+    }
+
+    private static HoSoGiaSuToiDto AnhXaHoSoGiaSuToiDto(
+        GiaSu giaSu,
+        (int SoBuoiHoanThanh, int SoLuotDanhGia, double DiemTb)? thongKe = null)
     {
         var dsLichLap = giaSu.DsLichRanh
             .OfType<LichLapHangTuan>()
@@ -1594,9 +1724,9 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             BanKinhPhucVuKm: giaSu.DayTrucTiep ? giaSu.BanKinhPhucVuKm : 0,
             ThoiGianDemPhut: giaSu.ThoiGianDemPhut,
             ThoiLuongToiThieuTaiNhaPhut: giaSu.ThoiLuongToiThieuTaiNhaPhut,
-            DiemDanhGiaTrungBinh: giaSu.DiemDanhGiaTrungBinh,
-            SoLuotDanhGia: giaSu.SoLuotDanhGia,
-            SoBuoiHoanThanh: giaSu.SoBuoiHoanThanh,
+            DiemDanhGiaTrungBinh: thongKe?.DiemTb ?? giaSu.DiemDanhGiaTrungBinh,
+            SoLuotDanhGia: thongKe?.SoLuotDanhGia ?? giaSu.SoLuotDanhGia,
+            SoBuoiHoanThanh: thongKe?.SoBuoiHoanThanh ?? giaSu.SoBuoiHoanThanh,
             SoDuVi: giaSu.TaiKhoanVi?.SoDu ?? 0,
             TaiKhoanNganHang: giaSu.TaiKhoanNganHang is null
                 ? null

@@ -325,11 +325,11 @@
             <button type="button" class="studio-nav-btn" data-tab="tab-lich-ranh" id="nav-lich-ranh" title="Thời gian biểu &amp; Lịch dạy">
               <span class="studio-nav-btn-left">Thời gian biểu &amp; Lịch dạy</span>
             </button>
-            <button type="button" class="studio-nav-btn" data-tab="tab-tin-nhan" id="nav-tin-nhan-gs" title="Tin nhắn học viên">
-              <span class="studio-nav-btn-left">Tin nhắn học viên</span>
+            <button type="button" class="studio-nav-btn" data-tab="tab-tin-nhan" id="nav-tin-nhan-gs" title="Tin nhắn học sinh">
+              <span class="studio-nav-btn-left">Tin nhắn học sinh</span>
             </button>
-            <button type="button" class="studio-nav-btn" data-tab="tab-danh-gia" id="nav-danh-gia-gs" title="Đánh giá học viên">
-              <span class="studio-nav-btn-left">Đánh giá học viên</span>
+            <button type="button" class="studio-nav-btn" data-tab="tab-danh-gia" id="nav-danh-gia-gs" title="Đánh giá học sinh">
+              <span class="studio-nav-btn-left">Đánh giá học sinh</span>
             </button>
             <button type="button" class="studio-nav-btn" data-tab="tab-vi-giao-dich" id="nav-vi-gs" title="Ví &amp; Giao dịch">
               <span class="studio-nav-btn-left">Ví &amp; Giao dịch</span>
@@ -694,7 +694,7 @@
               <div>
                 <h2 style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #0f172a">Thời gian biểu cố định trong tuần</h2>
                 <p style="margin: 0.3rem 0 0; font-size: 0.88rem; color: #64748b">
-                  Chọn các ngày và khung giờ bạn sẵn sàng nhận học viên. Hệ thống sẽ tự động hiển thị các ca trống này để học sinh đặt lịch.
+                  Chọn các ngày và khung giờ bạn sẵn sàng nhận học sinh. Hệ thống sẽ tự động hiển thị các ca trống này để học sinh đặt lịch.
                 </p>
               </div>
               <button id="btn-luu-lich-lap" type="button" class="btn btn-tutor-blue" style="padding: 0.6rem 1.4rem; font-weight: 700">
@@ -803,12 +803,12 @@
             <div id="ds-lich-ngay-cu-the"></div>
           </section>
 
-          <!-- TAB 5: Tin nhắn học viên (Mở trực tiếp ngay bên phải) -->
+          <!-- TAB 5: Tin nhắn học sinh (Mở trực tiếp ngay bên phải) -->
           <section id="tab-tin-nhan" class="tab-panel" style="display: none">
             <div class="portal-inbox-grid">
               <div class="portal-conv-sidebar">
                 <div class="portal-conv-head">
-                  <span>Hội thoại học viên</span>
+                  <span>Hội thoại học sinh</span>
                   <button type="button" id="btn-lam-moi-chat-gs" class="btn btn-ghost btn-sm" style="height: 28px; padding: 0 0.5rem; font-size: 0.75rem">Làm mới</button>
                 </div>
                 <div id="gs-ds-hoi-thoai" class="portal-conv-list">
@@ -822,11 +822,11 @@
                 </div>
                 <div id="gs-chat-messages" class="portal-chat-messages">
                   <div style="margin: auto; text-align: center; color: var(--th-text-muted); font-size: 0.85rem; max-width: 280px">
-                    Chọn một học viên ở danh sách bên trái để xem câu hỏi và trao đổi lộ trình học.
+                    Chọn một học sinh ở danh sách bên trái để xem câu hỏi và trao đổi lộ trình học.
                   </div>
                 </div>
                 <form id="form-chat-portal-gs" class="portal-chat-composer" style="display: none">
-                  <input id="inp-chat-portal-gs" type="text" class="form-control" maxlength="2000" autocomplete="off" placeholder="Nhập tin nhắn phản hồi học viên..." required />
+                  <input id="inp-chat-portal-gs" type="text" class="form-control" maxlength="2000" autocomplete="off" placeholder="Nhập tin nhắn phản hồi học sinh..." required />
                   <button type="submit" id="btn-gui-chat-portal-gs" class="btn btn-primary" style="height: 40px; padding: 0 1.15rem">Gửi</button>
                 </form>
               </div>
@@ -890,7 +890,7 @@
               <div class="card" style="padding: 1.25rem 1.4rem">
                 <form id="form-loc-giao-dich-gs" style="display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: end">
                   <div style="flex: 1.6; min-width: 210px">
-                    <label class="form-label" for="gd-tu-khoa">Tìm mã buổi học / học viên / môn / ngân hàng</label>
+                    <label class="form-label" for="gd-tu-khoa">Tìm mã buổi học / học sinh / môn / ngân hàng</label>
                     <input id="gd-tu-khoa" type="text" class="form-control" style="height: 38px" placeholder="VD: BK-202611..., Toán, Vietcombank..." />
                   </div>
                   <div style="flex: 1; min-width: 170px">
@@ -971,14 +971,14 @@
             </div>
           </section>
 
-          <!-- TAB 5.8: Đánh giá từ học viên (Module 6 — DanhGia & Phản hồi 1 lần) -->
+          <!-- TAB 5.8: Đánh giá từ học sinh (Module 6 — DanhGia & Phản hồi 1 lần) -->
           <section id="tab-danh-gia" class="tab-panel" style="display: none">
             <div style="display: flex; flex-direction: column; gap: 1.1rem">
               <div class="card" style="padding: 1.35rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap">
                 <div>
-                  <h2 style="margin: 0; font-size: 1.08rem; font-weight: 800">Đánh giá từ học viên</h2>
+                  <h2 style="margin: 0; font-size: 1.08rem; font-weight: 800">Đánh giá từ học sinh</h2>
                   <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--th-text-muted)">
-                    Theo dõi điểm hài lòng của các buổi học đã hoàn thành và gửi lời cảm ơn / phản hồi chuyên nghiệp cho học viên (mỗi đánh giá phản hồi 1 lần).
+                    Theo dõi điểm hài lòng của các buổi học đã hoàn thành và gửi lời cảm ơn / phản hồi chuyên nghiệp cho học sinh (mỗi đánh giá phản hồi 1 lần).
                   </p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.75rem">
@@ -1267,7 +1267,7 @@
                     maxlength="2000"
                     required
                     class="form-control"
-                    placeholder="Trình bày rõ diễn biến buổi học (thời gian vào lớp, thời lượng đã dạy, thỏa thuận với học viên...) để quản trị viên đối chiếu công bằng."
+                    placeholder="Trình bày rõ diễn biến buổi học (thời gian vào lớp, thời lượng đã dạy, thỏa thuận với học sinh...) để quản trị viên đối chiếu công bằng."
                   ></textarea>
                 </div>
                 <div class="form-group">
@@ -1327,6 +1327,36 @@
                   Xác nhận xử lý &amp; Lưu ngày nghỉ
                 </button>
               </div>
+            </div>
+          </div>
+
+          <!-- Modal Đổi giờ buổi dạy (POST /api/don-dat-lich/{id}/doi-lich) -->
+          <div id="modal-doi-lich-gs" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1058; align-items: center; justify-content: center; padding: 1rem" role="dialog" aria-modal="true">
+            <div class="card" style="max-width: 490px; width: 100%; padding: 1.45rem; border-radius: 18px">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem">
+                <h3 style="margin: 0; font-size: 1.06rem; font-weight: 800">Đổi khung giờ buổi dạy</h3>
+                <button type="button" id="btn-dong-modal-doi-lich-gs" class="btn btn-ghost btn-sm" style="font-size: 1.2rem">×</button>
+              </div>
+              <div id="dl-gs-tom-tat" style="padding: 0.7rem 0.85rem; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.81rem; color: #334155; margin-bottom: 0.9rem"></div>
+              <div id="dl-gs-loi" style="display: none; margin-bottom: 0.75rem"></div>
+              <form id="form-doi-lich-gs">
+                <div class="form-group">
+                  <label class="form-label" for="dl-gs-ngay">Chọn ngày mới còn lịch trống *</label>
+                  <select id="dl-gs-ngay" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dl-gs-gio">Chọn khung giờ bắt đầu mới *</label>
+                  <select id="dl-gs-gio" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dl-gs-ly-do">Lý do đổi giờ (gửi thông báo tới học sinh)</label>
+                  <input id="dl-gs-ly-do" type="text" maxlength="300" class="form-control" placeholder="VD: Điều chỉnh lịch công tác tại trường..." />
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem">
+                  <button type="button" id="btn-huy-modal-doi-lich-gs" class="btn btn-secondary btn-sm">Hủy</button>
+                  <button type="submit" id="btn-submit-doi-lich-gs" class="btn btn-primary btn-sm">Xác nhận đổi giờ dạy</button>
+                </div>
+              </form>
             </div>
           </div>
         </main>
@@ -1394,9 +1424,9 @@
       document.getElementById('nav-mon-hoc').innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.bookOpen(16)}</span> <span>Môn dạy &amp; Học phí</span></span>`;
       document.getElementById('nav-lich-ranh').innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.calendar(16)}</span> <span>Thời gian biểu &amp; Lịch dạy</span></span>`;
       const elNavTinGs = document.getElementById('nav-tin-nhan-gs');
-      if (elNavTinGs) elNavTinGs.innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.messageCircle(16)}</span> <span>Tin nhắn học viên</span></span>`;
+      if (elNavTinGs) elNavTinGs.innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.messageCircle(16)}</span> <span>Tin nhắn học sinh</span></span>`;
       const elNavDgGs = document.getElementById('nav-danh-gia-gs');
-      if (elNavDgGs) elNavDgGs.innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.star(16)}</span> <span>Đánh giá học viên</span></span>`;
+      if (elNavDgGs) elNavDgGs.innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.star(16)}</span> <span>Đánh giá học sinh</span></span>`;
       const elNavViGs = document.getElementById('nav-vi-gs');
       if (elNavViGs) elNavViGs.innerHTML = `<span class="studio-nav-btn-left"><span class="studio-nav-ico">${icons.wallet(16)}</span> <span>Ví &amp; Giao dịch</span></span>`;
       const elPopCaiDat = document.getElementById('gs-pop-cai-dat');
@@ -1443,8 +1473,8 @@
         'tab-giay-to': 'Giấy tờ xác minh & Bằng cấp',
         'tab-mon-hoc': 'Môn dạy & Học phí',
         'tab-lich-ranh': 'Thời gian biểu & Lịch nhận lớp',
-        'tab-tin-nhan': 'Tin nhắn học viên',
-        'tab-danh-gia': 'Đánh giá từ học viên',
+        'tab-tin-nhan': 'Tin nhắn học sinh',
+        'tab-danh-gia': 'Đánh giá từ học sinh',
         'tab-vi-giao-dich': 'Ví gia sư & Tra soát giao dịch',
         'tab-tai-khoan': 'Tài khoản & Bảo mật',
       };
@@ -1466,7 +1496,7 @@
           const res = await api.get('/hoi-thoai');
           const ds = res?.duLieu || [];
           if (ds.length === 0) {
-            elList.innerHTML = '<div style="padding: 1.1rem; font-size: 0.82rem; color: var(--th-text-muted)">Chưa có tin nhắn nào từ học viên.</div>';
+            elList.innerHTML = '<div style="padding: 1.1rem; font-size: 0.82rem; color: var(--th-text-muted)">Chưa có tin nhắn nào từ học sinh.</div>';
             return;
           }
           if (!gsHoiThoaiDangChonId) gsHoiThoaiDangChonId = ds[0].id;
@@ -1510,7 +1540,7 @@
                 <span class="avatar-circle" style="width: 34px; height: 34px; font-size: 0.76rem">${escapeHtml(layChuCaiDau(ht.tenDoiTac))}</span>
                 <div>
                   <div style="font-weight: 800; font-size: 0.92rem; color: #1e293b">${escapeHtml(ht.tenDoiTac)}</div>
-                  <div style="font-size: 0.72rem; color: var(--th-text-muted)">Học viên TutorHub</div>
+                  <div style="font-size: 0.72rem; color: var(--th-text-muted)">Học sinh TutorHub</div>
                 </div>
               </div>
             `;
@@ -1866,7 +1896,7 @@
               <span class="badge ${tt.lop}">${escapeHtml(tt.nhan)}</span>
             </div>
             <div style="margin-top: 0.3rem; color: #334155">
-              Học viên: <strong>${escapeHtml(kn.tenHocSinh)}</strong>${kn.batDauLuc ? ` · Buổi học: ${dinhDangNgayGioVn(kn.batDauLuc)}` : ''}
+              Học sinh: <strong>${escapeHtml(kn.tenHocSinh)}</strong>${kn.batDauLuc ? ` · Buổi học: ${dinhDangNgayGioVn(kn.batDauLuc)}` : ''}
             </div>
             <div style="margin-top: 0.35rem; padding: 0.45rem 0.6rem; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.78rem">
               <strong>Học phí lịch sử đã thanh toán (Escrow): ${dinhDangTienVnd(kn.soTienThanhToan)}</strong>
@@ -1878,12 +1908,12 @@
         if (elHs) {
           elHs.innerHTML = `
             <div style="font-weight: 700; margin-bottom: 0.25rem">
-              Khiếu nại từ học viên · ${escapeHtml(layNhanDanhMucKhieuNai(kn.danhMuc))} (${dinhDangNgayGioVn(kn.taoLuc)})
+              Khiếu nại từ học sinh · ${escapeHtml(layNhanDanhMucKhieuNai(kn.danhMuc))} (${dinhDangNgayGioVn(kn.taoLuc)})
             </div>
             <div>${escapeHtml(kn.moTa)}</div>
             ${
               kn.urlXemBangChungHocSinh
-                ? `<div style="margin-top: 0.45rem"><a href="${escapeHtml(kn.urlXemBangChungHocSinh)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="height: 28px; font-size: 0.75rem">Xem bằng chứng học viên ↗</a></div>`
+                ? `<div style="margin-top: 0.45rem"><a href="${escapeHtml(kn.urlXemBangChungHocSinh)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="height: 28px; font-size: 0.75rem">Xem bằng chứng học sinh ↗</a></div>`
                 : ''
             }
           `;
@@ -1916,7 +1946,7 @@
             : kn.giaiQuyetLuc
               ? ` lúc ${dinhDangNgayGioVn(kn.giaiQuyetLuc)}`
               : '';
-          elTb.textContent = `Khiếu nại đã được giải quyết${nguoiGq}: ${kn.ghiChuGiaiQuyet || 'Đã đóng'} (Hoàn học viên: ${dinhDangTienVnd(kn.tienDaHoan || 0)}).`;
+          elTb.textContent = `Khiếu nại đã được giải quyết${nguoiGq}: ${kn.ghiChuGiaiQuyet || 'Đã đóng'} (Hoàn học sinh: ${dinhDangTienVnd(kn.tienDaHoan || 0)}).`;
         }
 
         const m = document.getElementById('modal-phan-bien-kn-gs');
@@ -2089,7 +2119,7 @@
         if (soChoXacNhan > 0) {
           viec.push({
             tieuDe: `${soChoXacNhan} yêu cầu lớp chờ xác nhận`,
-            moTa: 'Phản hồi sớm cho học viên sau khi tiền học phí đã được tạm giữ.',
+            moTa: 'Phản hồi sớm cho học sinh sau khi tiền học phí đã được tạm giữ.',
             loai: 'warning',
             hanhDong: 'Xem danh sách',
             onClick: () => document.getElementById('gs-ds-lich-day')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
@@ -2101,7 +2131,7 @@
           const knMucTieu = knChuaPhanHoi || dsKnMo[0];
           viec.push({
             tieuDe: knChuaPhanHoi
-              ? `${dsKnMo.length} khiếu nại từ học viên cần bạn phản biện`
+              ? `${dsKnMo.length} khiếu nại từ học sinh cần bạn phản biện`
               : `${dsKnMo.length || soTranhChap} buổi học đang khiếu nại`,
             moTa: knChuaPhanHoi
               ? `Đơn ${knChuaPhanHoi.maDon} (${dinhDangTienVnd(knChuaPhanHoi.soTienThanhToan)}): Vui lòng gửi giải trình & bằng chứng để quản trị viên đối chiếu 2 chiều.`
@@ -2343,21 +2373,20 @@
                           class="btn btn-emerald btn-sm btn-xac-nhan-don-gs"
                           data-don-id="${don.id}"
                           style="height: 32px; font-size: 0.78rem"
-                          ${khongKhaThi || choThanhToanPrepaid ? `disabled title="${escapeHtml(choThanhToanPrepaid ? 'Đơn có phí chỉ có thể xác nhận sau khi học viên thanh toán giữ chỗ' : canhBaoRutGon?.tomTat || 'Không đủ thời gian di chuyển từ lớp trước')}"` : ''}
+                          ${khongKhaThi || choThanhToanPrepaid ? `disabled title="${escapeHtml(choThanhToanPrepaid ? 'Đơn có phí chỉ có thể xác nhận sau khi học sinh thanh toán giữ chỗ' : canhBaoRutGon?.tomTat || 'Không đủ thời gian di chuyển từ lớp trước')}"` : ''}
                         >
                           ✓ Xác nhận nhận lớp
                         </button>
                         <button type="button" class="btn btn-danger btn-sm btn-tu-choi-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">
                           Từ chối
                         </button>
-                        ${choThanhToanPrepaid ? '<span style="font-size: 0.75rem; color: #b45309">Đang chờ học viên thanh toán giữ chỗ...</span>' : ''}
+                        ${choThanhToanPrepaid ? '<span style="font-size: 0.75rem; color: #b45309">Đang chờ học sinh thanh toán giữ chỗ...</span>' : ''}
                       </div>
                     ` : ''}
-                    ${laOnline && don.trangThai === 'DA_XAC_NHAN' && !daKetThuc ? `
+                    ${don.trangThai === 'DA_XAC_NHAN' && !daKetThuc ? `
                       <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; padding-top: 0.35rem; border-top: 1px dashed #dbeafe">
-                        <a href="/pages/phong-hoc.html?donId=${encodeURIComponent(don.id)}" class="btn btn-tutor-blue btn-sm" style="height: 32px; font-size: 0.78rem">
-                          Mở phòng học
-                        </a>
+                        ${laOnline ? `<a href="/pages/phong-hoc.html?donId=${encodeURIComponent(don.id)}" class="btn btn-tutor-blue btn-sm" style="height: 32px; font-size: 0.78rem">Mở phòng học</a>` : ''}
+                        ${parseUtcMs(don.batDauLuc) - nowMs > 12 * 3600 * 1000 ? `<button type="button" class="btn btn-secondary btn-sm btn-doi-lich-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Đổi giờ dạy</button>` : ''}
                       </div>
                     ` : ''}
                     ${don.trangThai === 'TRANH_CHAP' ? (() => {
@@ -2365,7 +2394,7 @@
                       return knDon ? `
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; font-size: 0.79rem; color: #991b1b">
                           <span>
-                            <strong>Khiếu nại từ học viên:</strong> ${knDon.phanHoiGiaSu ? 'Bạn đã gửi giải trình (đang chờ quản trị phân xử).' : 'Chưa có phản biện từ bạn — hãy gửi giải trình & bằng chứng ngay.'}
+                            <strong>Khiếu nại từ học sinh:</strong> ${knDon.phanHoiGiaSu ? 'Bạn đã gửi giải trình (đang chờ quản trị phân xử).' : 'Chưa có phản biện từ bạn — hãy gửi giải trình & bằng chứng ngay.'}
                           </span>
                           <button type="button" class="btn btn-danger btn-sm btn-mo-phan-bien-kn" data-kn-id="${escapeHtml(knDon.id)}" style="height: 30px; font-size: 0.76rem">
                             ${knDon.phanHoiGiaSu ? 'Xem / Cập nhật giải trình' : 'Gửi bác bỏ & Bằng chứng'}
@@ -2416,7 +2445,7 @@
               btn.addEventListener('click', async () => {
                 const lyDo = await nhapLyDoModal({
                   tieuDe: 'Từ chối yêu cầu đặt lịch',
-                  noiDung: 'Học phí tạm giữ (nếu có) sẽ được tự động hoàn 100% về ví học viên.',
+                  noiDung: 'Học phí tạm giữ (nếu có) sẽ được tự động hoàn 100% về ví học sinh.',
                   placeholder: 'Nhập lý do từ chối buổi học (tối thiểu 3 ký tự)...',
                   macDinh: 'Kẹt lịch cá nhân',
                   goiY: ['Kẹt lịch cá nhân', 'Trùng lịch dạy khác', 'Ngoài phạm vi di chuyển'],
@@ -2429,19 +2458,122 @@
                 btn.disabled = true;
                 try {
                   await api.post(`/don-dat-lich/${btn.dataset.donId}/tu-choi`, { lyDo: lyDo.trim() });
-                  hienThongBao('Đã từ chối đơn đặt lịch (học phí tạm giữ sẽ tự động hoàn 100% về ví học viên nếu đã thanh toán).', 'info');
+                  hienThongBao('Đã từ chối đơn đặt lịch (học phí tạm giữ sẽ tự động hoàn 100% về ví học sinh nếu đã thanh toán).', 'info');
                   await taiTongQuanGiaSu();
-                } catch (err) {
-                  hienThongBao(err.message, 'danger');
+                } finally {
                   btn.disabled = false;
                 }
               });
+            });
+
+            elLich.querySelectorAll('.btn-doi-lich-don-gs').forEach((btn) => {
+              btn.addEventListener('click', () => moModalDoiLichGs(btn.dataset.donId, ds));
             });
           }
         } catch (err) {
           hienThongBao(err.message, 'danger');
         }
       }
+
+      let donDangDoiLichGs = null;
+      let slotsDoiLichGs = [];
+      const dongModalDoiLichGs = () => {
+        const m = document.getElementById('modal-doi-lich-gs');
+        if (m) m.style.display = 'none';
+      };
+      document.getElementById('btn-dong-modal-doi-lich-gs')?.addEventListener('click', dongModalDoiLichGs);
+      document.getElementById('btn-huy-modal-doi-lich-gs')?.addEventListener('click', dongModalDoiLichGs);
+
+      function renderGioDoiLichGs() {
+        const selNgay = document.getElementById('dl-gs-ngay');
+        const selGio = document.getElementById('dl-gs-gio');
+        if (!selNgay || !selGio || !donDangDoiLichGs) return;
+        const ngayChon = selNgay.value;
+        const thoiLuongPhut = Math.max(30, Math.round((new Date(donDangDoiLichGs.ketThucLuc) - new Date(donDangDoiLichGs.batDauLuc)) / 60000));
+        const minMs = Date.now() + 2 * 3600 * 1000;
+        const toP = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+        const tuP = (p) => `${String(Math.floor(p / 60)).padStart(2, '0')}:${String(p % 60).padStart(2, '0')}`;
+        const dsGio = [];
+        slotsDoiLichGs
+          .filter((s) => s.ngay === ngayChon)
+          .forEach((s) => {
+            const bd = toP(s.gioBatDau);
+            const kt = toP(s.gioKetThuc);
+            for (let p = bd; p + thoiLuongPhut <= kt; p += 30) {
+              const g = tuP(p);
+              const dt = new Date(`${ngayChon}T${g}:00+07:00`);
+              if (dt.getTime() >= minMs && Math.abs(dt.getTime() - new Date(donDangDoiLichGs.batDauLuc).getTime()) >= 60000) {
+                dsGio.push({ g, kt: tuP(p + thoiLuongPhut) });
+              }
+            }
+          });
+        selGio.innerHTML = dsGio.length
+          ? dsGio.map((x) => `<option value="${x.g}">${x.g} – ${x.kt}</option>`).join('')
+          : '<option value="">Không còn ca phù hợp trong ngày này</option>';
+      }
+      document.getElementById('dl-gs-ngay')?.addEventListener('change', renderGioDoiLichGs);
+
+      async function moModalDoiLichGs(donId, dsLichGanDay) {
+        const don = (dsLichGanDay || []).find((x) => x.id === donId);
+        if (!don || !hoSoHienTai) return;
+        donDangDoiLichGs = don;
+        const elTomTat = document.getElementById('dl-gs-tom-tat');
+        const elLoi = document.getElementById('dl-gs-loi');
+        const selNgay = document.getElementById('dl-gs-ngay');
+        const inpLyDo = document.getElementById('dl-gs-ly-do');
+        if (elLoi) elLoi.style.display = 'none';
+        if (inpLyDo) inpLyDo.value = '';
+        if (elTomTat) {
+          elTomTat.innerHTML = `Đơn <strong>${escapeHtml(don.maDon)}</strong> · Học sinh <strong>${escapeHtml(don.tenDoiTac)}</strong> · Giờ hiện tại: <strong>${dinhDangNgayGioVn(don.batDauLuc)}</strong>.`;
+        }
+        selNgay.innerHTML = '<option value="">Đang tải khung giờ trống...</option>';
+        const modal = document.getElementById('modal-doi-lich-gs');
+        if (modal) modal.style.display = 'flex';
+        try {
+          const tuNgay = new Date().toISOString().slice(0, 10);
+          const denNgay = new Date(Date.now() + 21 * 86400 * 1000).toISOString().slice(0, 10);
+          const res = await api.get(`/gia-su/${hoSoHienTai.id}/khung-gio-trong?tuNgay=${tuNgay}&denNgay=${denNgay}`);
+          slotsDoiLichGs = res?.duLieu || [];
+          const dsNgay = [...new Set(slotsDoiLichGs.map((s) => s.ngay))];
+          selNgay.innerHTML = dsNgay.length
+            ? dsNgay.map((ng) => `<option value="${ng}">${ng.split('-').reverse().join('/')}</option>`).join('')
+            : '<option value="">Chưa còn khung giờ trống trong 21 ngày tới</option>';
+          renderGioDoiLichGs();
+        } catch (err) {
+          if (elLoi) {
+            elLoi.style.display = 'block';
+            elLoi.className = 'alert alert-danger';
+            elLoi.textContent = err.message || 'Không thể tải lịch trống.';
+          }
+        }
+      }
+
+      document.getElementById('form-doi-lich-gs')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!donDangDoiLichGs) return;
+        const ngay = document.getElementById('dl-gs-ngay')?.value;
+        const gio = document.getElementById('dl-gs-gio')?.value;
+        const lyDo = document.getElementById('dl-gs-ly-do')?.value?.trim() || null;
+        const elLoi = document.getElementById('dl-gs-loi');
+        const btnSub = document.getElementById('btn-submit-doi-lich-gs');
+        if (!ngay || !gio) return;
+        if (btnSub) btnSub.disabled = true;
+        try {
+          const batDauLucMoi = new Date(`${ngay}T${gio}:00+07:00`).toISOString();
+          await api.post(`/don-dat-lich/${donDangDoiLichGs.id}/doi-lich`, { batDauLucMoi, lyDo });
+          dongModalDoiLichGs();
+          hienThongBao('Đã đổi giờ buổi dạy và gửi thông báo tới học sinh!', 'success');
+          await taiTongQuanGiaSu();
+        } catch (err) {
+          if (elLoi) {
+            elLoi.style.display = 'block';
+            elLoi.className = 'alert alert-danger';
+            elLoi.textContent = err.message || 'Không thể đổi giờ buổi dạy.';
+          }
+        } finally {
+          if (btnSub) btnSub.disabled = false;
+        }
+      });
 
       async function taiHoSoGiaSu() {
         const res = await api.get('/gia-su/toi');
@@ -3054,7 +3186,7 @@
                 <span class="tx-detail-val" style="font-family: monospace">${escapeHtml(gd.maDon || '—')}</span>
               </div>
               <div class="tx-detail-row">
-                <span class="tx-detail-lbl">Học viên</span>
+                <span class="tx-detail-lbl">Học sinh</span>
                 <span class="tx-detail-val">${escapeHtml(gd.tenHocVien || '—')}</span>
               </div>
               <div class="tx-detail-row">
@@ -3062,7 +3194,7 @@
                 <span class="tx-detail-val">${escapeHtml(gd.tenMonHoc || '—')}</span>
               </div>
               <div class="tx-detail-row">
-                <span class="tx-detail-lbl">Số học viên đã trả</span>
+                <span class="tx-detail-lbl">Số học sinh đã trả</span>
                 <span class="tx-detail-val">${dinhDangTienVnd(gd.soHocVienTra ?? 0)}</span>
               </div>
               <div class="tx-detail-row">
@@ -4020,7 +4152,7 @@
       });
 
       // ══════════════════════════════════════════════════════════════════════
-      // TAB 5.8: ĐÁNH GIÁ TỪ HỌC VIÊN & PHẢN HỒI GIA SƯ (Module 6)
+      // TAB 5.8: ĐÁNH GIÁ TỪ HỌC SINH & PHẢN HỒI GIA SƯ (Module 6)
       // ══════════════════════════════════════════════════════════════════════
       async function taiDsDanhGiaGiaSu(trang = 1) {
         const elList = document.getElementById('gs-ds-danh-gia');
@@ -4043,7 +4175,7 @@
 
           if (!ds.length) {
             elList.innerHTML =
-              '<div class="card" style="padding: 1.5rem; text-align: center; font-size: 0.86rem; color: var(--th-text-muted)">Chưa có học viên nào gửi đánh giá cho các buổi học đã hoàn thành.</div>';
+              '<div class="card" style="padding: 1.5rem; text-align: center; font-size: 0.86rem; color: var(--th-text-muted)">Chưa có học sinh nào gửi đánh giá cho các buổi học đã hoàn thành.</div>';
             if (elPt) elPt.innerHTML = '';
             return;
           }
@@ -4092,7 +4224,7 @@
           elList.querySelectorAll('.btn-phan-hoi-dg-gs').forEach((btn) => {
             btn.addEventListener('click', async () => {
               const phanHoi = await nhapLyDoModal({
-                tieuDe: `Phản hồi đánh giá của ${btn.dataset.hs || 'học viên'}`,
+                tieuDe: `Phản hồi đánh giá của ${btn.dataset.hs || 'học sinh'}`,
                 moTa: 'Mỗi đánh giá chỉ được gửi phản hồi công khai 1 lần. Không đính kèm số điện thoại hay đường dẫn liên hệ ngoài nền tảng.',
                 placeholder: 'Cảm ơn em đã tham gia buổi học...',
                 nutXacNhan: 'Gửi phản hồi công khai',

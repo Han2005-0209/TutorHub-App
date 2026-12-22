@@ -41,16 +41,22 @@ public static class DependencyInjection
             AutoDisbursementHours = gioTuGiaiNgan
         });
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddMemoryCache();
+
+        if (!string.IsNullOrWhiteSpace(connectionString))
         {
-            if (!string.IsNullOrWhiteSpace(connectionString))
+            services.AddDbContextPool<AppDbContext>(options =>
             {
                 options.UseSqlServer(connectionString, sqlOptions =>
                 {
                     sqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
                 });
-            }
-        });
+            }, poolSize: 128);
+        }
+        else
+        {
+            services.AddDbContext<AppDbContext>(_ => { });
+        }
 
         services.AddSingleton<IKiemDuyetNoiDungService, KiemDuyetNoiDungService>();
         services.AddSingleton<IGuiEmailService, GuiEmailService>();

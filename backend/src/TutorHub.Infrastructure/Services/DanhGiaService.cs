@@ -43,7 +43,7 @@ public sealed class DanhGiaService : IDanhGiaService
 
         if (don.HocSinhId != hocSinhId)
         {
-            throw new LoiUngDungException("KHONG_CO_QUYEN", "Chỉ học viên của buổi học này mới có thể gửi đánh giá.", 403);
+            throw new LoiUngDungException("KHONG_CO_QUYEN", "Chỉ học sinh của buổi học này mới có thể gửi đánh giá.", 403);
         }
 
         if (don.TrangThai != TrangThaiDonDatLich.HOAN_THANH)
@@ -82,7 +82,7 @@ public sealed class DanhGiaService : IDanhGiaService
                 NguoiNhanId = don.GiaSuMonHoc.GiaSuId,
                 Loai = LoaiThongBao.DANH_GIA,
                 TieuDe = $"Nhận đánh giá {yeuCau.Diem}★ cho đơn {don.MaDon}",
-                NoiDung = $"Học viên {don.HocSinh?.HoTen ?? "TutorHub"} vừa đánh giá {yeuCau.Diem}/5 sao môn {don.GiaSuMonHoc.MonHoc?.Ten ?? "học"}: \"{RutGon(binhLuan, 120)}\"",
+                NoiDung = $"Học sinh {don.HocSinh?.HoTen ?? "TutorHub"} vừa đánh giá {yeuCau.Diem}/5 sao môn {don.GiaSuMonHoc.MonHoc?.Ten ?? "học"}: \"{RutGon(binhLuan, 120)}\"",
                 TaoLuc = now
             });
         }
@@ -376,7 +376,7 @@ public sealed class DanhGiaService : IDanhGiaService
             DonDatLichId: dg.DonDatLichId,
             MaDon: dg.DonDatLich?.MaDon ?? string.Empty,
             HocSinhId: dg.DonDatLich?.HocSinhId ?? Guid.Empty,
-            TenHocSinh: dg.DonDatLich?.HocSinh?.HoTen ?? "Học viên TutorHub",
+            TenHocSinh: dg.DonDatLich?.HocSinh?.HoTen ?? "Học sinh TutorHub",
             AnhDaiDienHocSinhUrl: dg.DonDatLich?.HocSinh?.AnhDaiDienUrl,
             GiaSuId: dg.DonDatLich?.GiaSuMonHoc?.GiaSuId ?? Guid.Empty,
             TenGiaSu: dg.DonDatLich?.GiaSuMonHoc?.GiaSu?.HoTen ?? "Gia sư",

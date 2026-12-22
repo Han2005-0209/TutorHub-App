@@ -26,10 +26,10 @@ services:
         value: https://*.onrender.com
       - key: Cors__AllowedOrigins__1
         value: https://*.vercel.app
-      - key: Payment__Mode
-        value: gia_lap
+      - key: Payment__AllowMockPayment
+        value: "false"
       - key: Swagger__Enabled
-        value: "true"
+        value: "false"
       - key: Cloudinary__CloudName
         sync: false
       - key: Cloudinary__ApiKey

@@ -38,6 +38,18 @@ public sealed class DonDatLichController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, new PhanHoiApi<DonDatLichChiTietDto>(kq));
     }
 
+    [HttpPost("dat-lich-lap")]
+    [Authorize(Roles = "HOC_SINH")]
+    [ProducesResponseType(typeof(PhanHoiApi<KetQuaDatLichLapDto>), StatusCodes.Status201Created)]
+    public async Task<ActionResult<PhanHoiApi<KetQuaDatLichLapDto>>> TaoDonDatLichLap(
+        [FromBody] TaoDonDatLichLapYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        var hocSinhId = User.LayNguoiDungId();
+        var kq = await _service.TaoDonDatLichLapAsync(hocSinhId, yeuCau, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, new PhanHoiApi<KetQuaDatLichLapDto>(kq));
+    }
+
     [HttpGet("toi")]
     [Authorize(Roles = "HOC_SINH,GIA_SU")]
     [ProducesResponseType(typeof(PhanHoiApi<IReadOnlyList<DonDatLichChiTietDto>>), StatusCodes.Status200OK)]
@@ -86,6 +98,20 @@ public sealed class DonDatLichController : ControllerBase
         var nguoiDungId = User.LayNguoiDungId();
         var vaiTro = User.LayVaiTro();
         var kq = await _service.HuyDonAsync(nguoiDungId, vaiTro, id, yeuCau.LyDo, cancellationToken);
+        return Ok(new PhanHoiApi<DonDatLichChiTietDto>(kq));
+    }
+
+    [HttpPost("{id:guid}/doi-lich")]
+    [Authorize(Roles = "HOC_SINH,GIA_SU")]
+    [ProducesResponseType(typeof(PhanHoiApi<DonDatLichChiTietDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PhanHoiApi<DonDatLichChiTietDto>>> DoiLichDon(
+        Guid id,
+        [FromBody] DoiLichDonYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        var nguoiDungId = User.LayNguoiDungId();
+        var vaiTro = User.LayVaiTro();
+        var kq = await _service.DoiLichDonAsync(nguoiDungId, vaiTro, id, yeuCau, cancellationToken);
         return Ok(new PhanHoiApi<DonDatLichChiTietDto>(kq));
     }
 

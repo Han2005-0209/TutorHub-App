@@ -81,9 +81,9 @@ public static class DuLieuMauSeeder
             db.QuanTriViens.Add(new QuanTriVien
             {
                 Id = adminId,
-                Email = "admin.demo@example.tutorhub.test",
+                Email = "quantri@tutorhub.vn",
                 MatKhauHash = hashMacDinh,
-                HoTen = "Quản Trị Viên TutorHub",
+                HoTen = "Ban Quản trị TutorHub",
                 SoDienThoai = "0900000001",
                 KhuVuc = "Ninh Kiều, Cần Thơ",
                 TrangThai = TrangThaiNguoiDung.HOAT_DONG,
@@ -95,6 +95,13 @@ public static class DuLieuMauSeeder
         else
         {
             adminId = admin.Id;
+            if (string.Equals(admin.Email, "admin.demo@example.tutorhub.test", StringComparison.OrdinalIgnoreCase))
+            {
+                var adminTrack = await db.QuanTriViens.FirstAsync(a => a.Id == adminId, cancellationToken);
+                adminTrack.Email = "quantri@tutorhub.vn";
+                adminTrack.HoTen = "Ban Quản trị TutorHub";
+                await db.SaveChangesAsync(cancellationToken);
+            }
         }
 
         // Bảo đảm đủ 160 môn học chuẩn
@@ -795,7 +802,7 @@ public static class DuLieuMauSeeder
             XacThucEmailLuc = new DateTime(2026, 3, 4, 8, 0, 0, DateTimeKind.Utc),
             TaoLuc = new DateTime(2026, 3, 4, 8, 0, 0, DateTimeKind.Utc),
             TieuDe = "Gia sư Tiếng Hàn TOPIK 6 — Chuyên giao tiếp & Luyện thi du học Hàn",
-            GioiThieu = "Tốt nghiệp Hàn Quốc học loại Xuất sắc, đạt TOPIK cấp 6. Hỗ trợ học viên luyện phát âm chuẩn Seoul, giao tiếp công việc và luyện đề TOPIK I & II.",
+            GioiThieu = "Tốt nghiệp Hàn Quốc học loại Xuất sắc, đạt TOPIK cấp 6. Hỗ trợ học sinh luyện phát âm chuẩn Seoul, giao tiếp công việc và luyện đề TOPIK I & II.",
             HocVan = "Cử nhân Hàn Quốc học — ĐH KHXH&NV TP.HCM (TOPIK 6)",
             SoNamKinhNghiem = 4,
             DayTrucTuyen = true,
@@ -1320,7 +1327,7 @@ public static class DuLieuMauSeeder
                 DanhMuc = DanhMucKhieuNai.CHAT_LUONG,
                 MoTa = "Đường truyền bị gián đoạn khoảng 15 phút cuối buổi nên em chưa kịp hoàn thành hết phần bài tập dự kiến.",
                 BangChungUrl = DocMinhChungLop,
-                PhanHoiGiaSu = "Mình đã dạy đủ 45 phút đầu và đề nghị học bù miễn phí 20 phút vào tối thứ 6 nhưng học viên muốn hoàn một phần học phí. Đính kèm ảnh chụp bảng trắng đã giảng.",
+                PhanHoiGiaSu = "Mình đã dạy đủ 45 phút đầu và đề nghị học bù miễn phí 20 phút vào tối thứ 6 nhưng học sinh muốn hoàn một phần học phí. Đính kèm ảnh chụp bảng trắng đã giảng.",
                 PhanHoiGiaSuLuc = bdTc1.AddHours(6),
                 BangChungGiaSuUrl = DocMinhChungLop,
                 TrangThai = TrangThaiKhieuNai.MO,
@@ -1498,7 +1505,7 @@ public static class DuLieuMauSeeder
                 NguoiNhanId = gs1Id,
                 Loai = LoaiThongBao.DAT_LICH_MOI,
                 TieuDe = "Bạn có đơn đặt lịch mới BK-20261128-0017",
-                NoiDung = "Học viên Võ Hoàng Nam đã đặt buổi học Toán trực tuyến (250.000 ₫). Vui lòng xác nhận trong vòng 24 giờ.",
+                NoiDung = "Học sinh Võ Hoàng Nam đã đặt buổi học Toán trực tuyến (250.000 ₫). Vui lòng xác nhận trong vòng 24 giờ.",
                 TaoLuc = now.AddHours(-2)
             },
             new ThongBao
@@ -1604,7 +1611,7 @@ public static class DuLieuMauSeeder
                 continue;
             }
 
-            var tieuDe = $"Học viên mở khiếu nại đơn {don.MaDon}";
+            var tieuDe = $"Học sinh mở khiếu nại đơn {don.MaDon}";
             var daCo = await db.ThongBaos.AnyAsync(
                 t => t.NguoiNhanId == giaSuId && t.Loai == LoaiThongBao.KHIEU_NAI && t.TieuDe == tieuDe,
                 cancellationToken);
@@ -1620,7 +1627,7 @@ public static class DuLieuMauSeeder
                 NguoiNhanId = giaSuId,
                 Loai = LoaiThongBao.KHIEU_NAI,
                 TieuDe = tieuDe,
-                NoiDung = $"{don.HocSinh?.HoTen ?? "Học viên"} đã mở khiếu nại cho buổi học {don.GiaSuMonHoc?.MonHoc?.Ten ?? "môn học"} (học phí đã thanh toán: {soTien:N0} ₫). Vui lòng xem chi tiết và gửi giải trình/bằng chứng phản biện trước khi quản trị viên phân xử.",
+                NoiDung = $"{don.HocSinh?.HoTen ?? "Học sinh"} đã mở khiếu nại cho buổi học {don.GiaSuMonHoc?.MonHoc?.Ten ?? "môn học"} (học phí đã thanh toán: {soTien:N0} ₫). Vui lòng xem chi tiết và gửi giải trình/bằng chứng phản biện trước khi quản trị viên phân xử.",
                 TaoLuc = kn.TaoLuc
             });
             coThem = true;
@@ -2184,7 +2191,7 @@ public static class DuLieuMauSeeder
             (false, "ThS.", "Giảng viên Tiếng Pháp DELF B2/C1 & Tiếng Đức giao tiếp châu Âu",
                 "Thạc sĩ Sư phạm Tiếng Pháp — ĐH Cần Thơ (DALF C1)", "Thạc sĩ Ngôn ngữ Pháp — ĐH Ngoại ngữ ĐHQG (DALF C1)",
                 "Tiếng Pháp", 260_000, "Luyện thi DELF / DALF", 280_000, "Tiếng Đức", 270_000,
-                "Đồng hành cùng học viên từ sơ cấp A1 đến lấy chứng chỉ DELF/Goethe phục vụ du học và định cư châu Âu."),
+                "Đồng hành cùng học sinh từ sơ cấp A1 đến lấy chứng chỉ DELF/Goethe phục vụ du học và định cư châu Âu."),
 
             // --- E. NHÓM GIÁO VIÊN / THẠC SĨ / TIẾN SĨ PHỔ THÔNG & TIỂU HỌC (7 MẪU * 4 = 28 GIA SƯ!) ---
             (false, "ThS.", "Thạc sĩ Toán học — Luyện thi THPT Quốc gia, Đánh giá năng lực & Toán cao cấp",
@@ -2287,7 +2294,7 @@ public static class DuLieuMauSeeder
 
         string[] phanHoiMau =
         [
-            "Cảm ơn học viên đã luôn chăm chỉ và hợp tác tốt trong suốt khóa học!",
+            "Cảm ơn học sinh đã luôn chăm chỉ và hợp tác tốt trong suốt khóa học!",
             "Rất vui vì được đồng hành cùng em, chúc em luôn giữ vững phong độ và đam mê học tập nhé!",
             "Cảm ơn đánh giá tích cực của bạn, hẹn gặp lại trong các chuyên đề nâng cao tiếp theo!"
         ];

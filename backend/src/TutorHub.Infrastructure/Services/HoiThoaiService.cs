@@ -79,32 +79,41 @@ public sealed class HoiThoaiService : IHoiThoaiService
     {
         var truyVan = _db.HoiThoais
             .AsNoTracking()
-            .Include(h => h.HocSinh)
-            .Include(h => h.GiaSu)
-            .Include(h => h.DsTinNhan)
-            .AsQueryable();
+            .Where(h => vaiTro == VaiTro.GIA_SU ? h.GiaSuId == nguoiDungId : h.HocSinhId == nguoiDungId);
 
-        truyVan = vaiTro == VaiTro.GIA_SU
-            ? truyVan.Where(h => h.GiaSuId == nguoiDungId)
-            : truyVan.Where(h => h.HocSinhId == nguoiDungId);
-
-        var ds = await truyVan.ToListAsync(cancellationToken);
+        // Chiếu trực tiếp tại SQL Server: chỉ lấy tin nhắn cuối + đếm chưa đọc, KHÔNG tải toàn bộ lịch sử TinNhan
+        var ds = await truyVan
+            .Select(h => new
+            {
+                h.Id,
+                h.HocSinhId,
+                h.GiaSuId,
+                h.TaoLuc,
+                TenHocSinh = h.HocSinh != null ? h.HocSinh.HoTen : "Học sinh",
+                AnhHocSinh = h.HocSinh != null ? h.HocSinh.AnhDaiDienUrl : null,
+                TenGiaSu = h.GiaSu != null ? h.GiaSu.HoTen : "Gia sư",
+                AnhGiaSu = h.GiaSu != null ? h.GiaSu.AnhDaiDienUrl : null,
+                TinCuoi = h.DsTinNhan
+                    .OrderByDescending(t => t.TaoLuc)
+                    .Select(t => new { t.NoiDung, t.TaoLuc })
+                    .FirstOrDefault(),
+                SoChuaDoc = h.DsTinNhan.Count(t => t.NguoiGuiId != nguoiDungId && t.DocLuc == null)
+            })
+            .ToListAsync(cancellationToken);
 
         return ds
             .Select(h =>
             {
                 var laHocSinh = h.HocSinhId == nguoiDungId;
-                var tinCuoi = h.DsTinNhan.OrderByDescending(t => t.TaoLuc).FirstOrDefault();
-                var soChuaDoc = h.DsTinNhan.Count(t => t.NguoiGuiId != nguoiDungId && t.DocLuc == null);
                 return new HoiThoaiTomTatDto(
                     Id: h.Id,
                     DoiTacId: laHocSinh ? h.GiaSuId : h.HocSinhId,
-                    TenDoiTac: laHocSinh ? (h.GiaSu?.HoTen ?? "Gia sư") : (h.HocSinh?.HoTen ?? "Học sinh"),
-                    AnhDoiTac: laHocSinh ? h.GiaSu?.AnhDaiDienUrl : h.HocSinh?.AnhDaiDienUrl,
+                    TenDoiTac: laHocSinh ? h.TenGiaSu : h.TenHocSinh,
+                    AnhDoiTac: laHocSinh ? h.AnhGiaSu : h.AnhHocSinh,
                     VaiTroDoiTac: laHocSinh ? VaiTro.GIA_SU : VaiTro.HOC_SINH,
-                    TinNhanCuoi: tinCuoi?.NoiDung,
-                    TinNhanCuoiLuc: tinCuoi?.TaoLuc ?? h.TaoLuc,
-                    SoChuaDoc: soChuaDoc);
+                    TinNhanCuoi: h.TinCuoi?.NoiDung,
+                    TinNhanCuoiLuc: h.TinCuoi?.TaoLuc ?? h.TaoLuc,
+                    SoChuaDoc: h.SoChuaDoc);
             })
             .OrderByDescending(x => x.TinNhanCuoiLuc)
             .ToList();
@@ -217,11 +226,14 @@ public sealed class HoiThoaiService : IHoiThoaiService
         if (chuaDoc.Count == 0) return;
 
         var now = DateTime.UtcNow;
+        await _db.TinNhans
+            .Where(t => t.HoiThoaiId == hoiThoai.Id && t.NguoiGuiId != nguoiDocId && t.DocLuc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.DocLuc, now), cancellationToken);
+
         foreach (var t in chuaDoc)
         {
             t.DocLuc = now;
         }
-        await _db.SaveChangesAsync(cancellationToken);
     }
 
     private static HoiThoaiChiTietDto AnhXaChiTiet(HoiThoai h, Guid nguoiXemId, GiaSu? giaSuDuPhong = null)

@@ -1,6 +1,18 @@
+import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import { fileURLToPath } from 'url';
+
+// vm.SourceTextModule chỉ có khi bật cờ thử nghiệm: tự chạy lại với cờ để lệnh `node <tệp>` thường vẫn đúng
+if (!vm.SourceTextModule) {
+  const kq = spawnSync(
+    process.execPath,
+    ['--experimental-vm-modules', '--no-warnings', fileURLToPath(import.meta.url)],
+    { stdio: 'inherit' },
+  );
+  process.exit(kq.status ?? 1);
+}
 
 function findHtmlFiles(dir) {
   const files = [];

@@ -34,7 +34,7 @@ public interface IGiaSuVaMonHocService
     Task<KetQuaPhanTrangDto<ThongTinGiaSuTomTatDto>> TimKiemGiaSuAsync(BoLocTimKiemGiaSuDto boLoc, Guid? hocSinhHienTaiId = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ThongTinGiaSuTomTatDto>> LayDsGiaSuGoiYAsync(Guid? hocSinhHienTaiId = null, int soLuong = 6, CancellationToken cancellationToken = default);
     Task<ChiTietGiaSuCongKhaiDto> LayChiTietGiaSuCongKhaiAsync(Guid giaSuId, Guid? hocSinhHienTaiId = null, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<KhungGioTrongDto>> LayKhungGioTrongAsync(Guid giaSuId, DateOnly tuNgay, DateOnly denNgay, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<KhungGioTrongDto>> LayKhungGioTrongAsync(Guid giaSuId, DateOnly tuNgay, DateOnly denNgay, CancellationToken cancellationToken = default, Guid? boQuaDonId = null);
     Task<KetQuaPhanTrangDto<DanhGiaCongKhaiDto>> LayDsDanhGiaGiaSuAsync(Guid giaSuId, int trang = 1, int kichThuocTrang = 10, CancellationToken cancellationToken = default);
 
     // Mục yêu thích (HOC_SINH)

@@ -53,4 +53,15 @@ public interface IBangDieuKhienService
         Guid monHocId,
         CapNhatMonHocYeuCauDto yeuCau,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MaGiamGiaQuanTriDto>> LayDsMaGiamGiaQuanTriAsync(CancellationToken cancellationToken = default);
+    Task<MaGiamGiaQuanTriDto> TaoMaGiamGiaAsync(
+        Guid quanTriId,
+        TaoMaGiamGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default);
+    Task<MaGiamGiaQuanTriDto> CapNhatMaGiamGiaAsync(
+        Guid quanTriId,
+        Guid maGiamGiaId,
+        CapNhatMaGiamGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default);
 }

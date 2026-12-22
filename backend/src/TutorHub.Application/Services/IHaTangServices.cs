@@ -21,6 +21,11 @@ public interface ILuuTruTepService
         bool laKhoPrivate,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Lấy tệp trong kho Public trên đĩa (dự phòng khi chưa cấu hình Cloudinary); `null` nếu không tồn tại.
+    /// </summary>
+    (string DuongDanVatLy, string ContentType)? LayTepCongKhai(string duongDanTep);
+
     string TaoSignedUrlXemTep(string duongDanTep, TimeSpan thoiHan);
 
     Task<string> TaoUrlXemTepRiengTuCoThoiHanAsync(

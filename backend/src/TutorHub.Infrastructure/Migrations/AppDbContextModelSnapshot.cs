@@ -17,7 +17,7 @@ namespace TutorHub.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -101,6 +101,8 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasIndex("NguoiKiemDuyetId");
 
+                    b.HasIndex("DonDatLichId", "NguoiKiemDuyetId", "Diem");
+
                     b.ToTable("DanhGia", null, t =>
                         {
                             t.HasCheckConstraint("CK_DanhGia_An_KiemDuyet", "([LyDoAn] IS NULL AND [NguoiKiemDuyetId] IS NULL) OR ([LyDoAn] IS NOT NULL AND LTRIM(RTRIM([LyDoAn])) <> '' AND [NguoiKiemDuyetId] IS NOT NULL)");
@@ -179,9 +181,15 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasIndex("MaGiamGiaId");
 
+                    b.HasIndex("TaoLuc");
+
+                    b.HasIndex("GiaSuMonHocId", "TrangThai");
+
                     b.HasIndex("GiaSuMonHocId", "BatDauLuc", "KetThucLuc");
 
                     b.HasIndex("HocSinhId", "BatDauLuc", "KetThucLuc");
+
+                    b.HasIndex("TrangThai", "BatDauLuc", "KetThucLuc");
 
                     b.ToTable("DonDatLich", null, t =>
                         {
@@ -265,6 +273,8 @@ namespace TutorHub.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[YeuCauRutTienId] IS NOT NULL");
 
+                    b.HasIndex("Loai", "TaoLuc");
+
                     b.HasIndex("TaiKhoanViId", "SoThuTu")
                         .IsUnique();
 
@@ -325,9 +335,11 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GiaSuId");
-
                     b.HasIndex("NguoiDuyetId");
+
+                    b.HasIndex("TrangThai");
+
+                    b.HasIndex("GiaSuId", "TrangThai", "Loai");
 
                     b.ToTable("GiayToGiaSu", null, t =>
                         {
@@ -420,6 +432,8 @@ namespace TutorHub.Infrastructure.Migrations
                     b.HasIndex("DonDatLichId");
 
                     b.HasIndex("NguoiGiaiQuyetId");
+
+                    b.HasIndex("TrangThai", "TaoLuc");
 
                     b.ToTable("KhieuNai", null, t =>
                         {
@@ -737,6 +751,8 @@ namespace TutorHub.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[MaGiaoDichCong] IS NOT NULL");
 
+                    b.HasIndex("TrangThai", "ThanhToanLuc");
+
                     b.ToTable("ThanhToan", null, t =>
                         {
                             t.HasCheckConstraint("CK_ThanhToan_SoTien", "[SoTien] > 0 AND [TienDaHoan] >= 0 AND [TienDaHoan] <= [SoTien]");
@@ -775,7 +791,7 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NguoiNhanId");
+                    b.HasIndex("NguoiNhanId", "TaoLuc");
 
                     b.ToTable("ThongBao", (string)null);
                 });
@@ -808,9 +824,9 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("HoiThoaiId");
-
                     b.HasIndex("NguoiGuiId");
+
+                    b.HasIndex("HoiThoaiId", "TaoLuc");
 
                     b.ToTable("TinNhan", (string)null);
                 });
@@ -953,13 +969,15 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GiaSuId");
-
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()
                         .HasFilter("[IdempotencyKey] IS NOT NULL");
 
                     b.HasIndex("NguoiXuLyId");
+
+                    b.HasIndex("GiaSuId", "TrangThai");
+
+                    b.HasIndex("TrangThai", "TaoLuc");
 
                     b.ToTable("YeuCauRutTien", null, t =>
                         {
@@ -1099,6 +1117,8 @@ namespace TutorHub.Infrastructure.Migrations
                         .HasColumnType("nvarchar(40)");
 
                     b.HasIndex("NguoiDuyetId");
+
+                    b.HasIndex("TrangThaiHoSo");
 
                     b.ToTable("GiaSu", null, t =>
                         {

@@ -52,6 +52,7 @@
         layTrangChinhTheoVaiTro,
         renderFooter,
         renderHeader,
+        layUrlAnh,
       } from '/assets/js/giao-dien.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
 
@@ -141,7 +142,7 @@
           .map((h) => {
             const active = h.id === hoiThoaiDangMoId ? 'active' : '';
             const anhHtml = h.anhDoiTac
-              ? `<img src="${escapeHtml(h.anhDoiTac)}" alt="${escapeHtml(h.tenDoiTac)}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0" />`
+              ? `<img src="${escapeHtml(layUrlAnh(h.anhDoiTac))}" alt="${escapeHtml(h.tenDoiTac)}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0" />`
               : `<span class="avatar-circle" style="width: 40px; height: 40px; font-size: 0.82rem; flex-shrink: 0">${escapeHtml(layChuCaiDau(h.tenDoiTac))}</span>`;
             return `
               <button type="button" class="chat-inbox-item ${active}" data-id="${h.id}">
@@ -207,7 +208,7 @@
               <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0">
                 ${
                   ct.anhDoiTac
-                    ? `<img src="${escapeHtml(ct.anhDoiTac)}" alt="${escapeHtml(ct.tenDoiTac)}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover" />`
+                    ? `<img src="${escapeHtml(layUrlAnh(ct.anhDoiTac))}" alt="${escapeHtml(ct.tenDoiTac)}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover" />`
                     : `<span class="avatar-circle" style="width: 38px; height: 38px; font-size: 0.8rem">${escapeHtml(layChuCaiDau(ct.tenDoiTac))}</span>`
                 }
                 <div style="min-width: 0">

@@ -139,6 +139,37 @@ public sealed record TaoMonHocYeuCauDto(string Ten);
 
 public sealed record CapNhatMonHocYeuCauDto(string Ten, bool DangHoatDong);
 
+public sealed record MaGiamGiaQuanTriDto(
+    Guid Id,
+    string Ma,
+    LoaiMaGiamGia Loai,
+    int GiaTri,
+    int GiaTriDonToiThieu,
+    int SoLuotToiDa,
+    int SoLanSuDung,
+    DateTime BatDauLuc,
+    DateTime HetHanLuc,
+    bool DangHoatDong);
+
+public sealed record TaoMaGiamGiaYeuCauDto(
+    string Ma,
+    LoaiMaGiamGia Loai,
+    int GiaTri,
+    int GiaTriDonToiThieu,
+    int SoLuotToiDa,
+    DateTime BatDauLuc,
+    DateTime HetHanLuc,
+    bool DangHoatDong = true);
+
+public sealed record CapNhatMaGiamGiaYeuCauDto(
+    LoaiMaGiamGia Loai,
+    int GiaTri,
+    int GiaTriDonToiThieu,
+    int SoLuotToiDa,
+    DateTime BatDauLuc,
+    DateTime HetHanLuc,
+    bool DangHoatDong);
+
 public sealed record DiemBieuDoThoiGianDto(
     string Nhan,
     string KhoaThoiGian,

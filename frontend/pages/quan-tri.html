@@ -8,6 +8,17 @@
     <title>Quản trị hệ thống — TutorHub</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
+      .qt-luoi-mgg {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: start;
+      }
+      @media (max-width: 1180px) {
+        .qt-luoi-mgg {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
       .qt-modal-backdrop {
         position: fixed;
         inset: 0;
@@ -264,6 +275,9 @@
             </button>
             <button type="button" class="admin-nav-btn" data-tab="qt-mon-hoc" id="qt-nav-mon-hoc">
               <span class="studio-nav-btn-left">Danh mục môn học</span>
+            </button>
+            <button type="button" class="admin-nav-btn" data-tab="qt-ma-giam-gia" id="qt-nav-ma-giam-gia">
+              <span class="studio-nav-btn-left">Mã giảm giá</span>
             </button>
           </nav>
 
@@ -543,7 +557,7 @@
                 <span class="qt-tk-mini-sub">Các lệnh rút đã xác nhận chuyển khoản</span>
               </div>
               <div class="qt-tk-mini-item">
-                <span class="qt-tk-mini-label">Tổng tiền hoàn lại học viên</span>
+                <span class="qt-tk-mini-label">Tổng tiền hoàn lại học sinh</span>
                 <span class="qt-tk-mini-val" style="color: #e11d48" id="tk-mini-hoan">—</span>
                 <span class="qt-tk-mini-sub">Từ đơn hủy hợp lệ &amp; giải quyết khiếu nại</span>
               </div>
@@ -576,7 +590,7 @@
                 <div class="qt-chart-head">
                   <div>
                     <h3 class="qt-chart-title">2. Dòng tiền Ví điện tử (Nạp ví · Chi trả rút tiền · Hoàn tiền)</h3>
-                    <p class="qt-chart-sub">So sánh tiền nạp vào hệ thống, tiền rút chi trả cho gia sư và hoàn tiền về ví học viên</p>
+                    <p class="qt-chart-sub">So sánh tiền nạp vào hệ thống, tiền rút chi trả cho gia sư và hoàn tiền về ví học sinh</p>
                   </div>
                 </div>
                 <div class="qt-chart-wrap">
@@ -774,6 +788,94 @@
             </div>
           </section>
 
+          <!-- TAB 4.2: Quản lý Mã giảm giá -->
+          <section id="qt-ma-giam-gia" class="qt-panel" style="display: none">
+            <div class="qt-luoi-mgg">
+              <div class="card" style="padding: 1.35rem">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.85rem">
+                  <div style="display: flex; align-items: center; gap: 0.5rem">
+                    <h2 style="margin: 0; font-size: 1.08rem; font-weight: 700">Chương trình mã giảm giá</h2>
+                    <span class="badge badge-info" id="qt-dem-mgg">0 mã</span>
+                  </div>
+                  <input id="qt-tim-mgg" type="text" class="form-control" style="width: 210px; height: 36px" placeholder="Tìm theo mã khuyến mãi..." />
+                </div>
+                <div style="overflow-x: auto">
+                  <table class="th-table">
+                    <thead>
+                      <tr>
+                        <th>Mã ưu đãi</th>
+                        <th>Mức giảm</th>
+                        <th>Đơn tối thiểu</th>
+                        <th>Lượt dùng</th>
+                        <th>Hiệu lực đến</th>
+                        <th>Trạng thái</th>
+                        <th style="text-align: right">Điều khiển</th>
+                      </tr>
+                    </thead>
+                    <tbody id="qt-bang-mgg"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card" style="padding: 1.35rem">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem">
+                  <h2 id="qt-tieu-de-form-mgg" style="margin: 0; font-size: 1.08rem; font-weight: 700">Tạo mã giảm giá mới</h2>
+                  <button type="button" id="btn-reset-form-mgg" class="btn btn-ghost btn-sm" style="display: none">Tạo mới</button>
+                </div>
+                <p style="margin: 0 0 0.95rem; font-size: 0.81rem; color: var(--th-text-muted)">
+                  Học sinh nhập mã hợp lệ khi đặt lịch có phí (đơn lẻ hoặc gói định kỳ) để được khấu trừ trực tiếp học phí.
+                </p>
+                <form id="form-quan-tri-mgg">
+                  <input type="hidden" id="qt-mgg-id" value="" />
+                  <div class="form-group">
+                    <label class="form-label" for="qt-mgg-ma">Mã giảm giá (3–32 ký tự chữ/số) *</label>
+                    <input id="qt-mgg-ma" type="text" required maxlength="32" class="form-control" style="text-transform: uppercase; font-weight: 700" placeholder="VD: KHAIGIANG20" />
+                  </div>
+                  <div class="grid-2" style="gap: 0.65rem">
+                    <div class="form-group">
+                      <label class="form-label" for="qt-mgg-loai">Hình thức giảm *</label>
+                      <select id="qt-mgg-loai" class="form-control">
+                        <option value="PHAN_TRAM">Theo phần trăm (%)</option>
+                        <option value="SO_TIEN_CO_DINH">Số tiền cố định (₫)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="qt-mgg-gia-tri">Giá trị giảm *</label>
+                      <input id="qt-mgg-gia-tri" type="number" required min="1" value="10" class="form-control" />
+                    </div>
+                  </div>
+                  <div class="grid-2" style="gap: 0.65rem">
+                    <div class="form-group">
+                      <label class="form-label" for="qt-mgg-don-toi-thieu">Đơn tối thiểu (₫)</label>
+                      <input id="qt-mgg-don-toi-thieu" type="number" required min="0" step="10000" value="150000" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="qt-mgg-luot-toi-da">Số lượt tối đa *</label>
+                      <input id="qt-mgg-luot-toi-da" type="number" required min="1" value="100" class="form-control" />
+                    </div>
+                  </div>
+                  <div class="grid-2" style="gap: 0.65rem">
+                    <div class="form-group">
+                      <label class="form-label" for="qt-mgg-bat-dau">Bắt đầu hiệu lực *</label>
+                      <input id="qt-mgg-bat-dau" type="date" required class="form-control" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="qt-mgg-het-han">Hết hạn ngày *</label>
+                      <input id="qt-mgg-het-han" type="date" required class="form-control" />
+                    </div>
+                  </div>
+                  <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; margin-bottom: 0.9rem; cursor: pointer">
+                    <input id="qt-mgg-hoat-dong" type="checkbox" checked />
+                    <span>Kích hoạt cho phép áp dụng ngay</span>
+                  </label>
+                  <div>
+                    <button type="submit" id="btn-luu-mgg" class="btn btn-primary btn-sm" style="width: 100%; height: 38px; font-weight: 700">Lưu mã giảm giá</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
           <!-- TAB 4.5: Duyệt rút tiền gia sư (Chuẩn Maker-Checker + Quét VietQR + Batch CSV) -->
           <section id="qt-rut-tien" class="qt-panel" style="display: none">
             <div class="card" style="padding: 1.35rem; margin-bottom: 1rem">
@@ -840,7 +942,7 @@
                 <div>
                   <h2 style="margin: 0; font-size: 1.08rem; font-weight: 700">Giải quyết khiếu nại học phí</h2>
                   <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--th-text-muted)">
-                    Phân xử số tiền hoàn về ví học viên (0 ₫ = bác khiếu nại và giải ngân toàn bộ cho gia sư; lớn hơn 0 ₫ = hoàn toàn bộ hoặc một phần về ví học viên).
+                    Phân xử số tiền hoàn về ví học sinh (0 ₫ = bác khiếu nại và giải ngân toàn bộ cho gia sư; lớn hơn 0 ₫ = hoàn toàn bộ hoặc một phần về ví học sinh).
                   </p>
                 </div>
                 <div class="mode-switcher" role="tablist" aria-label="Lọc trạng thái khiếu nại">
@@ -856,7 +958,7 @@
             </div>
           </section>
 
-          <!-- TAB 4.8: Kiểm duyệt đánh giá học viên -->
+          <!-- TAB 4.8: Kiểm duyệt đánh giá học sinh -->
           <section id="qt-danh-gia" class="qt-panel" style="display: none">
             <div class="card" style="padding: 1.35rem; margin-bottom: 1rem">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap">
@@ -917,7 +1019,7 @@
 
     <script type="module">
       import { api, layAccessToken } from '/assets/js/api.js';
-      import { dinhDangNgayGioVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { dinhDangNgayGioVn, dinhDangNgayVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
       import { icons } from '/assets/js/icons.js';
       import { boDauTiengViet } from '/assets/js/mon-hoc-goi-y.js';
       import { hienToast, nhapLyDoModal, xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
@@ -949,6 +1051,7 @@
       document.getElementById('qt-nav-duyet-gia-su').innerHTML = `<span class="studio-nav-btn-left">${icons.shieldCheck(16)} <span>Duyệt hồ sơ &amp; Giấy tờ</span></span><span class="admin-nav-badge" id="badge-cho-duyet" style="display: none">0</span>`;
       document.getElementById('qt-nav-nguoi-dung').innerHTML = `<span class="studio-nav-btn-left">${icons.users(16)} <span>Quản lý người dùng</span></span>`;
       document.getElementById('qt-nav-mon-hoc').innerHTML = `<span class="studio-nav-btn-left">${icons.bookOpen(16)} <span>Danh mục môn học</span></span>`;
+      document.getElementById('qt-nav-ma-giam-gia').innerHTML = `<span class="studio-nav-btn-left">${icons.sparkles(16)} <span>Mã giảm giá</span></span>`;
       document.getElementById('qt-nav-rut-tien').innerHTML = `<span class="studio-nav-btn-left">${icons.wallet(16)} <span>Duyệt rút tiền gia sư</span></span><span class="admin-nav-badge" id="badge-rut-tien" style="display: none">0</span>`;
       document.getElementById('qt-nav-khieu-nai').innerHTML = `<span class="studio-nav-btn-left">${icons.shieldAlert(16)} <span>Giải quyết khiếu nại</span></span><span class="admin-nav-badge" id="badge-khieu-nai" style="display: none">0</span>`;
       document.getElementById('qt-nav-danh-gia').innerHTML = `<span class="studio-nav-btn-left">${icons.star(16)} <span>Kiểm duyệt đánh giá</span></span>`;
@@ -1055,6 +1158,7 @@
       let dsRutTienDayDuQt = [];
       let dsKhieuNaiMoCache = [];
       let dsMonHocQuanTriCache = [];
+      let dsMaGiamGiaQtCache = [];
       let dsThongBaoQtHienTai = [];
 
       function renderThongBaoQuanTri() {
@@ -1159,6 +1263,7 @@
         'qt-duyet-gia-su': 'Xét duyệt hồ sơ & Giấy tờ gia sư',
         'qt-nguoi-dung': 'Quản lý tài khoản người dùng',
         'qt-mon-hoc': 'Quản lý danh mục môn học',
+        'qt-ma-giam-gia': 'Quản lý chương trình mã giảm giá',
         'qt-rut-tien': 'Duyệt yêu cầu rút tiền gia sư',
         'qt-khieu-nai': 'Giải quyết khiếu nại học phí',
         'qt-danh-gia': 'Kiểm duyệt đánh giá buổi học',
@@ -1230,6 +1335,7 @@
           taiDsGiaSu(),
           taiDsNguoiDung(),
           taiDsMonHoc(),
+          taiDsMaGiamGia(),
           taiDsRutTienQuanTri(),
           taiDsKhieuNaiQuanTri(),
           taiDsDanhGiaQuanTri(1),
@@ -1624,7 +1730,7 @@
                   maxBarThickness: 18,
                 },
                 {
-                  label: 'Hoàn tiền học viên',
+                  label: 'Hoàn tiền học sinh',
                   data: series.map((x) => x.tongHoanTien || 0),
                   backgroundColor: 'rgba(244, 63, 94, 0.82)',
                   borderRadius: 5,
@@ -2444,6 +2550,169 @@
       });
 
       // =========================================================================
+      // TAB 4.2: QUẢN LÝ CHƯƠNG TRÌNH MÃ GIẢM GIÁ
+      // =========================================================================
+      function datMacDinhFormMgg() {
+        const homNay = new Date().toISOString().slice(0, 10);
+        const sangNam = new Date(Date.now() + 180 * 86400 * 1000).toISOString().slice(0, 10);
+        document.getElementById('qt-mgg-id').value = '';
+        const inpMa = document.getElementById('qt-mgg-ma');
+        inpMa.value = '';
+        inpMa.disabled = false;
+        document.getElementById('qt-mgg-loai').value = 'PHAN_TRAM';
+        document.getElementById('qt-mgg-gia-tri').value = '10';
+        document.getElementById('qt-mgg-don-toi-thieu').value = '150000';
+        document.getElementById('qt-mgg-luot-toi-da').value = '100';
+        document.getElementById('qt-mgg-bat-dau').value = homNay;
+        document.getElementById('qt-mgg-het-han').value = sangNam;
+        document.getElementById('qt-mgg-hoat-dong').checked = true;
+        document.getElementById('qt-tieu-de-form-mgg').textContent = 'Tạo mã giảm giá mới';
+        document.getElementById('btn-luu-mgg').textContent = 'Lưu mã giảm giá';
+        document.getElementById('btn-reset-form-mgg').style.display = 'none';
+      }
+      datMacDinhFormMgg();
+      document.getElementById('btn-reset-form-mgg')?.addEventListener('click', datMacDinhFormMgg);
+
+      function renderBangMaGiamGiaQt() {
+        const tbody = document.getElementById('qt-bang-mgg');
+        const badge = document.getElementById('qt-dem-mgg');
+        if (!tbody) return;
+        const tk = (document.getElementById('qt-tim-mgg')?.value || '').trim().toUpperCase();
+        const ds = tk ? dsMaGiamGiaQtCache.filter((x) => String(x.ma || '').toUpperCase().includes(tk)) : dsMaGiamGiaQtCache;
+        const soDangMo = dsMaGiamGiaQtCache.filter((x) => x.dangHoatDong).length;
+        if (badge) badge.textContent = `${soDangMo}/${dsMaGiamGiaQtCache.length} đang mở`;
+
+        if (ds.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 1.5rem">Chưa có mã giảm giá khớp bộ lọc.</td></tr>';
+          return;
+        }
+
+        const nowMs = Date.now();
+        tbody.innerHTML = ds
+          .map((m) => {
+            const mucGiam = m.loai === 'PHAN_TRAM' ? `-${m.giaTri}%` : `-${dinhDangTienVnd(m.giaTri)}`;
+            const daHetHan = new Date(m.hetHanLuc).getTime() < nowMs;
+            const hetLuot = Number(m.soLanSuDung || 0) >= Number(m.soLuotToiDa || 1);
+            let ttNhan = 'Đang hoạt động';
+            let ttClass = 'badge-success';
+            if (!m.dangHoatDong) {
+              ttNhan = 'Tạm dừng';
+              ttClass = 'badge-neutral';
+            } else if (daHetHan) {
+              ttNhan = 'Đã hết hạn';
+              ttClass = 'badge-danger';
+            } else if (hetLuot) {
+              ttNhan = 'Hết lượt';
+              ttClass = 'badge-warning';
+            }
+            return `
+              <tr>
+                <td><strong style="font-family: ui-monospace, monospace; letter-spacing: 0.03em; color: #1e293b">${escapeHtml(m.ma)}</strong></td>
+                <td><span class="badge badge-info">${escapeHtml(mucGiam)}</span></td>
+                <td>${dinhDangTienVnd(m.giaTriDonToiThieu || 0)}</td>
+                <td><strong>${m.soLanSuDung}</strong> / ${m.soLuotToiDa}</td>
+                <td>${dinhDangNgayVn(m.hetHanLuc)}</td>
+                <td><span class="badge ${ttClass}">${ttNhan}</span></td>
+                <td style="text-align: right; white-space: nowrap">
+                  <button type="button" class="btn btn-ghost btn-sm btn-sua-mgg-qt" data-id="${m.id}">Sửa</button>
+                  <button type="button" class="btn btn-secondary btn-sm btn-doi-tt-mgg-qt" data-id="${m.id}">
+                    ${m.dangHoatDong ? 'Tạm dừng' : 'Mở lại'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tbody.querySelectorAll('.btn-sua-mgg-qt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = dsMaGiamGiaQtCache.find((x) => x.id === btn.dataset.id);
+            if (!m) return;
+            document.getElementById('qt-mgg-id').value = m.id;
+            const inpMa = document.getElementById('qt-mgg-ma');
+            inpMa.value = m.ma;
+            inpMa.disabled = true;
+            document.getElementById('qt-mgg-loai').value = m.loai;
+            document.getElementById('qt-mgg-gia-tri').value = m.giaTri;
+            document.getElementById('qt-mgg-don-toi-thieu').value = m.giaTriDonToiThieu;
+            document.getElementById('qt-mgg-luot-toi-da').value = m.soLuotToiDa;
+            document.getElementById('qt-mgg-bat-dau').value = String(m.batDauLuc || '').slice(0, 10);
+            document.getElementById('qt-mgg-het-han').value = String(m.hetHanLuc || '').slice(0, 10);
+            document.getElementById('qt-mgg-hoat-dong').checked = Boolean(m.dangHoatDong);
+            document.getElementById('qt-tieu-de-form-mgg').textContent = `Cập nhật mã ${m.ma}`;
+            document.getElementById('btn-luu-mgg').textContent = 'Lưu thay đổi';
+            document.getElementById('btn-reset-form-mgg').style.display = 'inline-flex';
+          });
+        });
+
+        tbody.querySelectorAll('.btn-doi-tt-mgg-qt').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const m = dsMaGiamGiaQtCache.find((x) => x.id === btn.dataset.id);
+            if (!m) return;
+            try {
+              await api.patch(`/quan-tri/ma-giam-gia/${m.id}`, {
+                loai: m.loai,
+                giaTri: m.giaTri,
+                giaTriDonToiThieu: m.giaTriDonToiThieu,
+                soLuotToiDa: m.soLuotToiDa,
+                batDauLuc: m.batDauLuc,
+                hetHanLuc: m.hetHanLuc,
+                dangHoatDong: !m.dangHoatDong,
+              });
+              hienThongBao(`Đã cập nhật trạng thái mã ${m.ma}.`, 'success');
+              await taiDsMaGiamGia();
+            } catch (err) {
+              hienThongBao(err.message || 'Không thể cập nhật mã giảm giá.', 'danger');
+            }
+          });
+        });
+      }
+
+      document.getElementById('qt-tim-mgg')?.addEventListener('input', renderBangMaGiamGiaQt);
+
+      async function taiDsMaGiamGia() {
+        try {
+          const res = await api.get('/quan-tri/ma-giam-gia');
+          dsMaGiamGiaQtCache = res?.duLieu || [];
+          renderBangMaGiamGiaQt();
+        } catch (err) {
+          hienThongBao(err.message || 'Không thể tải danh sách mã giảm giá.', 'danger');
+        }
+      }
+
+      document.getElementById('form-quan-tri-mgg')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const idDangSua = document.getElementById('qt-mgg-id').value;
+        const batDau = new Date(`${document.getElementById('qt-mgg-bat-dau').value}T00:00:00Z`).toISOString();
+        const hetHan = new Date(`${document.getElementById('qt-mgg-het-han').value}T23:59:59Z`).toISOString();
+        const payload = {
+          loai: document.getElementById('qt-mgg-loai').value,
+          giaTri: Number(document.getElementById('qt-mgg-gia-tri').value || 0),
+          giaTriDonToiThieu: Number(document.getElementById('qt-mgg-don-toi-thieu').value || 0),
+          soLuotToiDa: Number(document.getElementById('qt-mgg-luot-toi-da').value || 1),
+          batDauLuc: batDau,
+          hetHanLuc: hetHan,
+          dangHoatDong: document.getElementById('qt-mgg-hoat-dong').checked,
+        };
+        try {
+          if (idDangSua) {
+            await api.patch(`/quan-tri/ma-giam-gia/${idDangSua}`, payload);
+            hienThongBao('Đã cập nhật mã giảm giá thành công!', 'success');
+          } else {
+            await api.post('/quan-tri/ma-giam-gia', {
+              ma: document.getElementById('qt-mgg-ma').value.trim().toUpperCase(),
+              ...payload,
+            });
+            hienThongBao('Đã tạo mã giảm giá mới thành công!', 'success');
+          }
+          datMacDinhFormMgg();
+          await taiDsMaGiamGia();
+        } catch (err) {
+          hienThongBao(err.message || 'Không thể lưu mã giảm giá.', 'danger');
+        }
+      });
+
+      // =========================================================================
       // TAB 4.5: DUYỆT & CHI TRẢ RÚT TIỀN GIA SƯ (VietQR + Batch CSV + Modal Maker-Checker)
       // =========================================================================
 
@@ -2931,7 +3200,7 @@
                         <span class="badge ${tt.lop}">${escapeHtml(tt.nhan)}</span>
                       </div>
                       <div style="font-size: 0.82rem; color: var(--th-text-muted); margin-top: 0.3rem; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem">
-                        <span>Học viên: <strong>${escapeHtml(k.tenHocSinh)}</strong></span>
+                        <span>Học sinh: <strong>${escapeHtml(k.tenHocSinh)}</strong></span>
                         <span>Gia sư: <strong>${escapeHtml(k.tenGiaSu)}</strong></span>
                         <span>Môn: <strong>${escapeHtml(k.tenMonHoc)}</strong></span>
                         ${k.batDauLuc ? `<span>Buổi học: <strong>${dinhDangNgayGioVn(k.batDauLuc)}</strong></span>` : ''}
@@ -2960,7 +3229,7 @@
                       </div>
                       <div style="display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem">
                         <span>Gia sư: <strong>${k.nhatKyPhongHoc.giaSuVaoDauTienLuc ? `vào ${dinhDangNgayGioVn(k.nhatKyPhongHoc.giaSuVaoDauTienLuc)} (${k.nhatKyPhongHoc.tongPhutGiaSuCoMat} phút)` : 'Chưa vào phòng'}</strong></span>
-                        <span>Học viên: <strong>${k.nhatKyPhongHoc.hocSinhVaoDauTienLuc ? `vào ${dinhDangNgayGioVn(k.nhatKyPhongHoc.hocSinhVaoDauTienLuc)} (${k.nhatKyPhongHoc.tongPhutHocSinhCoMat} phút)` : 'Chưa vào phòng'}</strong></span>
+                        <span>Học sinh: <strong>${k.nhatKyPhongHoc.hocSinhVaoDauTienLuc ? `vào ${dinhDangNgayGioVn(k.nhatKyPhongHoc.hocSinhVaoDauTienLuc)} (${k.nhatKyPhongHoc.tongPhutHocSinhCoMat} phút)` : 'Chưa vào phòng'}</strong></span>
                         <span>Học cùng nhau: <strong>${k.nhatKyPhongHoc.tongPhutHocCungNhau}/${k.nhatKyPhongHoc.thoiLuongDangKyPhut} phút</strong></span>
                       </div>
                     </div>
@@ -2968,15 +3237,15 @@
                       : ''
                   }
 
-                  <!-- Đối chất 2 chiều: Học viên vs Gia sư -->
+                  <!-- Đối chất 2 chiều: Học sinh vs Gia sư -->
                   <div class="grid-2" style="gap: 0.8rem; margin-top: 0.85rem">
                     <div style="padding: 0.75rem 0.9rem; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 0.84rem; color: #334155; line-height: 1.55">
-                      <div style="font-weight: 700; color: #92400e; margin-bottom: 0.25rem">1. Khiếu nại từ Học viên (${escapeHtml(k.tenHocSinh)})</div>
+                      <div style="font-weight: 700; color: #92400e; margin-bottom: 0.25rem">1. Khiếu nại từ Học sinh (${escapeHtml(k.tenHocSinh)})</div>
                       <div>${escapeHtml(k.moTa)}</div>
                       ${
                         k.urlXemBangChungHocSinh
-                          ? `<div style="margin-top: 0.45rem"><a href="${escapeHtml(k.urlXemBangChungHocSinh)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="height: 28px; font-size: 0.75rem">Xem bằng chứng học viên ↗</a></div>`
-                          : '<div style="margin-top: 0.35rem; font-size: 0.74rem; color: #94a3b8">Học viên không đính kèm tệp bằng chứng.</div>'
+                          ? `<div style="margin-top: 0.45rem"><a href="${escapeHtml(k.urlXemBangChungHocSinh)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="height: 28px; font-size: 0.75rem">Xem bằng chứng học sinh ↗</a></div>`
+                          : '<div style="margin-top: 0.35rem; font-size: 0.74rem; color: #94a3b8">Học sinh không đính kèm tệp bằng chứng.</div>'
                       }
                     </div>
 
@@ -3012,7 +3281,7 @@
                       </div>
                       <div class="grid-2" style="gap: 0.75rem">
                         <div>
-                          <label class="form-label">Số tiền hoàn về ví học viên (0 – ${dinhDangTienVnd(soTienMax)}) *</label>
+                          <label class="form-label">Số tiền hoàn về ví học sinh (0 – ${dinhDangTienVnd(soTienMax)}) *</label>
                           <input type="number" class="form-control inp-so-tien-hoan-kn" min="0" max="${soTienMax}" step="1000" value="" placeholder="Chọn nút mức hoàn ở trên hoặc nhập số tiền..." required />
                         </div>
                         <div>
@@ -3064,7 +3333,7 @@
             const gsNhan = Math.max(0, conLai - phi);
             box.innerHTML = `
               <strong>Xem trước phân chia học phí (cố định trên ${dinhDangTienVnd(max)} lịch sử):</strong>
-              Hoàn ví học viên <strong style="color: #dc2626">${dinhDangTienVnd(hoan)}</strong> ·
+              Hoàn ví học sinh <strong style="color: #dc2626">${dinhDangTienVnd(hoan)}</strong> ·
               Phần gia sư trước phí <strong>${dinhDangTienVnd(conLai)}</strong> ·
               Phí nền tảng (${feePct}%) <strong>${dinhDangTienVnd(phi)}</strong> ·
               Gia sư thực nhận <strong style="color: #15803d">${dinhDangTienVnd(gsNhan)}</strong>
@@ -3108,7 +3377,7 @@
                 hienThongBao(
                   soTienHoan === 0
                     ? 'Đã bác khiếu nại và giải ngân toàn bộ phần thực nhận cho gia sư!'
-                    : `Đã giải quyết khiếu nại và hoàn ${dinhDangTienVnd(soTienHoan)} về ví học viên!`,
+                    : `Đã giải quyết khiếu nại và hoàn ${dinhDangTienVnd(soTienHoan)} về ví học sinh!`,
                   'success'
                 );
                 await Promise.all([taiTongQuan(), taiDsKhieuNaiQuanTri(), taiDsNguoiDung()]);
@@ -3234,7 +3503,7 @@
                         <span class="badge ${dg.biAn ? 'badge-danger' : 'badge-success'}">${dg.biAn ? 'Đã ẩn' : 'Đang hiển thị'}</span>
                       </div>
                       <div style="font-size: 0.8rem; color: var(--th-text-muted); margin-top: 0.28rem">
-                        Học viên: <strong>${escapeHtml(dg.tenHocSinh)}</strong> · Gia sư: <strong>${escapeHtml(dg.tenGiaSu)}</strong> · Gửi lúc ${dinhDangNgayGioVn(dg.taoLuc)}
+                        Học sinh: <strong>${escapeHtml(dg.tenHocSinh)}</strong> · Gia sư: <strong>${escapeHtml(dg.tenGiaSu)}</strong> · Gửi lúc ${dinhDangNgayGioVn(dg.taoLuc)}
                       </div>
                     </div>
                     <div style="display: flex; gap: 0.45rem; flex-wrap: wrap">

@@ -75,7 +75,7 @@
               <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; margin-top: 0.4rem">
                 <span class="sidebar-popover-badge" style="white-space: nowrap">
                   <span id="ico-pop-shield"></span>
-                  <span>Học viên chính thức</span>
+                  <span>Học sinh chính thức</span>
                 </span>
                 <span id="pop-hs-khu-vuc" style="font-size: 0.72rem; color: var(--th-text-muted)"></span>
               </div>
@@ -138,7 +138,7 @@
               </div>
               <div class="sidebar-user-info">
                 <div id="hs-sb-ten" class="sidebar-user-name">Đang tải...</div>
-                <div id="hs-sb-vi" class="sidebar-user-role">Học viên chính thức</div>
+                <div id="hs-sb-vi" class="sidebar-user-role">Học sinh chính thức</div>
               </div>
             </div>
             <span class="sidebar-user-chevron" id="ico-sb-chevron"></span>
@@ -843,6 +843,36 @@
               </form>
             </div>
           </div>
+
+          <!-- Modal Đổi giờ buổi học trực tiếp trên đơn (POST /api/don-dat-lich/{id}/doi-lich) -->
+          <div id="modal-doi-lich-hs" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1056; align-items: center; justify-content: center; padding: 1rem" role="dialog" aria-modal="true">
+            <div class="card" style="max-width: 490px; width: 100%; padding: 1.45rem; border-radius: 18px">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem">
+                <h3 style="margin: 0; font-size: 1.06rem; font-weight: 800">Đổi khung giờ buổi học</h3>
+                <button type="button" id="btn-dong-modal-doi-lich-hs" class="btn btn-ghost btn-sm" style="font-size: 1.2rem">×</button>
+              </div>
+              <div id="dl-hs-tom-tat" style="padding: 0.7rem 0.85rem; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.81rem; color: #334155; margin-bottom: 0.9rem"></div>
+              <div id="dl-hs-loi" style="display: none; margin-bottom: 0.75rem"></div>
+              <form id="form-doi-lich-hs">
+                <div class="form-group">
+                  <label class="form-label" for="dl-hs-ngay">Chọn ngày mới còn lịch trống *</label>
+                  <select id="dl-hs-ngay" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dl-hs-gio">Chọn khung giờ bắt đầu mới *</label>
+                  <select id="dl-hs-gio" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dl-hs-ly-do">Lý do đổi giờ (tùy chọn)</label>
+                  <input id="dl-hs-ly-do" type="text" maxlength="300" class="form-control" placeholder="VD: Bận lịch kiểm tra đột xuất trên trường..." />
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem">
+                  <button type="button" id="btn-huy-modal-doi-lich-hs" class="btn btn-secondary btn-sm">Hủy</button>
+                  <button type="submit" id="btn-submit-doi-lich-hs" class="btn btn-primary btn-sm">Xác nhận đổi giờ học</button>
+                </div>
+              </form>
+            </div>
+          </div>
         </main>
       </div>
     </div>
@@ -1262,7 +1292,7 @@
           document.getElementById('hs-sb-avatar').textContent = layChuCaiDau(d.hoTen);
           document.getElementById('hs-sb-ten').textContent = d.hoTen;
           const elSbVi = document.getElementById('hs-sb-vi');
-          if (elSbVi) elSbVi.textContent = 'Học viên chính thức';
+          if (elSbVi) elSbVi.textContent = 'Học sinh chính thức';
 
           const elPopTen = document.getElementById('pop-hs-ten');
           if (elPopTen) elPopTen.textContent = d.hoTen;
@@ -1439,7 +1469,7 @@
             </div>
             <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center">
               ${
-                laOnline && !daKetThucSapToi
+                laOnline && don.trangThai === 'DA_XAC_NHAN' && !daKetThucSapToi
                   ? `<a class="btn" href="/pages/phong-hoc.html?donId=${encodeURIComponent(don.id)}" style="background: var(--th-blush); color: #ffffff; font-weight: 700; border-radius: 9999px; padding: 0.6rem 1.4rem; box-shadow: 0 4px 12px rgba(240, 101, 109, 0.24); border: none">
                       ${icons.video(15)}
                       <span>Vào phòng học</span>
@@ -1895,7 +1925,9 @@
                           b.trangThai === 'HOAN_THANH'
                             ? 'Đã hoàn thành'
                             : b.trangThai === 'CHO_XAC_NHAN'
-                              ? 'Chờ gia sư duyệt'
+                              ? canThanhToan
+                                ? 'Chờ thanh toán'
+                                : 'Chờ gia sư duyệt'
                               : b._daQua
                                 ? 'Đã hết giờ học'
                                 : 'Đã xác nhận';
@@ -2209,6 +2241,11 @@
                   <button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-nhan-tin-don-hs" data-gs-id="${d.giaSuId}">Nhắn tin</button>
                   <a class="btn btn-ghost btn-sm lesson-secondary-btn" href="/pages/ho-so-gia-su.html?id=${d.giaSuId}">Hồ sơ</a>
                   ${
+                    (d.trangThai === 'CHO_XAC_NHAN' || d.trangThai === 'DA_XAC_NHAN') && new Date(d.batDauLuc).getTime() - Date.now() > 12 * 3600 * 1000
+                      ? `<button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-doi-lich-don-hs" data-don-id="${d.id}">Đổi giờ</button>`
+                      : ''
+                  }
+                  ${
                     coTheHuy
                       ? `<button type="button" class="btn btn-danger btn-sm lesson-secondary-btn btn-huy-don-hs" data-don-id="${d.id}" data-dang-giu="${d.trangThaiThanhToan === 'DANG_GIU' ? '1' : '0'}">Hủy lịch</button>`
                       : ''
@@ -2351,7 +2388,125 @@
             }
           });
         });
+
+        el.querySelectorAll('.btn-doi-lich-don-hs').forEach((btn) => {
+          btn.addEventListener('click', () => moModalDoiLichHs(btn.dataset.donId));
+        });
       }
+
+      let donDangDoiLichHs = null;
+      let slotsDoiLichHs = [];
+
+      const dongModalDoiLichHs = () => {
+        const m = document.getElementById('modal-doi-lich-hs');
+        if (m) m.style.display = 'none';
+      };
+      document.getElementById('btn-dong-modal-doi-lich-hs')?.addEventListener('click', dongModalDoiLichHs);
+      document.getElementById('btn-huy-modal-doi-lich-hs')?.addEventListener('click', dongModalDoiLichHs);
+
+      function toPhutDl(hhmm) {
+        const [h, m] = String(hhmm).split(':').map(Number);
+        return h * 60 + m;
+      }
+      function tuPhutDl(p) {
+        return `${String(Math.floor(p / 60)).padStart(2, '0')}:${String(p % 60).padStart(2, '0')}`;
+      }
+      function renderGioDoiLichHs() {
+        const selNgay = document.getElementById('dl-hs-ngay');
+        const selGio = document.getElementById('dl-hs-gio');
+        if (!selNgay || !selGio || !donDangDoiLichHs) return;
+        const ngayChon = selNgay.value;
+        const thoiLuongPhut = Math.max(30, Math.round((new Date(donDangDoiLichHs.ketThucLuc) - new Date(donDangDoiLichHs.batDauLuc)) / 60000));
+        const minMs = Date.now() + 2 * 3600 * 1000;
+        const dsGio = [];
+        slotsDoiLichHs
+          .filter((s) => s.ngay === ngayChon)
+          .forEach((s) => {
+            const bd = toPhutDl(s.gioBatDau);
+            const kt = toPhutDl(s.gioKetThuc);
+            for (let p = bd; p + thoiLuongPhut <= kt; p += 30) {
+              const g = tuPhutDl(p);
+              const dt = new Date(`${ngayChon}T${g}:00+07:00`);
+              if (dt.getTime() >= minMs && Math.abs(dt.getTime() - new Date(donDangDoiLichHs.batDauLuc).getTime()) >= 60000) {
+                dsGio.push({ g, kt: tuPhutDl(p + thoiLuongPhut) });
+              }
+            }
+          });
+        selGio.innerHTML = dsGio.length
+          ? dsGio.map((x) => `<option value="${x.g}">${x.g} – ${x.kt}</option>`).join('')
+          : '<option value="">Không còn ca phù hợp trong ngày này</option>';
+      }
+      document.getElementById('dl-hs-ngay')?.addEventListener('change', renderGioDoiLichHs);
+
+      async function moModalDoiLichHs(donId) {
+        const don = dsTatCaDonHs.find((x) => x.id === donId);
+        if (!don) return;
+        donDangDoiLichHs = don;
+        const elTomTat = document.getElementById('dl-hs-tom-tat');
+        const elLoi = document.getElementById('dl-hs-loi');
+        const selNgay = document.getElementById('dl-hs-ngay');
+        const inpLyDo = document.getElementById('dl-hs-ly-do');
+        if (elLoi) elLoi.style.display = 'none';
+        if (inpLyDo) inpLyDo.value = '';
+        const thoiLuongPhut = Math.max(30, Math.round((new Date(don.ketThucLuc) - new Date(don.batDauLuc)) / 60000));
+        if (elTomTat) {
+          elTomTat.innerHTML = `Đơn <strong>${escapeHtml(don.maDon)}</strong> · <strong>${escapeHtml(don.tenMonHoc)}</strong> (${thoiLuongPhut} phút) · Lịch hiện tại: <strong>${dinhDangNgayGioVn(don.batDauLuc)}</strong>. Khoản học phí tạm giữ (nếu có) được bảo toàn nguyên vẹn sang giờ mới.`;
+        }
+        selNgay.innerHTML = '<option value="">Đang tải lịch trống của gia sư...</option>';
+        const modal = document.getElementById('modal-doi-lich-hs');
+        if (modal) modal.style.display = 'flex';
+        try {
+          const tuNgay = new Date().toISOString().slice(0, 10);
+          const denNgay = new Date(Date.now() + 21 * 86400 * 1000).toISOString().slice(0, 10);
+          const res = await api.get(`/gia-su/${don.giaSuId}/khung-gio-trong?tuNgay=${tuNgay}&denNgay=${denNgay}`);
+          slotsDoiLichHs = res?.duLieu || [];
+          const dsNgay = [...new Set(slotsDoiLichHs.map((s) => s.ngay))];
+          selNgay.innerHTML = dsNgay.length
+            ? dsNgay.map((ng) => `<option value="${ng}">${ng.split('-').reverse().join('/')}</option>`).join('')
+            : '<option value="">Gia sư chưa còn ngày trống trong 21 ngày tới</option>';
+          renderGioDoiLichHs();
+        } catch (err) {
+          if (elLoi) {
+            elLoi.style.display = 'block';
+            elLoi.className = 'alert alert-danger';
+            elLoi.textContent = err.message || 'Không thể tải lịch trống của gia sư.';
+          }
+        }
+      }
+
+      document.getElementById('form-doi-lich-hs')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!donDangDoiLichHs) return;
+        const ngay = document.getElementById('dl-hs-ngay')?.value;
+        const gio = document.getElementById('dl-hs-gio')?.value;
+        const lyDo = document.getElementById('dl-hs-ly-do')?.value?.trim() || null;
+        const elLoi = document.getElementById('dl-hs-loi');
+        const btnSub = document.getElementById('btn-submit-doi-lich-hs');
+        if (!ngay || !gio) {
+          if (elLoi) {
+            elLoi.style.display = 'block';
+            elLoi.className = 'alert alert-warning';
+            elLoi.textContent = 'Vui lòng chọn ngày và khung giờ mới hợp lệ.';
+          }
+          return;
+        }
+        if (btnSub) btnSub.disabled = true;
+        try {
+          const batDauLucMoi = new Date(`${ngay}T${gio}:00+07:00`).toISOString();
+          await api.post(`/don-dat-lich/${donDangDoiLichHs.id}/doi-lich`, { batDauLucMoi, lyDo });
+          dongModalDoiLichHs();
+          hienThongBaoHs('Đã cập nhật khung giờ buổi học thành công!');
+          await Promise.all([taiTatCaDonHs(), taiTongQuanHocSinh()]);
+        } catch (err) {
+          if (elLoi) {
+            elLoi.style.display = 'block';
+            elLoi.className = 'alert alert-danger';
+            elLoi.textContent = err.message || 'Không thể đổi giờ buổi học.';
+          }
+        } finally {
+          if (btnSub) btnSub.disabled = false;
+        }
+      });
 
       // Sự kiện đóng / submit Modal Thanh toán & Modal Khiếu nại (Học sinh)
       const dongModalTtHs = () => {

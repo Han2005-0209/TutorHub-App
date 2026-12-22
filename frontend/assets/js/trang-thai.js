@@ -105,9 +105,9 @@ export function layNhanKetQuaKhieuNai({ trangThai, tienDaHoan = 0, soTienThanhTo
   if (trangThai === 'TU_CHOI') return 'Bác khiếu nại (giải ngân cho gia sư)';
   if (trangThai === 'DA_GIAI_QUYET') {
     if (soTienThanhToan > 0 && tienDaHoan >= soTienThanhToan) {
-      return 'Hoàn tiền toàn bộ về ví học viên';
+      return 'Hoàn tiền toàn bộ về ví học sinh';
     }
-    return 'Hoàn tiền một phần về ví học viên';
+    return 'Hoàn tiền một phần về ví học sinh';
   }
   return 'Đang cập nhật';
 }
@@ -147,7 +147,7 @@ export function layNhanTienDonGiaSu(don) {
   const tongTien = Number(don?.tongTien || 0);
 
   if (ttTien === 'DA_HOAN') {
-    return { hien: true, hienSoTien: false, nhan: 'Đã hoàn về ví học viên', lop: 'badge-neutral', linkSoCai: false };
+    return { hien: true, hienSoTien: false, nhan: 'Đã hoàn về ví học sinh', lop: 'badge-neutral', linkSoCai: false };
   }
 
   if (
@@ -224,11 +224,11 @@ export function xuatCsvSoCaiGiaSu(dsGiaoDich = []) {
     'Số tiền (VND)',
     'Số dư trước (VND)',
     'Số dư sau (VND)',
-    'Học viên trả (VND)',
+    'Học sinh trả (VND)',
     'Phí nền tảng (VND)',
     'Tỷ lệ phí (%)',
     'Mã buổi học',
-    'Học viên',
+    'Học sinh',
     'Môn học',
     'Ngân hàng rút',
     'Ghi chú',

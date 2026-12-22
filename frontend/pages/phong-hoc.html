@@ -811,7 +811,7 @@
       <div class="cls-status-strip">
         <span class="cls-pill" id="pill-ws-status">Chưa vào lớp</span>
         <span class="cls-pill" id="pill-gs-status">Gia sư: Đang kiểm tra...</span>
-        <span class="cls-pill" id="pill-hs-status">Học viên: Đang kiểm tra...</span>
+        <span class="cls-pill" id="pill-hs-status">Học sinh: Đang kiểm tra...</span>
         <span class="cls-pill" id="pill-cung-nhau">Học cùng nhau: 0 phút</span>
       </div>
     </header>
@@ -872,7 +872,7 @@
               <div class="wb-header-right">
                 <label id="wb-perm-tutor-ctrl" style="display: none; align-items: center; gap: 0.35rem; font-weight: 700; cursor: pointer">
                   <input type="checkbox" id="chk-cho-hoc-vien-ve" />
-                  Cho phép học viên viết bảng
+                  Cho phép học sinh viết bảng
                 </label>
                 <button type="button" class="wb-btn" id="wb-save" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe">
                   Lưu ảnh bảng
@@ -883,7 +883,7 @@
               </div>
             </div>
 
-            <!-- Thanh công cụ vẽ: Gia sư luôn thấy; Học viên chỉ thấy khi Gia sư bật quyền viết bảng -->
+            <!-- Thanh công cụ vẽ: Gia sư luôn thấy; Học sinh chỉ thấy khi Gia sư bật quyền viết bảng -->
             <div class="wb-toolbar" id="wb-toolbar">
               <div class="wb-tool-group">
                 <button type="button" class="wb-btn active" data-tool="pen">Bút</button>
@@ -926,7 +926,7 @@
             </div>
 
             <div class="wb-tip">
-              <span id="wb-sync-note">Bảng trắng đang ghim làm màn hình chính và đồng bộ tức thì tới học viên.</span>
+              <span id="wb-sync-note">Bảng trắng đang ghim làm màn hình chính và đồng bộ tức thì tới học sinh.</span>
               <span id="wb-trang-thai-luu">0 nét trên bảng</span>
             </div>
           </section>
@@ -1059,7 +1059,7 @@
       const btnDockChat = document.getElementById('dock-chat');
       const chatUnreadBadge = document.getElementById('chat-unread-badge');
 
-      // Chỉ Gia sư mới có nút tự bật/tắt bảng trắng; Học viên tự động mở/tắt theo Gia sư
+      // Chỉ Gia sư mới có nút tự bật/tắt bảng trắng; Học sinh tự động mở/tắt theo Gia sư
       if (laGiaSu) {
         btnDockBoard.style.display = 'inline-flex';
         btnUnpinBoard.style.display = 'inline-flex';
@@ -1102,7 +1102,7 @@
 
       document.getElementById('lobby-avatar-initials').textContent = layChuCaiDau(user?.hoTen);
       document.getElementById('local-avatar-initials').textContent = layChuCaiDau(user?.hoTen);
-      localPipLabel.textContent = `${user?.hoTen || 'Bạn'} (${laGiaSu ? 'Gia sư' : 'Học viên'})`;
+      localPipLabel.textContent = `${user?.hoTen || 'Bạn'} (${laGiaSu ? 'Gia sư' : 'Học sinh'})`;
 
       function hienLoiLobby(msg) {
         if (!elLobbyErr) return;
@@ -1147,10 +1147,10 @@
         if (pHs) {
           if (nk.hocSinhVaoDauTienLuc) {
             pHs.className = 'cls-pill ok';
-            pHs.textContent = `Học viên: Đã vào (${nk.tongPhutHocSinhCoMat} phút)`;
+            pHs.textContent = `Học sinh: Đã vào (${nk.tongPhutHocSinhCoMat} phút)`;
           } else {
             pHs.className = 'cls-pill';
-            pHs.textContent = 'Học viên: Chưa vào lớp';
+            pHs.textContent = 'Học sinh: Chưa vào lớp';
           }
         }
 
@@ -1163,7 +1163,7 @@
           elLobbyNk.innerHTML = `
             <div><strong>Trạng thái mở lớp:</strong> ${escapeHtml(nk.moTaTrangThaiMoLop)}</div>
             <div><strong>Gia sư:</strong> ${nk.giaSuVaoDauTienLuc ? `Vào ${dinhDangNgayGioVn(nk.giaSuVaoDauTienLuc)} · Tổng có mặt ${nk.tongPhutGiaSuCoMat} phút` : 'Chưa điểm danh vào phòng'}</div>
-            <div><strong>Học viên:</strong> ${nk.hocSinhVaoDauTienLuc ? `Vào ${dinhDangNgayGioVn(nk.hocSinhVaoDauTienLuc)} · Tổng có mặt ${nk.tongPhutHocSinhCoMat} phút` : 'Chưa điểm danh vào phòng'}</div>
+            <div><strong>Học sinh:</strong> ${nk.hocSinhVaoDauTienLuc ? `Vào ${dinhDangNgayGioVn(nk.hocSinhVaoDauTienLuc)} · Tổng có mặt ${nk.tongPhutHocSinhCoMat} phút` : 'Chưa điểm danh vào phòng'}</div>
             <div><strong>Thời gian học thực tế cùng nhau:</strong> <strong>${nk.tongPhutHocCungNhau} / ${nk.thoiLuongDangKyPhut} phút</strong></div>
           `;
         }
@@ -1388,8 +1388,8 @@
       // ── Hiển thị trạng thái đối tác (Remote Peer) ──
       function capNhatHienThiDoiTac() {
         if (!remotePeer) {
-          const tenCho = laGiaSu ? thongTinPhong?.tenHocSinh || 'Học viên' : thongTinPhong?.tenGiaSu || 'Gia sư';
-          const vaiCho = laGiaSu ? 'Học viên' : 'Gia sư';
+          const tenCho = laGiaSu ? thongTinPhong?.tenHocSinh || 'Học sinh' : thongTinPhong?.tenGiaSu || 'Gia sư';
+          const vaiCho = laGiaSu ? 'Học sinh' : 'Gia sư';
           document.getElementById('remote-avatar-initials').textContent = layChuCaiDau(tenCho);
           remoteConnDot.className = 'conn-dot wait';
           remoteTagText.textContent = `Đang chờ ${vaiCho} ${tenCho} vào lớp...`;
@@ -1400,7 +1400,7 @@
           return;
         }
 
-        const vaiNhan = remotePeer.vaiTro === 'GIA_SU' ? 'Gia sư' : 'Học viên';
+        const vaiNhan = remotePeer.vaiTro === 'GIA_SU' ? 'Gia sư' : 'Học sinh';
         const micLbl = remotePeer.micOn ? 'Micro bật' : 'Micro tắt';
         const scrLbl = remotePeer.screenOn ? ' · Đang chia sẻ màn hình' : '';
         document.getElementById('remote-avatar-initials').textContent = layChuCaiDau(remotePeer.hoTen);
@@ -1425,7 +1425,7 @@
         }
       }
 
-      // ── Bộ máy WebRTC P2P nội bộ (1-1 Gia sư ↔ Học viên) ──
+      // ── Bộ máy WebRTC P2P nội bộ (1-1 Gia sư ↔ Học sinh) ──
       function dongWebRtc() {
         if (pc) {
           try {
@@ -1730,7 +1730,7 @@
           elLobbyMeta.innerHTML = `
             Mã đơn: <strong style="font-family: monospace">${escapeHtml(thongTinPhong.maDon)}</strong> ·
             Gia sư: <strong>${escapeHtml(thongTinPhong.tenGiaSu)}</strong> ·
-            Học viên: <strong>${escapeHtml(thongTinPhong.tenHocSinh)}</strong><br/>
+            Học sinh: <strong>${escapeHtml(thongTinPhong.tenHocSinh)}</strong><br/>
             Lịch đăng ký: <strong>${dinhDangNgayGioVn(thongTinPhong.batDauLuc)}</strong> đến <strong>${dinhDangNgayGioVn(thongTinPhong.ketThucLuc)}</strong>
           `;
 
@@ -1781,7 +1781,7 @@
       });
 
       // =========================================================================
-      // BẢNG TRẮNG GHIM MÀN HÌNH CHÍNH (ĐỒNG BỘ TỨC THÌ TỪ GIA SƯ → HỌC VIÊN)
+      // BẢNG TRẮNG GHIM MÀN HÌNH CHÍNH (ĐỒNG BỘ TỨC THÌ TỪ GIA SƯ → HỌC SINH)
       // =========================================================================
       const canvas = document.getElementById('wb-canvas');
       const wrap = document.getElementById('wb-canvas-wrap');
@@ -1823,15 +1823,15 @@
         const allowed = duocPhepVe();
         canvas.classList.toggle('locked', !allowed);
 
-        // Học viên chỉ thấy thanh công cụ vẽ khi được Gia sư cấp quyền viết; mặc định ẩn cho bảng rộng sạch tối đa
+        // Học sinh chỉ thấy thanh công cụ vẽ khi được Gia sư cấp quyền viết; mặc định ẩn cho bảng rộng sạch tối đa
         if (elWbToolbar) {
           elWbToolbar.style.display = allowed ? 'flex' : 'none';
         }
 
         if (laGiaSu) {
           elWbPermLabel.textContent = choPhepHocVienVe
-            ? 'Học viên cũng có thể viết lên bảng'
-            : 'Chỉ gia sư viết bảng (học viên xem trực tiếp)';
+            ? 'Học sinh cũng có thể viết lên bảng'
+            : 'Chỉ gia sư viết bảng (học sinh xem trực tiếp)';
         } else {
           elWbPermLabel.textContent = choPhepHocVienVe
             ? 'Gia sư đã mở quyền — bạn có thể viết hoặc làm bài trên bảng'
@@ -2111,7 +2111,7 @@
 
       function taoHtmlTinNhan(m) {
         const isMe = m.fromUserId === user?.id;
-        const vaiLbl = m.vaiTro === 'GIA_SU' ? 'Gia sư' : 'Học viên';
+        const vaiLbl = m.vaiTro === 'GIA_SU' ? 'Gia sư' : 'Học sinh';
         const gio = new Date(m.guiLucUtc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
         return `
           <div class="chat-bubble ${isMe ? 'me' : 'peer'}">

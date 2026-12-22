@@ -107,6 +107,31 @@ public sealed class XacThucController : ControllerBase
 }
 
 /// <summary>
+/// Phục vụ ảnh đại diện trong kho Public khi hệ thống lưu tệp trên đĩa (`/api/tep-cong-khai/{duongDan}`).
+/// </summary>
+[ApiController]
+[Route("api/tep-cong-khai")]
+[AllowAnonymous]
+public sealed class TepCongKhaiController : ControllerBase
+{
+    private readonly ILuuTruTepService _luuTruTepService;
+
+    public TepCongKhaiController(ILuuTruTepService luuTruTepService)
+    {
+        _luuTruTepService = luuTruTepService;
+    }
+
+    [HttpGet("{**duongDan}")]
+    [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Any)]
+    public IActionResult XemTep(string duongDan)
+    {
+        var tep = _luuTruTepService.LayTepCongKhai(duongDan)
+            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy tệp.", 404);
+        return PhysicalFile(tep.DuongDanVatLy, tep.ContentType);
+    }
+}
+
+/// <summary>
 /// Controller Module 1 — Hồ sơ cá nhân người dùng đang đăng nhập (`/api/nguoi-dung/toi`).
 /// </summary>
 [ApiController]
@@ -167,6 +192,7 @@ public sealed class NguoiDungController : ControllerBase
 
         var userId = User.LayNguoiDungId();
         await using var stream = tep.OpenReadStream();
+        KiemTraChuKyTepHelper.BatBuocChuKyTepHopLe(stream, ext, choPhepPdf: false);
         var duongDan = await _luuTruTepService.LuuTepAsync(
             stream,
             tep.FileName,

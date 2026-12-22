@@ -199,7 +199,8 @@ public sealed record PhienPhongHocKetQuaDto(
 public sealed record KetQuaChuKyTuDongDto(
     int SoDonDaGiaiNgan,
     int SoDonChuyenHetHan,
-    int SoDonDaHoanTienKhiHetHan);
+    int SoDonDaHoanTienKhiHetHan,
+    int SoDonDaNhacLich = 0);
 
 // ── Ví Học sinh & Nạp tiền VietQR tự động (PayOS API v2) ──
 public sealed record TaoYeuCauNapTienDto(

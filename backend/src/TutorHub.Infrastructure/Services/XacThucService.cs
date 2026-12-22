@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -141,10 +142,10 @@ public sealed class XacThucService : IXacThucService
         KiemTraDoManhMatKhau(yeuCau.MatKhau);
 
         var emailChuan = yeuCau.Email.Trim().ToLowerInvariant();
-        var daTonTai = await _db.NguoiDungs
-            .AnyAsync(x => x.Email == emailChuan && x.TrangThai != TrangThaiNguoiDung.DA_XOA, cancellationToken);
+        var taiKhoanTrungEmail = await _db.NguoiDungs
+            .FirstOrDefaultAsync(x => x.Email == emailChuan, cancellationToken);
 
-        if (daTonTai)
+        if (taiKhoanTrungEmail is not null && taiKhoanTrungEmail.TrangThai != TrangThaiNguoiDung.DA_XOA)
         {
             throw new LoiUngDungException("EMAIL_DA_DUOC_DUNG", "Email này đã được đăng ký trên hệ thống.", 409);
         }
@@ -201,8 +202,35 @@ public sealed class XacThucService : IXacThucService
         };
         nguoiDungMoi.TaiKhoanVi = vi;
 
-        _db.NguoiDungThamGias.Add(nguoiDungMoi);
-        await _db.SaveChangesAsync(cancellationToken);
+        await using (var tx = await _db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            try
+            {
+                if (taiKhoanTrungEmail is not null)
+                {
+                    // Giải phóng email của tài khoản đã xóa để giữ UNIQUE(Email); lịch sử đơn và ví vẫn gắn với Id cũ
+                    _db.AuditLogs.Add(new AuditLog
+                    {
+                        NguoiDungId = taiKhoanTrungEmail.Id,
+                        HanhDong = "GIAI_PHONG_EMAIL",
+                        DoiTuong = $"NguoiDung:{taiKhoanTrungEmail.Id}",
+                        GiaTriCuJson = System.Text.Json.JsonSerializer.Serialize(new { email = emailChuan }),
+                        TaoLuc = now
+                    });
+                    taiKhoanTrungEmail.Email = $"da-xoa-{taiKhoanTrungEmail.Id:N}@tutorhub.invalid";
+                    await _db.SaveChangesAsync(cancellationToken);
+                }
+
+                _db.NguoiDungThamGias.Add(nguoiDungMoi);
+                await _db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                // Hai yêu cầu đăng ký cùng email chạy song song: yêu cầu đến sau vi phạm UNIQUE(Email)
+                throw new LoiUngDungException("EMAIL_DA_DUOC_DUNG", "Email này đã được đăng ký trên hệ thống.", 409);
+            }
+        }
 
         var daGuiEmailXacThuc = false;
         if (_emailService.DaCauHinhGuiEmailThat)
@@ -248,6 +276,7 @@ public sealed class XacThucService : IXacThucService
         }
 
         var nguoiDung = await _db.NguoiDungs
+            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Email == emailChuan, cancellationToken);
 
         if (nguoiDung is null || nguoiDung.TrangThai == TrangThaiNguoiDung.DA_XOA)
@@ -296,9 +325,15 @@ public sealed class XacThucService : IXacThucService
             throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.", 401);
         }
 
-        KhoRefreshToken[hash] = (phien.NguoiDungId, phien.HetHanUtc, true);
+        // Thu hồi nguyên tử (compare-and-swap) chống tấn công phát lại song song (Refresh Token Replay TOCTOU)
+        var phienDaThuHoi = (phien.NguoiDungId, phien.HetHanUtc, true);
+        if (!KhoRefreshToken.TryUpdate(hash, phienDaThuHoi, phien))
+        {
+            throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.", 401);
+        }
 
         var nguoiDung = await _db.NguoiDungs
+            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == phien.NguoiDungId, cancellationToken);
 
         if (nguoiDung is null || nguoiDung.TrangThai != TrangThaiNguoiDung.HOAT_DONG)
@@ -342,16 +377,13 @@ public sealed class XacThucService : IXacThucService
             throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Vui lòng nhập mã xác thực email gồm 6 chữ số.", 400);
         }
 
-        Guid mucUserId;
-        if (nguoiDungId.HasValue)
+        if (!nguoiDungId.HasValue)
         {
-            var khoa = $"XAC_THUC_EMAIL:{nguoiDungId.Value:N}";
-            mucUserId = KiemTraVaTieuThuOtp(khoa, ma, "Mã xác thực email không chính xác hoặc đã hết hạn.");
+            throw new LoiUngDungException("CHUA_DANG_NHAP", "Vui lòng đăng nhập để xác thực địa chỉ email.", 401);
         }
-        else
-        {
-            mucUserId = TimVaTieuThuOtpTheoLoai("XAC_THUC_EMAIL", ma, "Mã xác thực email không chính xác hoặc đã hết hạn.");
-        }
+
+        var khoa = $"XAC_THUC_EMAIL:{nguoiDungId.Value:N}";
+        var mucUserId = KiemTraVaTieuThuOtp(khoa, ma, "Mã xác thực email không chính xác hoặc đã hết hạn.");
 
         var nguoiDung = await _db.NguoiDungs
             .FirstOrDefaultAsync(x => x.Id == mucUserId, cancellationToken)
@@ -453,16 +485,13 @@ public sealed class XacThucService : IXacThucService
             throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Vui lòng nhập mã khôi phục 6 chữ số từ hộp thư.", 400);
         }
 
-        Guid userId;
-        if (!string.IsNullOrWhiteSpace(yeuCau.Email))
+        if (string.IsNullOrWhiteSpace(yeuCau.Email) || !yeuCau.Email.Contains('@'))
         {
-            var khoa = $"DAT_LAI_MAT_KHAU:{yeuCau.Email.Trim().ToLowerInvariant()}";
-            userId = KiemTraVaTieuThuOtp(khoa, ma, "Mã khôi phục mật khẩu không chính xác hoặc đã hết hạn.");
+            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Vui lòng nhập địa chỉ email tài khoản cần đặt lại mật khẩu.", 400);
         }
-        else
-        {
-            userId = TimVaTieuThuOtpTheoLoai("DAT_LAI_MAT_KHAU", ma, "Mã khôi phục mật khẩu không chính xác hoặc đã hết hạn.");
-        }
+
+        var khoa = $"DAT_LAI_MAT_KHAU:{yeuCau.Email.Trim().ToLowerInvariant()}";
+        var userId = KiemTraVaTieuThuOtp(khoa, ma, "Mã khôi phục mật khẩu không chính xác hoặc đã hết hạn.");
 
         var nguoiDung = await _db.NguoiDungs
             .FirstOrDefaultAsync(x => x.Id == userId, cancellationToken)
@@ -548,6 +577,7 @@ public sealed class XacThucService : IXacThucService
 
         nguoiDung.DoiMatKhau(BamMatKhau(yeuCau.MatKhauMoi));
         await _db.SaveChangesAsync(cancellationToken);
+        await DangXuatAsync(nguoiDungId, cancellationToken);
     }
 
     public async Task VoHieuHoaTaiKhoanAsync(Guid nguoiDungId, CancellationToken cancellationToken = default)
@@ -578,13 +608,30 @@ public sealed class XacThucService : IXacThucService
         await DangXuatAsync(nguoiDungId, cancellationToken);
     }
 
+    public Task<bool> TaiKhoanDangHoatDongAsync(Guid nguoiDungId, CancellationToken cancellationToken = default) =>
+        _db.NguoiDungs
+            .AsNoTracking()
+            .AnyAsync(x => x.Id == nguoiDungId && x.TrangThai == TrangThaiNguoiDung.HOAT_DONG, cancellationToken);
+
     private KetQuaDangNhapDto TaoKetQuaDangNhap(NguoiDung nguoiDung, int? soDuVi, bool daGuiEmailXacThuc = false)
     {
         var issuer = _config["Jwt:Issuer"] ?? "TutorHub.Api";
         var audience = _config["Jwt:Audience"] ?? "TutorHub.Client";
-        var secretKey = _config["Jwt:SecretKey"] ?? "TutorHub-Local-Dev-Jwt-Secret-Key-2026-Min32Chars!";
+        var secretKey = _config["Jwt:SecretKey"];
+        if (string.IsNullOrWhiteSpace(secretKey) || secretKey.Length < 32)
+        {
+            var env = _config["ASPNETCORE_ENVIRONMENT"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+            if (string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Thiếu cấu hình bảo mật 'Jwt:SecretKey' (tối thiểu 32 ký tự) trong môi trường Production.");
+            }
+
+            secretKey = "TutorHub-Local-Dev-Jwt-Secret-Key-2026-Min32Chars!";
+        }
         var accessMinutes = int.TryParse(_config["Jwt:AccessTokenMinutes"], out var m) && m > 0 ? m : 120;
         var hetHanLuc = DateTime.UtcNow.AddMinutes(accessMinutes);
+
+        DonDepBoNhoTamNeuCan();
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -702,23 +749,53 @@ public sealed class XacThucService : IXacThucService
         return phien.NguoiDungId;
     }
 
-    private static Guid TimVaTieuThuOtpTheoLoai(string loai, string maOtp, string thongBaoLoi)
+    private static void DonDepBoNhoTamNeuCan()
     {
         var now = DateTime.UtcNow;
-        foreach (var kv in KhoOtpTheoKhoa)
+        if (KhoRefreshToken.Count > 500)
         {
-            if (kv.Value.Loai != loai || kv.Value.HetHanUtc <= now) continue;
-            var hashNhap = BamSha256($"{kv.Key}|{maOtp}");
-            if (CryptographicOperations.FixedTimeEquals(
-                    Encoding.UTF8.GetBytes(hashNhap),
-                    Encoding.UTF8.GetBytes(kv.Value.MaOtpHash)))
+            foreach (var kv in KhoRefreshToken)
             {
-                KhoOtpTheoKhoa.TryRemove(kv.Key, out _);
-                return kv.Value.NguoiDungId;
+                if (kv.Value.DaThuHoi || kv.Value.HetHanUtc <= now)
+                {
+                    KhoRefreshToken.TryRemove(kv.Key, out _);
+                }
             }
         }
 
-        throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", thongBaoLoi, 400);
+        if (KhoOtpTheoKhoa.Count > 500)
+        {
+            foreach (var kv in KhoOtpTheoKhoa)
+            {
+                if (kv.Value.HetHanUtc <= now)
+                {
+                    KhoOtpTheoKhoa.TryRemove(kv.Key, out _);
+                }
+            }
+        }
+
+        if (BoDemSaiMatKhau.Count > 1000)
+        {
+            foreach (var kv in BoDemSaiMatKhau)
+            {
+                if (kv.Value.KhoaDenUtc.HasValue && kv.Value.KhoaDenUtc.Value <= now)
+                {
+                    BoDemSaiMatKhau.TryRemove(kv.Key, out _);
+                }
+            }
+        }
+
+        if (KhoCooldownGuiEmail.Count > 1000)
+        {
+            var mocCu = now.AddSeconds(-CooldownGuiEmailGiay);
+            foreach (var kv in KhoCooldownGuiEmail)
+            {
+                if (kv.Value <= mocCu)
+                {
+                    KhoCooldownGuiEmail.TryRemove(kv.Key, out _);
+                }
+            }
+        }
     }
 
     private static void KiemTraCooldownGuiEmail(string khoa)

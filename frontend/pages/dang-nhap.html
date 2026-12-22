@@ -104,76 +104,46 @@
           </div>
         </div>
 
-        <!-- Cột phải: Chọn nhanh tài khoản theo 3 Cổng vai trò riêng biệt -->
+        <!-- Cột phải: Giới thiệu 3 không gian làm việc theo vai trò -->
         <aside class="card" style="border-radius: var(--th-radius-xl); padding: 1.65rem; background: #ffffff">
           <div style="margin-bottom: 1rem">
-            <span class="badge" style="background: var(--th-blush-soft); color: var(--th-blush-text); border: 1px solid var(--th-blush-border)">Trải nghiệm theo vai trò</span>
-            <h2 style="margin: 0.5rem 0 0; font-size: 1.12rem; font-weight: 800">3 cổng giao diện tách biệt</h2>
+            <span class="badge" style="background: var(--th-blush-soft); color: var(--th-blush-text); border: 1px solid var(--th-blush-border)">Phân quyền theo vai trò</span>
+            <h2 style="margin: 0.5rem 0 0; font-size: 1.12rem; font-weight: 800">3 cổng làm việc chuyên biệt</h2>
             <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--th-text-muted)">
-              Chọn một tài khoản mẫu bên dưới để điền sẵn thông tin và khám phá giao diện chuyên biệt cho từng vai trò:
+              Sau khi xác thực thành công, hệ thống tự động chuyển hướng tới không gian làm việc tương ứng với tài khoản của bạn:
             </p>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 0.65rem">
-            <button
-              type="button"
-              class="demo-role-card tone-rose btn-demo-acc"
-              data-email="minhkhoa.hs@tutorhub.vn"
-              data-pass="Password123!"
-            >
+            <div class="demo-role-card tone-rose" style="cursor: default">
               <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: var(--th-blush-text)">Cổng Học sinh · Lê Minh Khoa</strong>
+                <strong style="font-size: 0.9rem; color: var(--th-blush-text)">Cổng Học sinh</strong>
                 <span class="badge" style="background: var(--th-blush-soft); color: var(--th-blush-text); border: 1px solid var(--th-blush-border)">Học sinh</span>
               </div>
               <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Vào không gian học tập (Hồng nhạt dịu mắt): buổi học sắp tới, số dư ví, gia sư đã lưu &amp; tìm gia sư.
+                Tìm gia sư theo bản đồ bán kính, đặt lịch học lẻ hoặc định kỳ, nạp ví VietQR, vào phòng học trực tuyến và đánh giá buổi học.
               </span>
-            </button>
+            </div>
 
-            <button
-              type="button"
-              class="demo-role-card tone-blue btn-demo-acc"
-              data-email="hoangminh.gs@tutorhub.vn"
-              data-pass="Password123!"
-            >
+            <div class="demo-role-card tone-blue" style="cursor: default">
               <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: var(--th-tutor-text)">Cổng Gia sư · ThS. Nguyễn Hoàng Minh</strong>
+                <strong style="font-size: 0.9rem; color: var(--th-tutor-text)">Cổng Gia sư</strong>
                 <span class="badge badge-info">Gia sư</span>
               </div>
               <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Vào không gian giảng dạy riêng (Xanh dương thân thiện): thu nhập, hồ sơ, bằng cấp, thời gian biểu nhận lớp.
+                Quản lý hồ sơ chuyên môn, giấy tờ bằng cấp, cấu hình lịch rảnh, nhận lớp kèm cảnh báo di chuyển, đối soát sổ cái và rút thu nhập.
               </span>
-            </button>
+            </div>
 
-            <button
-              type="button"
-              class="demo-role-card tone-amber btn-demo-acc"
-              data-email="thanhtung.gs@tutorhub.vn"
-              data-pass="Password123!"
-            >
+            <div class="demo-role-card tone-indigo" style="cursor: default">
               <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: var(--th-amber)">Gia sư chờ duyệt · KS. Võ Thanh Tùng</strong>
-                <span class="badge badge-warning">Chờ duyệt</span>
+                <strong style="font-size: 0.9rem; color: #4338ca">Cổng Quản trị hệ thống</strong>
+                <span class="badge" style="background: #eef2ff; color: #4338ca">Quản trị viên</span>
               </div>
               <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Kiểm tra tiến độ hoàn thiện hồ sơ 7 bước và trạng thái chờ quản trị viên phê duyệt.
+                Thống kê doanh thu đa kỳ, xét duyệt giấy tờ gia sư, quản lý môn học &amp; mã giảm giá, duyệt chi trả rút tiền và phân xử khiếu nại.
               </span>
-            </button>
-
-            <button
-              type="button"
-              class="demo-role-card tone-indigo btn-demo-acc"
-              data-email="admin.demo@example.tutorhub.test"
-              data-pass="Password123!"
-            >
-              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: #4338ca">Cổng Quản trị viên · Trung tâm vận hành</strong>
-                <span class="badge" style="background: #eef2ff; color: #4338ca">Quản trị</span>
-              </div>
-              <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Vào bảng quản trị nền tối: duyệt hồ sơ &amp; giấy tờ gia sư, quản lý người dùng, môn học &amp; kiểm duyệt nội dung.
-              </span>
-            </button>
+            </div>
           </div>
         </aside>
       </div>

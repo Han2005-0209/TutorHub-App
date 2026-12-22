@@ -2323,7 +2323,8 @@ body.portal-body:has(.portal-hoc-sinh) {
 
 /* ── Section Headings & Spacing ── */
 .page-stack {
-  padding: 1.75rem 0 3.25rem;
+  padding-top: 1.75rem;
+  padding-bottom: 3.25rem;
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
@@ -4410,11 +4411,17 @@ textarea.form-control {
 /* Hàng 2 nút hành động chính trên thẻ ghim (Đặt lịch + Nhắn tin) */
 .tutor-sticky-btn-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
+.tutor-sticky-btn-row > .btn {
+  min-width: max-content;
+}
+
 .tutor-btn-chat {
+  flex: 1 0 auto;
   height: 44px;
   padding: 0 0.95rem;
   border-radius: 9999px;
@@ -4430,7 +4437,6 @@ textarea.form-control {
   gap: 0.38rem;
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
   transition: all 0.16s ease;
 }
 

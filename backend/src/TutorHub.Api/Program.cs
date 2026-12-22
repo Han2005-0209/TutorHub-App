@@ -14,6 +14,7 @@ using TutorHub.Api.Contracts;
 using TutorHub.Api.Middleware;
 using TutorHub.Api.Realtime;
 using TutorHub.Application.Common;
+using TutorHub.Application.Services;
 using TutorHub.Infrastructure;
 using TutorHub.Infrastructure.Persistence;
 
@@ -112,6 +113,16 @@ builder.Services.AddCors(options =>
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "TutorHub.Api";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "TutorHub.Client";
 var jwtSecretKey = builder.Configuration["Jwt:SecretKey"];
+if (string.IsNullOrWhiteSpace(jwtSecretKey) || jwtSecretKey.Length < 32)
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Thiếu cấu hình bảo mật bắt buộc 'Jwt:SecretKey' (tối thiểu 32 ký tự) cho môi trường ngoài Development.");
+    }
+
+    jwtSecretKey = "TutorHub-Local-Dev-Jwt-Secret-Key-2026-Min32Chars!";
+}
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -126,10 +137,8 @@ builder.Services
             ValidAudience = jwtAudience,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero,
-            ValidateIssuerSigningKey = !string.IsNullOrWhiteSpace(jwtSecretKey),
-            IssuerSigningKey = !string.IsNullOrWhiteSpace(jwtSecretKey)
-                ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey))
-                : null,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey)),
             RoleClaimType = "vaiTro",
             NameClaimType = "sub"
         };
@@ -148,6 +157,16 @@ builder.Services
                     }
                 }
                 return Task.CompletedTask;
+            },
+            // Token đã cấp mất hiệu lực ngay khi tài khoản bị khóa hoặc xóa, không chờ hết hạn
+            OnTokenValidated = async context =>
+            {
+                var xacThucService = context.HttpContext.RequestServices.GetRequiredService<IXacThucService>();
+                if (!Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var nguoiDungId)
+                    || !await xacThucService.TaiKhoanDangHoatDongAsync(nguoiDungId, context.HttpContext.RequestAborted))
+                {
+                    context.Fail("Tài khoản không còn hoạt động.");
+                }
             }
         };
     });
@@ -189,12 +208,26 @@ builder.Services.AddRateLimiter(options =>
         }
 
         var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+
+        // Giới hạn nghiêm ngặt hơn cho nhóm endpoint xác thực chống brute-force / credential stuffing
+        if (path.StartsWith("/api/xac-thuc/", StringComparison.OrdinalIgnoreCase))
+        {
+            return RateLimitPartition.GetFixedWindowLimiter($"auth:{ip}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+        }
+
+        // Fast-fail (QueueLimit = 0) để không giữ kết nối TCP treo chờ suốt 60 giây khi vượt ngưỡng
+        return RateLimitPartition.GetFixedWindowLimiter($"api:{ip}", _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 240,
             Window = TimeSpan.FromMinutes(1),
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-            QueueLimit = 20
+            QueueLimit = 0
         });
     });
 });
@@ -259,6 +292,23 @@ forwardedHeadersOptions.KnownProxies.Clear();
 app.UseForwardedHeaders(forwardedHeadersOptions);
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+// Gắn bộ HTTP Security Headers chuẩn phòng thủ (XSS/Clickjacking/MIME Sniffing)
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["X-Permitted-Cross-Domain-Policies"] = "none";
+    if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+    {
+        headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+    }
+
+    await next();
+});
+
 app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Swagger:Enabled"))

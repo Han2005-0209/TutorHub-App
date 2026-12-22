@@ -54,7 +54,7 @@ public sealed class DanhGiaController : ControllerBase
     }
 
     /// <summary>
-    /// Gia sư xem danh sách toàn bộ đánh giá học viên đã gửi cho mình.
+    /// Gia sư xem danh sách toàn bộ đánh giá học sinh đã gửi cho mình.
     /// </summary>
     [HttpGet("gia-su/toi")]
     [Authorize(Roles = "GIA_SU")]
@@ -72,7 +72,7 @@ public sealed class DanhGiaController : ControllerBase
     }
 
     /// <summary>
-    /// Gia sư phản hồi một đánh giá từ học viên (tối đa 1 lần).
+    /// Gia sư phản hồi một đánh giá từ học sinh (tối đa 1 lần).
     /// </summary>
     [HttpPost("{id:guid}/phan-hoi")]
     [Authorize(Roles = "GIA_SU")]

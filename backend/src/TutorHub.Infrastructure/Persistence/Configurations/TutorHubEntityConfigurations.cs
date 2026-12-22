@@ -91,6 +91,9 @@ public sealed class GiaSuConfiguration : IEntityTypeConfiguration<GiaSu>
         builder.Property(x => x.ThoiGianDemPhut).HasDefaultValue(30);
         builder.Property(x => x.ThoiLuongToiThieuTaiNhaPhut).HasDefaultValue(90);
 
+        // Chỉ mục tối ưu truy vấn tìm kiếm gia sư đã duyệt & hàng đợi quản trị
+        builder.HasIndex(x => x.TrangThaiHoSo);
+
         // Các thuộc tính dẫn xuất (/) trên GiaSu KHÔNG tạo cột vật lý
         builder.Ignore(x => x.HinhThucDay);
         builder.Ignore(x => x.DaXacMinh);
@@ -165,6 +168,10 @@ public sealed class GiayToGiaSuConfiguration : IEntityTypeConfiguration<GiayToGi
         builder.Property(x => x.TenTepGoc).IsRequired().HasMaxLength(255);
         builder.Property(x => x.Loai).IsRequired();
         builder.Property(x => x.TrangThai).IsRequired();
+
+        // Chỉ mục bao phủ kiểm tra /daXacMinh và đếm giấy tờ chờ duyệt
+        builder.HasIndex(x => new { x.GiaSuId, x.TrangThai, x.Loai });
+        builder.HasIndex(x => x.TrangThai);
 
         // Association #25: GiayToGiaSu (0..*) ×—> (0..1) QuanTriVien (+nguoiDuyet) => Restrict
         builder.HasOne(x => x.NguoiDuyet)
@@ -335,6 +342,9 @@ public sealed class DonDatLichConfiguration : IEntityTypeConfiguration<DonDatLic
 
         builder.HasIndex(x => new { x.GiaSuMonHocId, x.BatDauLuc, x.KetThucLuc });
         builder.HasIndex(x => new { x.HocSinhId, x.BatDauLuc, x.KetThucLuc });
+        builder.HasIndex(x => new { x.GiaSuMonHocId, x.TrangThai });
+        builder.HasIndex(x => new { x.TrangThai, x.BatDauLuc, x.KetThucLuc });
+        builder.HasIndex(x => x.TaoLuc);
     }
 }
 
@@ -375,6 +385,7 @@ public sealed class ThanhToanConfiguration : IEntityTypeConfiguration<ThanhToan>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.MaGiaoDichCong).HasMaxLength(100);
         builder.HasIndex(x => x.DonDatLichId).IsUnique();
+        builder.HasIndex(x => new { x.TrangThai, x.ThanhToanLuc });
         builder.HasIndex(x => x.MaGiaoDichCong)
             .IsUnique()
             .HasFilter("[MaGiaoDichCong] IS NOT NULL");
@@ -444,6 +455,7 @@ public sealed class GiaoDichViConfiguration : IEntityTypeConfiguration<GiaoDichV
 
         // Thứ tự chuỗi sổ cái tuần tự tuyệt đối theo từng ví
         builder.HasIndex(x => new { x.TaiKhoanViId, x.SoThuTu }).IsUnique();
+        builder.HasIndex(x => new { x.Loai, x.TaoLuc });
 
         // Chống ghi trùng bút toán theo (ThanhToanId, Loai)
         builder.HasIndex(x => new { x.ThanhToanId, x.Loai })
@@ -494,6 +506,8 @@ public sealed class YeuCauRutTienConfiguration : IEntityTypeConfiguration<YeuCau
         builder.HasIndex(x => x.IdempotencyKey)
             .IsUnique()
             .HasFilter("[IdempotencyKey] IS NOT NULL");
+        builder.HasIndex(x => new { x.GiaSuId, x.TrangThai });
+        builder.HasIndex(x => new { x.TrangThai, x.TaoLuc });
 
         // Association #23: YeuCauRutTien (0..*) ×—> (1) GiaSu => Restrict
         builder.HasOne(x => x.GiaSu)
@@ -527,8 +541,9 @@ public sealed class DanhGiaConfiguration : IEntityTypeConfiguration<DanhGia>
         builder.Property(x => x.LyDoAn).HasMaxLength(500);
         builder.Ignore(x => x.BiAn);
 
-        // Mỗi DonDatLich có tối đa 0..1 DanhGia
+        // Mỗi DonDatLich có tối đa 0..1 DanhGia + chỉ mục bao phủ tính điểm TB
         builder.HasIndex(x => x.DonDatLichId).IsUnique();
+        builder.HasIndex(x => new { x.DonDatLichId, x.NguoiKiemDuyetId, x.Diem });
 
         // Association #21: DanhGia (0..1) ×—> (1) DonDatLich => Restrict
         builder.HasOne(x => x.DonDatLich)
@@ -564,6 +579,7 @@ public sealed class KhieuNaiConfiguration : IEntityTypeConfiguration<KhieuNai>
         builder.Property(x => x.PhanHoiGiaSu).HasMaxLength(2000);
         builder.Property(x => x.BangChungGiaSuUrl).HasMaxLength(500);
         builder.Property(x => x.GhiChuGiaiQuyet).HasMaxLength(1000);
+        builder.HasIndex(x => new { x.TrangThai, x.TaoLuc });
 
         // Association #20: KhieuNai (0..*) ×—> (1) DonDatLich => Restrict
         builder.HasOne(x => x.DonDatLich)
@@ -675,6 +691,7 @@ public sealed class TinNhanConfiguration : IEntityTypeConfiguration<TinNhan>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.NoiDung).IsRequired().HasMaxLength(2000);
+        builder.HasIndex(x => new { x.HoiThoaiId, x.TaoLuc });
 
         // Association #11: TinNhan (0..*) ×—> (1) NguoiDungThamGia (+nguoiGui) => Restrict (Tránh multiple cascade paths!)
         builder.HasOne(x => x.NguoiGui)
@@ -693,6 +710,7 @@ public sealed class ThongBaoConfiguration : IEntityTypeConfiguration<ThongBao>
 
         builder.Property(x => x.TieuDe).IsRequired().HasMaxLength(250);
         builder.Property(x => x.NoiDung).IsRequired().HasMaxLength(1000);
+        builder.HasIndex(x => new { x.NguoiNhanId, x.TaoLuc });
 
         // Association #8: ThongBao (0..*) ×—> (1) NguoiDung (+nguoiNhan) => Restrict
         builder.HasOne(x => x.NguoiNhan)
