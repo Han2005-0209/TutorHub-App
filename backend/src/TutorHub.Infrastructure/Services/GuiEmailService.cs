@@ -12,7 +12,8 @@ namespace TutorHub.Infrastructure.Services;
 
 /// <summary>
 /// Dịch vụ gửi Email giao dịch thật (OTP xác thực email & đặt lại mật khẩu).
-/// Ưu tiên Resend HTTPS API (chạy mượt qua port 443 trên Render), hỗ trợ dự phòng SMTP STARTTLS (Gmail App Password / Brevo / Outlook).
+/// Thứ tự ưu tiên: Gmail cá nhân qua Google Apps Script (HTTPS, không cần tên miền), Resend, rồi SMTP STARTTLS.
+/// Render gói miễn phí chặn cổng SMTP nên trên đó phải dùng một trong hai cách HTTPS.
 /// </summary>
 public sealed class GuiEmailService : IGuiEmailService
 {
@@ -29,6 +30,15 @@ public sealed class GuiEmailService : IGuiEmailService
         _config = config;
         _logger = logger;
     }
+
+    private string? GmailScriptUrl =>
+        LayCauHinh("Email:GmailScriptUrl", "GMAIL_SCRIPT_URL");
+
+    private string? GmailScriptKey =>
+        LayCauHinh("Email:GmailScriptKey", "GMAIL_SCRIPT_KEY");
+
+    private bool DungGmailScript =>
+        !string.IsNullOrWhiteSpace(GmailScriptUrl) && !string.IsNullOrWhiteSpace(GmailScriptKey);
 
     private string? ResendApiKey =>
         LayCauHinh("Email:ResendApiKey", "RESEND_API_KEY");
@@ -53,7 +63,8 @@ public sealed class GuiEmailService : IGuiEmailService
         LayCauHinh("Email:FromName", "EMAIL_FROM_NAME") ?? "TutorHub";
 
     public bool DaCauHinhGuiEmailThat =>
-        !string.IsNullOrWhiteSpace(ResendApiKey)
+        DungGmailScript
+        || !string.IsNullOrWhiteSpace(ResendApiKey)
         || (!string.IsNullOrWhiteSpace(SmtpHost)
             && !string.IsNullOrWhiteSpace(SmtpUser)
             && !string.IsNullOrWhiteSpace(SmtpPassword));
@@ -62,6 +73,7 @@ public sealed class GuiEmailService : IGuiEmailService
     {
         get
         {
+            if (DungGmailScript) return "GMAIL_APPS_SCRIPT";
             if (!string.IsNullOrWhiteSpace(ResendApiKey)) return "RESEND";
             if (!string.IsNullOrWhiteSpace(SmtpHost)
                 && !string.IsNullOrWhiteSpace(SmtpUser)
@@ -114,6 +126,12 @@ public sealed class GuiEmailService : IGuiEmailService
         string noiDungHtml,
         CancellationToken cancellationToken)
     {
+        if (DungGmailScript)
+        {
+            await GuiQuaGmailScriptAsync(denEmail, tieuDe, noiDungHtml, cancellationToken);
+            return;
+        }
+
         if (!string.IsNullOrWhiteSpace(ResendApiKey))
         {
             await GuiQuaResendAsync(denEmail, tieuDe, noiDungHtml, cancellationToken);
@@ -130,8 +148,55 @@ public sealed class GuiEmailService : IGuiEmailService
 
         throw new LoiUngDungException(
             "CHUA_CAU_HINH_EMAIL",
-            "Hệ thống chưa cấu hình máy chủ gửi email thật (RESEND_API_KEY hoặc SMTP_HOST/SMTP_USER/SMTP_PASSWORD). Vui lòng liên hệ quản trị viên.",
+            "Hệ thống chưa bật gửi email. Vui lòng liên hệ quản trị viên.",
             503);
+    }
+
+    /// <summary>
+    /// Gọi ứng dụng web Apps Script (deploy/gmail-apps-script.gs) để gửi từ Gmail của chủ hệ thống.
+    /// Apps Script luôn trả HTTP 200 kể cả khi lỗi, nên phải đọc trường "ok" trong nội dung trả về.
+    /// </summary>
+    private async Task GuiQuaGmailScriptAsync(
+        string denEmail,
+        string tieuDe,
+        string noiDungHtml,
+        CancellationToken cancellationToken)
+    {
+        string lyDo;
+        try
+        {
+            var payload = new { khoa = GmailScriptKey, den = denEmail, tieuDe, html = noiDungHtml, tenGui = FromName };
+            using var noiDung = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            using var resp = await Http.PostAsync(GmailScriptUrl, noiDung, cancellationToken);
+            var body = await resp.Content.ReadAsStringAsync(cancellationToken);
+
+            using var json = JsonDocument.Parse(body);
+            if (resp.IsSuccessStatusCode
+                && json.RootElement.TryGetProperty("ok", out var ok)
+                && ok.ValueKind == JsonValueKind.True)
+            {
+                _logger.LogInformation("Đã gửi email qua Gmail (Apps Script).");
+                return;
+            }
+
+            lyDo = json.RootElement.TryGetProperty("loi", out var loi) ? loi.ToString() : $"HTTP {(int)resp.StatusCode}";
+        }
+        catch (JsonException)
+        {
+            // Trang HTML của Google: thường do sai đường link hoặc chưa cho phép "Bất kỳ ai" truy cập
+            lyDo = "Apps Script không trả JSON, kiểm tra lại đường link /exec và quyền truy cập";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or UriFormatException
+            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            lyDo = ex.GetType().Name;
+        }
+
+        _logger.LogError("Gửi email qua Gmail (Apps Script) thất bại: {LyDo}", lyDo);
+        throw new LoiUngDungException(
+            "LOI_GUI_EMAIL",
+            "Không thể gửi email lúc này. Vui lòng thử lại sau ít phút.",
+            502);
     }
 
     private async Task GuiQuaResendAsync(

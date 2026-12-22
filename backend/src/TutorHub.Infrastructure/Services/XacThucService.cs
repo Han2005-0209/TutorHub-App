@@ -423,7 +423,7 @@ public sealed class XacThucService : IXacThucService
         {
             throw new LoiUngDungException(
                 "CHUA_CAU_HINH_EMAIL",
-                "Hệ thống chưa cấu hình máy chủ gửi email thật (RESEND_API_KEY hoặc SMTP_HOST/SMTP_USER/SMTP_PASSWORD). Vui lòng liên hệ quản trị viên.",
+                "Hệ thống chưa bật gửi email. Vui lòng liên hệ quản trị viên.",
                 503);
         }
 
