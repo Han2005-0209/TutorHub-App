@@ -20,7 +20,7 @@ using TutorHub.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Đăng ký tầng Infrastructure (EF Core 10 SQL Server, Storage, VNPay Client) & Phòng học Realtime nội bộ
+// 1. Đăng ký tầng Infrastructure (EF Core 10 SQL Server, Storage, PayOS) & Phòng học Realtime nội bộ
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<PhongHocRealtimeManager>();
 
@@ -32,6 +32,7 @@ builder.Services
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.JsonSerializerOptions.Converters.Add(new NgayGioUtcJsonConverter());
     })
     .ConfigureApiBehaviorOptions(options =>
     {

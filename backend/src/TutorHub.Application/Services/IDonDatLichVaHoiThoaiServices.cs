@@ -40,6 +40,19 @@ public interface IDonDatLichService
         DoiLichDonYeuCauDto yeuCau,
         CancellationToken cancellationToken = default);
 
+    Task<DonDatLichChiTietDto> PhanHoiDoiLichAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donId,
+        PhanHoiDoiLichYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default);
+
+    Task<DonDatLichChiTietDto> RutLaiDoiLichAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donId,
+        CancellationToken cancellationToken = default);
+
     Task<KetQuaDatLichLapDto> TaoDonDatLichLapAsync(
         Guid hocSinhId,
         TaoDonDatLichLapYeuCauDto yeuCau,

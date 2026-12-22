@@ -392,6 +392,7 @@ public sealed class DonDatLichService : IDonDatLichService
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Include(d => d.DsThanhToan)
             .Include(d => d.DanhGia)
+            .Include(d => d.DeXuatDoiLich)
             .AsQueryable();
 
         truyVan = vaiTro == VaiTro.GIA_SU
@@ -400,7 +401,7 @@ public sealed class DonDatLichService : IDonDatLichService
 
         var ds = await truyVan
             .OrderByDescending(d => d.TaoLuc)
-            .Take(50)
+            .Take(200)
             .ToListAsync(cancellationToken);
 
         return ds.Select(AnhXaChiTiet).ToList();
@@ -422,6 +423,7 @@ public sealed class DonDatLichService : IDonDatLichService
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Include(d => d.DsThanhToan)
+            .Include(d => d.DeXuatDoiLich)
             .FirstOrDefaultAsync(d => d.Id == donId, cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy đơn đặt lịch.", 404);
 
@@ -486,6 +488,14 @@ public sealed class DonDatLichService : IDonDatLichService
         {
             donTrung.TrangThai = TrangThaiDonDatLich.BI_TU_CHOI;
             donTrung.LyDoHuy = "Khung giờ này đã được gia sư xác nhận cho một buổi học khác.";
+            _db.ThongBaos.Add(new ThongBao
+            {
+                NguoiNhanId = donTrung.HocSinhId,
+                Loai = LoaiThongBao.TU_CHOI_LICH,
+                TieuDe = $"Đơn đặt lịch {donTrung.MaDon} chưa được nhận",
+                NoiDung = $"{donTrung.LyDoHuy} Học phí đã thanh toán (nếu có) được hoàn 100% về ví.",
+                TaoLuc = DateTime.UtcNow
+            });
 
             var ttTrung = donTrung.DsThanhToan.FirstOrDefault();
             if (ttTrung is { TrangThai: TrangThaiThanhToan.DANG_GIU })
@@ -502,6 +512,7 @@ public sealed class DonDatLichService : IDonDatLichService
             }
         }
 
+        BoDeXuatDoiLich(don);
         don.TrangThai = TrangThaiDonDatLich.DA_XAC_NHAN;
         if (don.HinhThuc == HinhThucBuoiHoc.TRUC_TUYEN && string.IsNullOrWhiteSpace(don.PhongHocUrl))
         {
@@ -543,6 +554,7 @@ public sealed class DonDatLichService : IDonDatLichService
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Include(d => d.DsThanhToan)
+            .Include(d => d.DeXuatDoiLich)
             .FirstOrDefaultAsync(d => d.Id == donId, cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy đơn đặt lịch.", 404);
 
@@ -556,6 +568,7 @@ public sealed class DonDatLichService : IDonDatLichService
             throw new LoiUngDungException("CHUYEN_TRANG_THAI_SAI", "Chỉ có thể từ chối đơn đang chờ xác nhận.", 409);
         }
 
+        BoDeXuatDoiLich(don);
         don.TrangThai = TrangThaiDonDatLich.BI_TU_CHOI;
         don.LyDoHuy = lyDoSach;
 
@@ -608,6 +621,7 @@ public sealed class DonDatLichService : IDonDatLichService
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Include(d => d.DsThanhToan)
+            .Include(d => d.DeXuatDoiLich)
             .FirstOrDefaultAsync(d => d.Id == donId, cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy đơn đặt lịch.", 404);
 
@@ -624,8 +638,20 @@ public sealed class DonDatLichService : IDonDatLichService
             throw new LoiUngDungException("CHUYEN_TRANG_THAI_SAI", "Đơn này không thể hủy ở trạng thái hoặc thời điểm hiện tại.", 409);
         }
 
+        BoDeXuatDoiLich(don);
         don.TrangThai = TrangThaiDonDatLich.DA_HUY;
         don.LyDoHuy = lyDoSach;
+
+        var daTamGiu = don.DsThanhToan.Any(t => t.TrangThai == TrangThaiThanhToan.DANG_GIU);
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = vaiTro == VaiTro.HOC_SINH ? don.GiaSuMonHoc!.GiaSuId : don.HocSinhId,
+            Loai = LoaiThongBao.TU_CHOI_LICH,
+            TieuDe = $"Buổi học {don.MaDon} đã bị hủy",
+            NoiDung = $"{TenCuaBen(don, vaiTro)} đã hủy buổi học lúc {don.BatDauLuc.AddHours(7):HH:mm dd/MM/yyyy}. Lý do: {lyDoSach}" +
+                      (vaiTro == VaiTro.GIA_SU && daTamGiu ? " Học phí đã được hoàn 100% về Ví học tập của bạn." : string.Empty),
+            TaoLuc = DateTime.UtcNow
+        });
 
         // Hoàn 100% về Ví Học sinh nếu đơn đã thanh toán tạm giữ (Escrow)
         var tt = don.DsThanhToan.FirstOrDefault();
@@ -647,6 +673,10 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>
+    /// Đổi giờ một buổi học. Đơn gia sư chưa nhận mà học sinh đổi thì áp dụng ngay (gia sư vẫn phải xác nhận đơn);
+    /// các trường hợp còn lại chỉ tạo đề xuất và giữ nguyên giờ cũ cho tới khi bên kia đồng ý.
+    /// </summary>
     public async Task<DonDatLichChiTietDto> DoiLichDonAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -654,45 +684,188 @@ public sealed class DonDatLichService : IDonDatLichService
         DoiLichDonYeuCauDto yeuCau,
         CancellationToken cancellationToken = default)
     {
-        var lyDoSach = string.IsNullOrWhiteSpace(yeuCau.LyDo) ? null : yeuCau.LyDo.Trim();
-        if (lyDoSach is not null)
-        {
-            _kiemDuyet.BatBuocNoiDungNguoiDungHopLe([("lyDo", lyDoSach, false)]);
-        }
-
+        var lyDoSach = LamSachLyDoDoiLich(yeuCau.LyDo);
         var nowUtc = DateTime.UtcNow;
         var batDauMoiUtc = yeuCau.BatDauLucMoi.Kind == DateTimeKind.Utc
             ? yeuCau.BatDauLucMoi
             : yeuCau.BatDauLucMoi.ToUniversalTime();
 
-        if (batDauMoiUtc < nowUtc.AddHours(2))
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var (don, giaSuId) = await KhoaVaNapDonDoiLichAsync(nguoiDungId, vaiTro, donId, cancellationToken);
+
+        if (nowUtc.AddHours(SoGioDoiLichToiThieu) > don.BatDauLuc)
         {
-            throw new LoiUngDungException("DAT_LICH_QUA_SAT", "Khung giờ mới phải cách thời điểm hiện tại ít nhất 2 giờ.", 422);
+            throw new LoiUngDungException("DOI_LICH_QUA_SAT", $"Chỉ hỗ trợ đổi lịch trước giờ học hiện tại ít nhất {SoGioDoiLichToiThieu} giờ.", 422);
         }
 
-        if (batDauMoiUtc > nowUtc.AddDays(60))
+        var ketThucMoiUtc = await KiemTraGioMoiAsync(don, giaSuId, batDauMoiUtc, nowUtc, cancellationToken);
+        var batDauMoiVn = batDauMoiUtc.AddHours(7);
+        var apDungNgay = vaiTro == VaiTro.HOC_SINH && don.TrangThai == TrangThaiDonDatLich.CHO_XAC_NHAN;
+
+        if (apDungNgay)
         {
-            throw new LoiUngDungException("DAT_LICH_QUA_XA", "Chỉ hỗ trợ đổi lịch trong phạm vi tối đa 60 ngày tới.", 422);
+            BoDeXuatDoiLich(don);
+            ApDungDoiLich(don, nguoiDungId, batDauMoiUtc, ketThucMoiUtc, lyDoSach, nowUtc);
+            GuiThongBaoDoiLich(
+                giaSuId,
+                $"Cập nhật khung giờ buổi học ({don.MaDon})",
+                $"{TenCuaBen(don, vaiTro)} đã đổi giờ học đơn đang chờ bạn xác nhận sang {batDauMoiVn:HH:mm dd/MM/yyyy}.{ChuThichLyDo(lyDoSach)}",
+                nowUtc);
+        }
+        else
+        {
+            if (don.DeXuatDoiLich is { } dangCho && dangCho.HetHanLuc > nowUtc)
+            {
+                throw new LoiUngDungException(
+                    "DANG_CO_DE_XUAT_DOI_LICH",
+                    dangCho.NguoiDeXuatId == nguoiDungId
+                        ? "Bạn đã gửi một đề xuất đổi giờ đang chờ phản hồi. Hãy rút lại trước khi gửi đề xuất mới."
+                        : "Bên kia đang chờ bạn phản hồi một đề xuất đổi giờ. Hãy đồng ý hoặc từ chối trước.",
+                    409);
+            }
+
+            // Hết hạn sau 24 giờ, nhưng luôn trước giờ học (cũ và mới) ít nhất 2 giờ
+            var hetHan = new[] { nowUtc.AddHours(24), don.BatDauLuc.AddHours(-2), batDauMoiUtc.AddHours(-2) }.Min();
+            if (hetHan < nowUtc.AddMinutes(30))
+            {
+                throw new LoiUngDungException("DAT_LICH_QUA_SAT", "Khung giờ mới quá gần, bên kia không đủ thời gian để phản hồi.", 422);
+            }
+
+            if (don.DeXuatDoiLich is null)
+            {
+                don.DeXuatDoiLich = new DeXuatDoiLich { DonDatLichId = don.Id };
+                _db.DeXuatDoiLichs.Add(don.DeXuatDoiLich);
+            }
+
+            don.DeXuatDoiLich.NguoiDeXuatId = nguoiDungId;
+            don.DeXuatDoiLich.BatDauLucMoi = batDauMoiUtc;
+            don.DeXuatDoiLich.KetThucLucMoi = ketThucMoiUtc;
+            don.DeXuatDoiLich.LyDo = lyDoSach;
+            don.DeXuatDoiLich.HetHanLuc = hetHan;
+            don.DeXuatDoiLich.TaoLuc = nowUtc;
+
+            GuiThongBaoDoiLich(
+                vaiTro == VaiTro.HOC_SINH ? giaSuId : don.HocSinhId,
+                $"Đề xuất đổi giờ cần bạn phản hồi ({don.MaDon})",
+                $"{TenCuaBen(don, vaiTro)} muốn đổi buổi học từ {don.BatDauLuc.AddHours(7):HH:mm dd/MM/yyyy} sang {batDauMoiVn:HH:mm dd/MM/yyyy}.{ChuThichLyDo(lyDoSach)} Vui lòng phản hồi trước {hetHan.AddHours(7):HH:mm dd/MM/yyyy}, quá hạn sẽ giữ nguyên giờ cũ.",
+                nowUtc);
         }
 
-        var donTruocKhoa = await _db.DonDatLichs
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return AnhXaChiTiet(don);
+    }
+
+    public async Task<DonDatLichChiTietDto> PhanHoiDoiLichAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donId,
+        PhanHoiDoiLichYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default)
+    {
+        var lyDoSach = LamSachLyDoDoiLich(yeuCau.LyDo);
+        var nowUtc = DateTime.UtcNow;
+
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var (don, giaSuId) = await KhoaVaNapDonDoiLichAsync(nguoiDungId, vaiTro, donId, cancellationToken);
+        var deXuat = LayDeXuatConHieuLuc(don, nowUtc);
+
+        if (deXuat.NguoiDeXuatId == nguoiDungId)
+        {
+            throw new LoiUngDungException("KHONG_DUOC_TU_THAO_TAC", "Bạn không thể tự phản hồi đề xuất do chính mình gửi.", 422);
+        }
+
+        var batDauMoiVn = deXuat.BatDauLucMoi.AddHours(7);
+        if (yeuCau.DongY)
+        {
+            // Lịch có thể đã thay đổi từ lúc gửi đề xuất nên phải kiểm tra lại toàn bộ
+            var ketThucMoiUtc = await KiemTraGioMoiAsync(don, giaSuId, deXuat.BatDauLucMoi, nowUtc, cancellationToken);
+            ApDungDoiLich(don, deXuat.NguoiDeXuatId, deXuat.BatDauLucMoi, ketThucMoiUtc, deXuat.LyDo, nowUtc);
+        }
+
+        GuiThongBaoDoiLich(
+            deXuat.NguoiDeXuatId,
+            yeuCau.DongY ? $"Đề xuất đổi giờ được đồng ý ({don.MaDon})" : $"Đề xuất đổi giờ bị từ chối ({don.MaDon})",
+            yeuCau.DongY
+                ? $"{TenCuaBen(don, vaiTro)} đã đồng ý. Buổi học chuyển sang {batDauMoiVn:HH:mm dd/MM/yyyy}."
+                : $"{TenCuaBen(don, vaiTro)} không đồng ý đổi giờ. Buổi học giữ nguyên lúc {don.BatDauLuc.AddHours(7):HH:mm dd/MM/yyyy}.{ChuThichLyDo(lyDoSach)}",
+            nowUtc);
+        BoDeXuatDoiLich(don);
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return AnhXaChiTiet(don);
+    }
+
+    public async Task<DonDatLichChiTietDto> RutLaiDoiLichAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donId,
+        CancellationToken cancellationToken = default)
+    {
+        var nowUtc = DateTime.UtcNow;
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var (don, giaSuId) = await KhoaVaNapDonDoiLichAsync(nguoiDungId, vaiTro, donId, cancellationToken);
+        var deXuat = LayDeXuatConHieuLuc(don, nowUtc);
+
+        if (deXuat.NguoiDeXuatId != nguoiDungId)
+        {
+            throw new LoiUngDungException("KHONG_CO_QUYEN", "Chỉ người gửi đề xuất mới được rút lại.", 403);
+        }
+
+        BoDeXuatDoiLich(don);
+        GuiThongBaoDoiLich(
+            vaiTro == VaiTro.HOC_SINH ? giaSuId : don.HocSinhId,
+            $"Đề xuất đổi giờ đã được rút lại ({don.MaDon})",
+            $"{TenCuaBen(don, vaiTro)} đã rút lại đề xuất đổi giờ. Buổi học giữ nguyên lúc {don.BatDauLuc.AddHours(7):HH:mm dd/MM/yyyy}.",
+            nowUtc);
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return AnhXaChiTiet(don);
+    }
+
+    private string? LamSachLyDoDoiLich(string? lyDo)
+    {
+        if (string.IsNullOrWhiteSpace(lyDo))
+        {
+            return null;
+        }
+
+        var lyDoSach = lyDo.Trim();
+        if (lyDoSach.Length > 300)
+        {
+            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Lý do tối đa 300 ký tự.", 400);
+        }
+
+        _kiemDuyet.BatBuocNoiDungNguoiDungHopLe([("lyDo", lyDoSach, false)]);
+        return lyDoSach;
+    }
+
+    /// <summary>Kiểm tra quyền, khóa đơn cùng lịch hai bên rồi nạp đơn. Phải gọi bên trong giao dịch.</summary>
+    private async Task<(DonDatLich Don, Guid GiaSuId)> KhoaVaNapDonDoiLichAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donId,
+        CancellationToken cancellationToken)
+    {
+        var chuDon = await _db.DonDatLichs
             .AsNoTracking()
-            .Include(d => d.GiaSuMonHoc)
-            .FirstOrDefaultAsync(d => d.Id == donId, cancellationToken)
+            .Where(d => d.Id == donId)
+            .Select(d => new { d.HocSinhId, d.GiaSuMonHoc!.GiaSuId })
+            .FirstOrDefaultAsync(cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy đơn đặt lịch.", 404);
 
-        var giaSuId = donTruocKhoa.GiaSuMonHoc?.GiaSuId ?? Guid.Empty;
-        var laChuDon = (vaiTro == VaiTro.HOC_SINH && donTruocKhoa.HocSinhId == nguoiDungId) ||
-                       (vaiTro == VaiTro.GIA_SU && giaSuId == nguoiDungId);
+        var laChuDon = (vaiTro == VaiTro.HOC_SINH && chuDon.HocSinhId == nguoiDungId) ||
+                       (vaiTro == VaiTro.GIA_SU && chuDon.GiaSuId == nguoiDungId);
         if (!laChuDon)
         {
             throw new LoiUngDungException("KHONG_CO_QUYEN", "Bạn không có quyền đổi lịch đơn này.", 403);
         }
 
-        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
         await KhoaUngDungSqlHelper.KhoaTaiNguyenTrongGiaoDichAsync(
             _db,
-            [$"don:{donId:N}", $"gia-su:{giaSuId:N}", $"hoc-sinh:{donTruocKhoa.HocSinhId:N}"],
+            [$"don:{donId:N}", $"gia-su:{chuDon.GiaSuId:N}", $"hoc-sinh:{chuDon.HocSinhId:N}"],
             cancellationToken);
 
         var don = await _db.DonDatLichs
@@ -701,6 +874,7 @@ public sealed class DonDatLichService : IDonDatLichService
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Include(d => d.DsThanhToan)
             .Include(d => d.DanhGia)
+            .Include(d => d.DeXuatDoiLich)
             .FirstOrDefaultAsync(d => d.Id == donId, cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy đơn đặt lịch.", 404);
 
@@ -709,9 +883,86 @@ public sealed class DonDatLichService : IDonDatLichService
             throw new LoiUngDungException("CHUYEN_TRANG_THAI_SAI", "Chỉ có thể đổi lịch cho đơn đang chờ xác nhận hoặc đã xác nhận.", 409);
         }
 
-        if (nowUtc.AddHours(SoGioDoiLichToiThieu) > don.BatDauLuc)
+        return (don, chuDon.GiaSuId);
+    }
+
+    private static DeXuatDoiLich LayDeXuatConHieuLuc(DonDatLich don, DateTime nowUtc) =>
+        don.DeXuatDoiLich is { } dx && dx.HetHanLuc > nowUtc
+            ? dx
+            : throw new LoiUngDungException("KHONG_CO_DE_XUAT_DOI_LICH", "Đề xuất đổi giờ không còn hiệu lực.", 409);
+
+    private void BoDeXuatDoiLich(DonDatLich don)
+    {
+        if (don.DeXuatDoiLich is { } dx)
         {
-            throw new LoiUngDungException("DOI_LICH_QUA_SAT", $"Chỉ hỗ trợ đổi lịch trước giờ học hiện tại ít nhất {SoGioDoiLichToiThieu} giờ.", 422);
+            _db.DeXuatDoiLichs.Remove(dx);
+            don.DeXuatDoiLich = null;
+        }
+    }
+
+    private static string TenCuaBen(DonDatLich don, VaiTro vaiTro) => vaiTro == VaiTro.HOC_SINH
+        ? (don.HocSinh?.HoTen ?? "Học sinh")
+        : (don.GiaSuMonHoc?.GiaSu?.HoTen ?? "Gia sư");
+
+    private static string ChuThichLyDo(string? lyDo) =>
+        string.IsNullOrWhiteSpace(lyDo) ? string.Empty : $" Lý do: {lyDo}";
+
+    private void GuiThongBaoDoiLich(Guid nguoiNhanId, string tieuDe, string noiDung, DateTime nowUtc) =>
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = nguoiNhanId,
+            Loai = LoaiThongBao.XAC_NHAN_LICH,
+            TieuDe = tieuDe,
+            NoiDung = noiDung,
+            TaoLuc = nowUtc
+        });
+
+    private void ApDungDoiLich(
+        DonDatLich don,
+        Guid nguoiDoiId,
+        DateTime batDauMoiUtc,
+        DateTime ketThucMoiUtc,
+        string? lyDo,
+        DateTime nowUtc)
+    {
+        var cuJson = System.Text.Json.JsonSerializer.Serialize(new { don.BatDauLuc, don.KetThucLuc });
+
+        don.BatDauLuc = batDauMoiUtc;
+        don.KetThucLuc = ketThucMoiUtc;
+        if (don.TrangThai == TrangThaiDonDatLich.CHO_XAC_NHAN)
+        {
+            var han24h = nowUtc.AddHours(24);
+            don.HanPhanHoi = han24h < batDauMoiUtc ? han24h : batDauMoiUtc;
+        }
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            NguoiDungId = nguoiDoiId,
+            HanhDong = HanhDongDoiLich,
+            DoiTuong = $"DonDatLich:{don.Id}",
+            GiaTriCuJson = cuJson,
+            GiaTriMoiJson = System.Text.Json.JsonSerializer.Serialize(new { don.BatDauLuc, don.KetThucLuc, LyDo = lyDo }),
+            TaoLuc = nowUtc
+        });
+    }
+
+    /// <summary>Kiểm tra số lần đổi, khung giờ rảnh và trùng lịch hai bên; trả về giờ kết thúc mới.</summary>
+    private async Task<DateTime> KiemTraGioMoiAsync(
+        DonDatLich don,
+        Guid giaSuId,
+        DateTime batDauMoiUtc,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        if (batDauMoiUtc < nowUtc.AddHours(2))
+        {
+            throw new LoiUngDungException("DAT_LICH_QUA_SAT", "Khung giờ mới phải cách thời điểm hiện tại ít nhất 2 giờ.", 422);
+        }
+
+        if (batDauMoiUtc > nowUtc.AddDays(60))
+        {
+            throw new LoiUngDungException("DAT_LICH_QUA_XA", "Chỉ hỗ trợ đổi lịch trong phạm vi tối đa 60 ngày tới.", 422);
         }
 
         // Đếm trong giao dịch đã khóa đơn nên hai yêu cầu song song không thể cùng vượt giới hạn
@@ -791,47 +1042,7 @@ public sealed class DonDatLichService : IDonDatLichService
             throw new LoiUngDungException("GIA_SU_TRUNG_LICH", "Gia sư đã có lịch dạy khác trùng với khung giờ mới.", 409);
         }
 
-        var batDauCuVn = don.BatDauLuc.AddHours(7);
-        var cuJson = System.Text.Json.JsonSerializer.Serialize(new { don.BatDauLuc, don.KetThucLuc });
-
-        don.BatDauLuc = batDauMoiUtc;
-        don.KetThucLuc = ketThucMoiUtc;
-        if (don.TrangThai == TrangThaiDonDatLich.CHO_XAC_NHAN)
-        {
-            var han24h = nowUtc.AddHours(24);
-            don.HanPhanHoi = han24h < batDauMoiUtc ? han24h : batDauMoiUtc;
-        }
-
-        var nguoiNhanTbId = vaiTro == VaiTro.HOC_SINH ? giaSuId : don.HocSinhId;
-        var nhanNguoiDoi = vaiTro == VaiTro.HOC_SINH
-            ? (don.HocSinh?.HoTen ?? "Học sinh")
-            : (don.GiaSuMonHoc?.GiaSu?.HoTen ?? "Gia sư");
-        var chuThichLyDo = string.IsNullOrWhiteSpace(lyDoSach) ? string.Empty : $" Lý do: {lyDoSach}";
-
-        _db.ThongBaos.Add(new ThongBao
-        {
-            Id = Guid.NewGuid(),
-            NguoiNhanId = nguoiNhanTbId,
-            Loai = LoaiThongBao.XAC_NHAN_LICH,
-            TieuDe = $"Cập nhật khung giờ buổi học ({don.MaDon})",
-            NoiDung = $"{nhanNguoiDoi} đã đổi giờ học từ {batDauCuVn:HH:mm dd/MM/yyyy} sang {batDauMoiVn:HH:mm dd/MM/yyyy}.{chuThichLyDo}",
-            TaoLuc = nowUtc
-        });
-
-        _db.AuditLogs.Add(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            NguoiDungId = nguoiDungId,
-            HanhDong = HanhDongDoiLich,
-            DoiTuong = doiTuongDon,
-            GiaTriCuJson = cuJson,
-            GiaTriMoiJson = System.Text.Json.JsonSerializer.Serialize(new { don.BatDauLuc, don.KetThucLuc, LyDo = lyDoSach }),
-            TaoLuc = nowUtc
-        });
-
-        await _db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-        return AnhXaChiTiet(don);
+        return ketThucMoiUtc;
     }
 
     public async Task<KetQuaDatLichLapDto> TaoDonDatLichLapAsync(
@@ -1218,6 +1429,7 @@ public sealed class DonDatLichService : IDonDatLichService
                     BiAn: d.DanhGia.BiAn,
                     LyDoAn: d.DanhGia.LyDoAn,
                     TaoLuc: d.DanhGia.TaoLuc,
-                    CoTheSua: !d.DanhGia.BiAn && DateTime.UtcNow <= d.DanhGia.TaoLuc.AddHours(48)));
+                    CoTheSua: !d.DanhGia.BiAn && DateTime.UtcNow <= d.DanhGia.TaoLuc.AddHours(48)),
+            DeXuatDoiLich: DeXuatDoiLichDto.TuDon(d));
     }
 }

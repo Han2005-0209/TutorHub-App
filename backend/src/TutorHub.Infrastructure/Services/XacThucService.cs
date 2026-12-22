@@ -23,21 +23,11 @@ public sealed class XacThucService : IXacThucService
     private const int SoLanSaiMatKhauToiDa = 5;
     private const int SoLanSaiOtpToiDa = 5;
     private const int PhutHetHanOtp = 15;
+    private const int SoNgayGiuPhien = 7;
     private const int CooldownGuiEmailGiay = 60;
     private static readonly TimeSpan ThoiGianTamKhoa = TimeSpan.FromMinutes(15);
 
-    private sealed record PhienOtpNoiBo(
-        Guid NguoiDungId,
-        string Email,
-        string Loai,
-        string MaOtpHash,
-        DateTime HetHanUtc,
-        DateTime TaoLucUtc,
-        int SoLanThuSai);
-
     private static readonly ConcurrentDictionary<string, (int SoLanSai, DateTime? KhoaDenUtc)> BoDemSaiMatKhau = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly ConcurrentDictionary<string, (Guid NguoiDungId, DateTime HetHanUtc, bool DaThuHoi)> KhoRefreshToken = new();
-    private static readonly ConcurrentDictionary<string, PhienOtpNoiBo> KhoOtpTheoKhoa = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, DateTime> KhoCooldownGuiEmail = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly AppDbContext _db;
@@ -235,7 +225,7 @@ public sealed class XacThucService : IXacThucService
         var daGuiEmailXacThuc = false;
         if (_emailService.DaCauHinhGuiEmailThat)
         {
-            var maOtp = TaoMaOtp6So(nguoiDungMoi.Id, nguoiDungMoi.Email, "XAC_THUC_EMAIL", TimeSpan.FromMinutes(PhutHetHanOtp));
+            var maOtp = await TaoMaOtp6SoAsync(nguoiDungMoi.Id, nguoiDungMoi.Email, "XAC_THUC_EMAIL", TimeSpan.FromMinutes(PhutHetHanOtp), cancellationToken);
             try
             {
                 await _emailService.GuiEmailXacThucAsync(
@@ -253,7 +243,7 @@ public sealed class XacThucService : IXacThucService
             }
         }
 
-        return TaoKetQuaDangNhap(nguoiDungMoi, vi.SoDu, daGuiEmailXacThuc);
+        return await TaoKetQuaDangNhapAsync(nguoiDungMoi, vi.SoDu, daGuiEmailXacThuc, cancellationToken);
     }
 
     public async Task<KetQuaDangNhapDto> DangNhapAsync(DangNhapYeuCauDto yeuCau, CancellationToken cancellationToken = default)
@@ -307,7 +297,7 @@ public sealed class XacThucService : IXacThucService
                 .FirstOrDefaultAsync(cancellationToken) ?? 0;
         }
 
-        return TaoKetQuaDangNhap(nguoiDung, soDuVi);
+        return await TaoKetQuaDangNhapAsync(nguoiDung, soDuVi, cancellationToken: cancellationToken);
     }
 
     public async Task<KetQuaDangNhapDto> LamMoiTokenAsync(LamMoiTokenYeuCauDto yeuCau, CancellationToken cancellationToken = default)
@@ -318,16 +308,14 @@ public sealed class XacThucService : IXacThucService
         }
 
         var hash = BamSha256(yeuCau.RefreshToken);
-        if (!KhoRefreshToken.TryGetValue(hash, out var phien) ||
-            phien.DaThuHoi ||
-            phien.HetHanUtc <= DateTime.UtcNow)
-        {
-            throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.", 401);
-        }
+        var bayGio = DateTime.UtcNow;
+        var phien = await _db.PhienDangNhaps
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TokenHash == hash && x.HetHanLuc > bayGio, cancellationToken);
 
-        // Thu hồi nguyên tử (compare-and-swap) chống tấn công phát lại song song (Refresh Token Replay TOCTOU)
-        var phienDaThuHoi = (phien.NguoiDungId, phien.HetHanUtc, true);
-        if (!KhoRefreshToken.TryUpdate(hash, phienDaThuHoi, phien))
+        // Xóa nguyên tử: nếu nhiều yêu cầu cùng dùng một token thì chỉ một yêu cầu xóa được dòng này
+        if (phien is null ||
+            await _db.PhienDangNhaps.Where(x => x.TokenHash == hash).ExecuteDeleteAsync(cancellationToken) == 0)
         {
             throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.", 401);
         }
@@ -350,21 +338,13 @@ public sealed class XacThucService : IXacThucService
                 .FirstOrDefaultAsync(cancellationToken) ?? 0;
         }
 
-        return TaoKetQuaDangNhap(nguoiDung, soDuVi);
+        return await TaoKetQuaDangNhapAsync(nguoiDung, soDuVi, cancellationToken: cancellationToken);
     }
 
-    public Task DangXuatAsync(Guid nguoiDungId, CancellationToken cancellationToken = default)
-    {
-        foreach (var kvp in KhoRefreshToken)
-        {
-            if (kvp.Value.NguoiDungId == nguoiDungId)
-            {
-                KhoRefreshToken[kvp.Key] = (kvp.Value.NguoiDungId, kvp.Value.HetHanUtc, true);
-            }
-        }
-
-        return Task.CompletedTask;
-    }
+    public Task DangXuatAsync(Guid nguoiDungId, CancellationToken cancellationToken = default) =>
+        _db.PhienDangNhaps
+            .Where(x => x.NguoiDungId == nguoiDungId)
+            .ExecuteDeleteAsync(cancellationToken);
 
     public async Task<NguoiDungHienTaiDto> XacThucEmailAsync(
         Guid? nguoiDungId,
@@ -383,7 +363,7 @@ public sealed class XacThucService : IXacThucService
         }
 
         var khoa = $"XAC_THUC_EMAIL:{nguoiDungId.Value:N}";
-        var mucUserId = KiemTraVaTieuThuOtp(khoa, ma, "Mã xác thực email không chính xác hoặc đã hết hạn.");
+        var mucUserId = await KiemTraVaTieuThuOtpAsync(khoa, ma, "Mã xác thực email không chính xác hoặc đã hết hạn.", cancellationToken);
 
         var nguoiDung = await _db.NguoiDungs
             .FirstOrDefaultAsync(x => x.Id == mucUserId, cancellationToken)
@@ -414,7 +394,7 @@ public sealed class XacThucService : IXacThucService
 
         KiemTraCooldownGuiEmail($"XAC_THUC_EMAIL:{nguoiDung.Id:N}");
 
-        var maOtp = TaoMaOtp6So(nguoiDung.Id, nguoiDung.Email, "XAC_THUC_EMAIL", TimeSpan.FromMinutes(PhutHetHanOtp));
+        var maOtp = await TaoMaOtp6SoAsync(nguoiDung.Id, nguoiDung.Email, "XAC_THUC_EMAIL", TimeSpan.FromMinutes(PhutHetHanOtp), cancellationToken);
         await _emailService.GuiEmailXacThucAsync(
             nguoiDung.Email,
             nguoiDung.HoTen,
@@ -456,7 +436,7 @@ public sealed class XacThucService : IXacThucService
 
         if (nguoiDung is not null)
         {
-            var maOtp = TaoMaOtp6So(nguoiDung.Id, emailChuan, "DAT_LAI_MAT_KHAU", TimeSpan.FromMinutes(PhutHetHanOtp));
+            var maOtp = await TaoMaOtp6SoAsync(nguoiDung.Id, emailChuan, "DAT_LAI_MAT_KHAU", TimeSpan.FromMinutes(PhutHetHanOtp), cancellationToken);
             await _emailService.GuiEmailDatLaiMatKhauAsync(
                 nguoiDung.Email,
                 nguoiDung.HoTen,
@@ -491,7 +471,7 @@ public sealed class XacThucService : IXacThucService
         }
 
         var khoa = $"DAT_LAI_MAT_KHAU:{yeuCau.Email.Trim().ToLowerInvariant()}";
-        var userId = KiemTraVaTieuThuOtp(khoa, ma, "Mã khôi phục mật khẩu không chính xác hoặc đã hết hạn.");
+        var userId = await KiemTraVaTieuThuOtpAsync(khoa, ma, "Mã khôi phục mật khẩu không chính xác hoặc đã hết hạn.", cancellationToken);
 
         var nguoiDung = await _db.NguoiDungs
             .FirstOrDefaultAsync(x => x.Id == userId, cancellationToken)
@@ -613,7 +593,11 @@ public sealed class XacThucService : IXacThucService
             .AsNoTracking()
             .AnyAsync(x => x.Id == nguoiDungId && x.TrangThai == TrangThaiNguoiDung.HOAT_DONG, cancellationToken);
 
-    private KetQuaDangNhapDto TaoKetQuaDangNhap(NguoiDung nguoiDung, int? soDuVi, bool daGuiEmailXacThuc = false)
+    private async Task<KetQuaDangNhapDto> TaoKetQuaDangNhapAsync(
+        NguoiDung nguoiDung,
+        int? soDuVi,
+        bool daGuiEmailXacThuc = false,
+        CancellationToken cancellationToken = default)
     {
         var issuer = _config["Jwt:Issuer"] ?? "TutorHub.Api";
         var audience = _config["Jwt:Audience"] ?? "TutorHub.Client";
@@ -655,7 +639,16 @@ public sealed class XacThucService : IXacThucService
 
         var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
         var refreshToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-        KhoRefreshToken[BamSha256(refreshToken)] = (nguoiDung.Id, DateTime.UtcNow.AddDays(7), false);
+        var bayGio = DateTime.UtcNow;
+        await _db.PhienDangNhaps.Where(x => x.HetHanLuc <= bayGio).ExecuteDeleteAsync(cancellationToken);
+        _db.PhienDangNhaps.Add(new PhienDangNhap
+        {
+            TokenHash = BamSha256(refreshToken),
+            NguoiDungId = nguoiDung.Id,
+            HetHanLuc = bayGio.AddDays(SoNgayGiuPhien),
+            TaoLuc = bayGio
+        });
+        await _db.SaveChangesAsync(cancellationToken);
 
         return new KetQuaDangNhapDto(
             AccessToken: accessToken,
@@ -695,85 +688,105 @@ public sealed class XacThucService : IXacThucService
             });
     }
 
-    private static string TaoMaOtp6So(Guid nguoiDungId, string email, string loai, TimeSpan thoiHan)
+    private async Task<string> TaoMaOtp6SoAsync(
+        Guid nguoiDungId,
+        string email,
+        string loai,
+        TimeSpan thoiHan,
+        CancellationToken cancellationToken)
     {
         var maOtp = RandomNumberGenerator.GetInt32(100_000, 1_000_000).ToString();
         var khoa = loai == "XAC_THUC_EMAIL"
             ? $"XAC_THUC_EMAIL:{nguoiDungId:N}"
             : $"DAT_LAI_MAT_KHAU:{email.Trim().ToLowerInvariant()}";
+        var maHash = BamSha256($"{khoa}|{maOtp}");
+        var bayGio = DateTime.UtcNow;
+        var hetHanLuc = bayGio.Add(thoiHan);
 
-        var now = DateTime.UtcNow;
-        KhoOtpTheoKhoa[khoa] = new PhienOtpNoiBo(
-            NguoiDungId: nguoiDungId,
-            Email: email.Trim().ToLowerInvariant(),
-            Loai: loai,
-            MaOtpHash: BamSha256($"{khoa}|{maOtp}"),
-            HetHanUtc: now.Add(thoiHan),
-            TaoLucUtc: now,
-            SoLanThuSai: 0);
+        await _db.MaOtps.Where(x => x.HetHanLuc <= bayGio).ExecuteDeleteAsync(cancellationToken);
+        if (await GhiDeAsync() == 0)
+        {
+            var otpMoi = new MaOtp { Khoa = khoa, NguoiDungId = nguoiDungId, MaHash = maHash, HetHanLuc = hetHanLuc };
+            _db.MaOtps.Add(otpMoi);
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                // Một yêu cầu song song vừa tạo mã cho cùng khóa: mã mới nhất thắng
+                await GhiDeAsync();
+            }
+            finally
+            {
+                _db.Entry(otpMoi).State = EntityState.Detached;
+            }
+        }
 
         return maOtp;
+
+        Task<int> GhiDeAsync() => _db.MaOtps
+            .Where(x => x.Khoa == khoa)
+            .ExecuteUpdateAsync(
+                x => x.SetProperty(o => o.NguoiDungId, nguoiDungId)
+                    .SetProperty(o => o.MaHash, maHash)
+                    .SetProperty(o => o.HetHanLuc, hetHanLuc)
+                    .SetProperty(o => o.SoLanThu, 0),
+                cancellationToken);
     }
 
-    private static Guid KiemTraVaTieuThuOtp(string khoa, string maOtp, string thongBaoLoi)
+    private async Task<Guid> KiemTraVaTieuThuOtpAsync(
+        string khoa,
+        string maOtp,
+        string thongBaoLoi,
+        CancellationToken cancellationToken)
     {
-        if (!KhoOtpTheoKhoa.TryGetValue(khoa, out var phien) || phien.HetHanUtc <= DateTime.UtcNow)
+        // Giành lượt thử trước khi so mã, nên gửi song song cũng không vượt được giới hạn số lần thử
+        var bayGio = DateTime.UtcNow;
+        var giuDuocLuot = await _db.MaOtps
+            .Where(x => x.Khoa == khoa && x.HetHanLuc > bayGio && x.SoLanThu < SoLanSaiOtpToiDa)
+            .ExecuteUpdateAsync(x => x.SetProperty(o => o.SoLanThu, o => o.SoLanThu + 1), cancellationToken);
+        var otp = giuDuocLuot == 0
+            ? null
+            : await _db.MaOtps.AsNoTracking().FirstOrDefaultAsync(x => x.Khoa == khoa, cancellationToken);
+        if (otp is null)
         {
-            KhoOtpTheoKhoa.TryRemove(khoa, out _);
             throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", thongBaoLoi, 400);
         }
 
         var hashNhap = BamSha256($"{khoa}|{maOtp}");
         if (!CryptographicOperations.FixedTimeEquals(
                 Encoding.UTF8.GetBytes(hashNhap),
-                Encoding.UTF8.GetBytes(phien.MaOtpHash)))
+                Encoding.UTF8.GetBytes(otp.MaHash)))
         {
-            var lanSaiMoi = phien.SoLanThuSai + 1;
-            if (lanSaiMoi >= SoLanSaiOtpToiDa)
+            if (otp.SoLanThu >= SoLanSaiOtpToiDa)
             {
-                KhoOtpTheoKhoa.TryRemove(khoa, out _);
                 throw new LoiUngDungException(
                     "TOKEN_BI_VO_HIEU",
                     "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu gửi mã mới.",
                     400);
             }
 
-            KhoOtpTheoKhoa[khoa] = phien with { SoLanThuSai = lanSaiMoi };
             throw new LoiUngDungException(
                 "TOKEN_KHONG_HOP_LE",
-                $"{thongBaoLoi} (Còn {SoLanSaiOtpToiDa - lanSaiMoi} lần thử).",
+                $"{thongBaoLoi} (Còn {SoLanSaiOtpToiDa - otp.SoLanThu} lần thử).",
                 400);
         }
 
-        KhoOtpTheoKhoa.TryRemove(khoa, out _);
-        return phien.NguoiDungId;
+        // Mã chỉ dùng được một lần, kể cả khi hai yêu cầu đúng đến cùng lúc
+        if (await _db.MaOtps
+                .Where(x => x.Khoa == khoa && x.MaHash == hashNhap)
+                .ExecuteDeleteAsync(cancellationToken) == 0)
+        {
+            throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", thongBaoLoi, 400);
+        }
+
+        return otp.NguoiDungId;
     }
 
     private static void DonDepBoNhoTamNeuCan()
     {
         var now = DateTime.UtcNow;
-        if (KhoRefreshToken.Count > 500)
-        {
-            foreach (var kv in KhoRefreshToken)
-            {
-                if (kv.Value.DaThuHoi || kv.Value.HetHanUtc <= now)
-                {
-                    KhoRefreshToken.TryRemove(kv.Key, out _);
-                }
-            }
-        }
-
-        if (KhoOtpTheoKhoa.Count > 500)
-        {
-            foreach (var kv in KhoOtpTheoKhoa)
-            {
-                if (kv.Value.HetHanUtc <= now)
-                {
-                    KhoOtpTheoKhoa.TryRemove(kv.Key, out _);
-                }
-            }
-        }
-
         if (BoDemSaiMatKhau.Count > 1000)
         {
             foreach (var kv in BoDemSaiMatKhau)

@@ -46,16 +46,6 @@ public interface ILuuTruTepService
 }
 
 /// <summary>
-/// Giao diện tích hợp cổng thanh toán VNPay Sandbox.
-/// Cài đặt cụ thể đặt tại TutorHub.Infrastructure.Payments.
-/// </summary>
-public interface IVnPayClient
-{
-    string TaoUrlThanhToan(string maGiaoDichCong, int soTienVnd, string noiDung, string ipKhach);
-    bool XacThucChuKyCallback(IReadOnlyDictionary<string, string> thamSoVnpay);
-}
-
-/// <summary>
 /// Giao diện tích hợp cổng VietQR tự động PayOS API v2 (HMAC-SHA256).
 /// Cài đặt cụ thể đặt tại TutorHub.Infrastructure.Payments.PayOsClient.
 /// </summary>

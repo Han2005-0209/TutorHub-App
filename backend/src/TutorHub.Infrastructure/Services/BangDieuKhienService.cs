@@ -64,10 +64,21 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
 
         var dsDonDto = dsDon.Select(d => AnhXaDonDatLichTomTat(d, choGiaSu: false, thuNhapTheoThanhToan: null)).ToList();
 
-        var buoiSapToiGanNhat = dsDonDto
-            .Where(d => d.TrangThai is TrangThaiDonDatLich.DA_XAC_NHAN or TrangThaiDonDatLich.CHO_XAC_NHAN)
+        // Truy vấn riêng: học sinh có nhiều buổi tương lai thì buổi gần nhất không nằm trong 12 buổi xa nhất ở trên
+        var bayGio = DateTime.UtcNow;
+        var donSapToi = await _db.DonDatLichs
+            .AsNoTracking()
+            .Where(d => d.HocSinhId == hocSinhId &&
+                        d.KetThucLuc > bayGio &&
+                        (d.TrangThai == TrangThaiDonDatLich.DA_XAC_NHAN || d.TrangThai == TrangThaiDonDatLich.CHO_XAC_NHAN))
+            .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
+            .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
+            .Include(d => d.DsThanhToan)
             .OrderBy(d => d.BatDauLuc)
-            .FirstOrDefault();
+            .FirstOrDefaultAsync(cancellationToken);
+        var buoiSapToiGanNhat = donSapToi is null
+            ? null
+            : AnhXaDonDatLichTomTat(donSapToi, choGiaSu: false, thuNhapTheoThanhToan: null);
 
         return new TongQuanHocSinhDto(
             HocSinhId: hocSinh.Id,
@@ -177,18 +188,36 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
             tongThuNhap += BoTinhTaiChinhDon.TinhTaiChinhDon(soHvTra, _policy.DefaultPlatformFeePercent).ThucNhan;
         }
 
-        // Chỉ tải tối đa 16 buổi dạy gần nhất để hiển thị bảng lịch gần đây + ghép cặp lộ trình liền kề trong ngày
-        var dsDonGanDay = await _db.DonDatLichs
+        // Việc còn phải xử lý (chờ nhận, sắp dạy, tranh chấp) luôn hiện đủ, gần nhất trước; sau đó là 8 buổi đã xong gần đây
+        var truyVanDon = _db.DonDatLichs
             .AsNoTracking()
             .Where(d => d.GiaSuMonHoc != null && d.GiaSuMonHoc.GiaSuId == giaSuId)
             .Include(d => d.HocSinh)
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Include(d => d.DsThanhToan)
-            .OrderByDescending(d => d.BatDauLuc)
-            .Take(16)
+            .Include(d => d.DeXuatDoiLich);
+
+        var dsDonGanDay = await truyVanDon
+            .Where(d => d.TrangThai == TrangThaiDonDatLich.CHO_XAC_NHAN ||
+                        d.TrangThai == TrangThaiDonDatLich.DA_XAC_NHAN ||
+                        d.TrangThai == TrangThaiDonDatLich.TRANH_CHAP)
+            .OrderBy(d => d.BatDauLuc)
+            .Take(200)
             .ToListAsync(cancellationToken);
 
-        var donTheoThoiGian = dsDonGanDay.OrderBy(d => d.BatDauLuc).ToList();
+        dsDonGanDay.AddRange(await truyVanDon
+            .Where(d => d.TrangThai != TrangThaiDonDatLich.CHO_XAC_NHAN &&
+                        d.TrangThai != TrangThaiDonDatLich.DA_XAC_NHAN &&
+                        d.TrangThai != TrangThaiDonDatLich.TRANH_CHAP)
+            .OrderByDescending(d => d.BatDauLuc)
+            .Take(8)
+            .ToListAsync(cancellationToken));
+
+        // Đơn đã hủy / bị từ chối / hết hạn không chiếm thời gian di chuyển của gia sư
+        var donTheoThoiGian = dsDonGanDay
+            .Where(d => d.TrangThai is not (TrangThaiDonDatLich.DA_HUY or TrangThaiDonDatLich.BI_TU_CHOI or TrangThaiDonDatLich.HET_HAN))
+            .OrderBy(d => d.BatDauLuc)
+            .ToList();
         var mapDonLienKe = new Dictionary<Guid, DonDatLich>();
         for (int i = 1; i < donTheoThoiGian.Count; i++)
         {
@@ -224,7 +253,6 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         };
 
         var dsDonDto = dsDonGanDay
-            .Take(8)
             .Select(d =>
             {
                 mapDonLienKe.TryGetValue(d.Id, out var donTruoc);
@@ -993,6 +1021,16 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         }
 
         giaSu.NguoiDuyetId = quanTriId;
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = giaSu.Id,
+            Loai = LoaiThongBao.HE_THONG,
+            TieuDe = yeuCau.PheDuyet ? "Hồ sơ gia sư đã được duyệt" : "Hồ sơ gia sư cần chỉnh sửa",
+            NoiDung = yeuCau.PheDuyet
+                ? "Hồ sơ của bạn đã hiển thị công khai. Hãy mở lịch rảnh để học sinh đặt lịch."
+                : $"Hồ sơ chưa được duyệt. Lý do: {giaSu.LyDoTuChoi} Bạn có thể chỉnh sửa rồi gửi duyệt lại.",
+            TaoLuc = DateTime.UtcNow
+        });
         await _db.SaveChangesAsync(cancellationToken);
 
         giaSu.NguoiDuyet = await _db.QuanTriViens.FirstOrDefaultAsync(q => q.Id == quanTriId, cancellationToken);
@@ -1012,6 +1050,16 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         giayTo.TrangThai = yeuCau.PheDuyet ? TrangThaiGiayTo.DA_DUYET : TrangThaiGiayTo.TU_CHOI;
         giayTo.NguoiDuyetId = quanTriId;
         giayTo.DuyetLuc = DateTime.UtcNow;
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = giayTo.GiaSuId,
+            Loai = LoaiThongBao.HE_THONG,
+            TieuDe = yeuCau.PheDuyet ? "Giấy tờ đã được xác minh" : "Giấy tờ chưa được chấp nhận",
+            NoiDung = yeuCau.PheDuyet
+                ? $"Tệp \"{giayTo.TenTepGoc}\" đã được quản trị viên xác minh."
+                : $"Tệp \"{giayTo.TenTepGoc}\" không được chấp nhận. Vui lòng tải lên bản khác rõ ràng, đúng loại.",
+            TaoLuc = DateTime.UtcNow
+        });
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -1497,7 +1545,8 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
             TrangThaiThanhToan: thanhToanMoiNhat?.TrangThai,
             DiaChiHocSinh: don.DiaChiHocSinh,
             UocTinhDiChuyen: uocTinh,
-            PhiNenTang: phiNenTang);
+            PhiNenTang: phiNenTang,
+            DeXuatDoiLich: DeXuatDoiLichDto.TuDon(don));
     }
 
     private static GiaSuQuanTriDto AnhXaGiaSuQuanTri(GiaSu g) =>

@@ -36,6 +36,7 @@ public sealed class DonDatLich : ThucTheGoc
     public ICollection<KhieuNai> DsKhieuNai { get; set; } = new List<KhieuNai>();
     public ICollection<NhatKyPhongHoc> DsNhatKyPhongHoc { get; set; } = new List<NhatKyPhongHoc>();
     public DanhGia? DanhGia { get; set; }
+    public DeXuatDoiLich? DeXuatDoiLich { get; set; }
 
     /// <summary>
     /// Tiền gốc trước khi trừ giảm giá (buổi học thử Online luôn miễn phí `0`).

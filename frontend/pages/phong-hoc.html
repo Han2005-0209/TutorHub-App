@@ -999,14 +999,13 @@
     </main>
 
     <script type="module">
-      import { api, layAccessToken } from '/assets/js/api.js';
+      import { api, layAccessToken, layAccessTokenConHan } from '/assets/js/api.js';
       import { WS_BASE_URL, WEBRTC_ICE_SERVERS } from '/assets/js/config.js';
       import { dinhDangNgayGioVn } from '/assets/js/dinh-dang.js';
       import { dongBoNguoiDungTuApi, escapeHtml, layTrangChinhTheoVaiTro } from '/assets/js/giao-dien.js';
       import { xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
 
-      const accessToken = layAccessToken();
-      if (!accessToken) {
+      if (!layAccessToken()) {
         window.location.href = '/pages/dang-nhap.html';
       }
 
@@ -1419,7 +1418,9 @@
           remoteVideo.style.display = 'none';
           remotePh.style.display = 'flex';
           remotePhTitle.textContent = `${vaiNhan} ${remotePeer.hoTen} đang ở trong lớp`;
-          remotePhSub.textContent = remotePeer.micOn
+          remotePhSub.textContent = remotePeer.cameraOn || remotePeer.screenOn
+            ? 'Đang kết nối hình ảnh...'
+            : remotePeer.micOn
             ? 'Camera đang tắt · Đang bật Micro.'
             : 'Camera và Micro đang tắt.';
         }
@@ -1445,24 +1446,19 @@
         remoteVideo.srcObject = null;
       }
 
+      // Máy chủ TURN do backend cấp (nếu đã cấu hình), giúp kết nối qua mạng chặn P2P
+      let dsIceServerRieng = [];
+
       function khoiTaoPeerConnection() {
         dongWebRtc();
-        pc = new RTCPeerConnection({ iceServers: WEBRTC_ICE_SERVERS });
+        try {
+          pc = new RTCPeerConnection({ iceServers: [...WEBRTC_ICE_SERVERS, ...dsIceServerRieng] });
+        } catch {
+          pc = new RTCPeerConnection({ iceServers: WEBRTC_ICE_SERVERS }); // Cấu hình TURN sai: vẫn học được bằng STUN
+        }
+        const pcNay = pc;
         remoteStream = new MediaStream();
         remoteVideo.srcObject = remoteStream;
-
-        const aTrans = pc.addTransceiver('audio', { direction: 'sendrecv' });
-        const vTrans = pc.addTransceiver('video', { direction: 'sendrecv' });
-        audioSender = aTrans.sender;
-        videoSender = vTrans.sender;
-
-        if (micOn && localAudioTrack) {
-          audioSender.replaceTrack(localAudioTrack).catch(() => {});
-        }
-        const vidTrack = screenOn && screenVideoTrack ? screenVideoTrack : camOn && localVideoTrack ? localVideoTrack : null;
-        if (vidTrack) {
-          videoSender.replaceTrack(vidTrack).catch(() => {});
-        }
 
         pc.ontrack = (ev) => {
           if (ev.track && remoteStream) {
@@ -1482,15 +1478,37 @@
         };
 
         pc.onconnectionstatechange = () => {
-          if (pc && pc.connectionState === 'connected') {
+          if (pc !== pcNay) return;
+          if (pc.connectionState === 'connected') {
             capNhatHienThiDoiTac();
+          } else if (pc.connectionState === 'failed' && laGiaSu) {
+            setTimeout(() => {
+              if (pc === pcNay && remotePeer) taoVaGuiOffer();
+            }, 3000);
           }
         };
+      }
+
+      /** Ghi nhớ kênh gửi hình/tiếng và gắn thiết bị đang bật vào kênh đó. */
+      function ganKenhGui(aTrans, vTrans) {
+        audioSender = aTrans?.sender || null;
+        videoSender = vTrans?.sender || null;
+        if (audioSender && micOn && localAudioTrack) {
+          audioSender.replaceTrack(localAudioTrack).catch(() => {});
+        }
+        const vidTrack = screenOn && screenVideoTrack ? screenVideoTrack : camOn && localVideoTrack ? localVideoTrack : null;
+        if (videoSender && vidTrack) {
+          videoSender.replaceTrack(vidTrack).catch(() => {});
+        }
       }
 
       async function taoVaGuiOffer() {
         if (!remotePeer) return;
         khoiTaoPeerConnection();
+        ganKenhGui(
+          pc.addTransceiver('audio', { direction: 'sendrecv' }),
+          pc.addTransceiver('video', { direction: 'sendrecv' })
+        );
         try {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
@@ -1504,6 +1522,15 @@
         khoiTaoPeerConnection();
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(offerPayload));
+          // Phải trả lời trên chính các kênh của lời mời; tự tạo kênh mới thì bên kia không nhận được hình/tiếng
+          const dsKenh = pc.getTransceivers();
+          dsKenh.forEach((kenh) => {
+            kenh.direction = 'sendrecv';
+          });
+          ganKenhGui(
+            dsKenh.find((kenh) => kenh.receiver.track.kind === 'audio'),
+            dsKenh.find((kenh) => kenh.receiver.track.kind === 'video')
+          );
           while (pendingIce.length > 0) {
             await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
           }
@@ -1537,7 +1564,8 @@
       }
 
       // ── Kết nối WebSocket phòng học nội bộ ──
-      function ketNoiPhongHocRealtime() {
+      async function ketNoiPhongHocRealtime() {
+        const accessToken = await layAccessTokenConHan();
         if (!donId || !accessToken) return;
         capNhatTrangThaiWs('warn', 'Đang kết nối phòng học...');
 
@@ -1722,6 +1750,7 @@
         }
         try {
           const res = await api.get(`/don-dat-lich/${donId}/phong-hoc`);
+          dsIceServerRieng = res?.duLieu?.dsIceServer || [];
           thongTinPhong = res?.duLieu;
           if (!thongTinPhong) return;
 

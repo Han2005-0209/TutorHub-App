@@ -69,7 +69,6 @@ public static class DependencyInjection
         services.AddScoped<IViVaTaiChinhService, ViVaTaiChinhService>();
         services.AddScoped<IHoiThoaiService, HoiThoaiService>();
         services.AddScoped<ILuuTruTepService, LuuTruTepService>();
-        services.AddScoped<IVnPayClient, VnPayClient>();
         services.AddScoped<IPayOsClient, PayOsClient>();
         services.AddHostedService<TuDongXuLyDonVaGiaiNganBackgroundService>();
 

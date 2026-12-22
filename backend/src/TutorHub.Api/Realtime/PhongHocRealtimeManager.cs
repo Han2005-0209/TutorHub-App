@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using TutorHub.Api.Contracts;
 using System.Text.Json.Serialization;
 using TutorHub.Domain.Enums;
 
@@ -20,7 +21,7 @@ public sealed class PhongHocRealtimeManager
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DictionaryKeyPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter(), new NgayGioUtcJsonConverter() }
     };
 
     private readonly ConcurrentDictionary<Guid, PhongHocTrangThai> _phongs = new();

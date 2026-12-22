@@ -51,6 +51,9 @@ public sealed class AppDbContext : DbContext
     public DbSet<TinNhan> TinNhans => Set<TinNhan>();
     public DbSet<ThongBao> ThongBaos => Set<ThongBao>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<PhienDangNhap> PhienDangNhaps => Set<PhienDangNhap>();
+    public DbSet<DeXuatDoiLich> DeXuatDoiLichs => Set<DeXuatDoiLich>();
+    public DbSet<MaOtp> MaOtps => Set<MaOtp>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

@@ -115,6 +115,29 @@ public sealed class DonDatLichController : ControllerBase
         return Ok(new PhanHoiApi<DonDatLichChiTietDto>(kq));
     }
 
+    [HttpPost("{id:guid}/doi-lich/phan-hoi")]
+    [Authorize(Roles = "HOC_SINH,GIA_SU")]
+    [ProducesResponseType(typeof(PhanHoiApi<DonDatLichChiTietDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PhanHoiApi<DonDatLichChiTietDto>>> PhanHoiDoiLich(
+        Guid id,
+        [FromBody] PhanHoiDoiLichYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        var kq = await _service.PhanHoiDoiLichAsync(User.LayNguoiDungId(), User.LayVaiTro(), id, yeuCau, cancellationToken);
+        return Ok(new PhanHoiApi<DonDatLichChiTietDto>(kq));
+    }
+
+    [HttpPost("{id:guid}/doi-lich/rut-lai")]
+    [Authorize(Roles = "HOC_SINH,GIA_SU")]
+    [ProducesResponseType(typeof(PhanHoiApi<DonDatLichChiTietDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PhanHoiApi<DonDatLichChiTietDto>>> RutLaiDoiLich(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var kq = await _service.RutLaiDoiLichAsync(User.LayNguoiDungId(), User.LayVaiTro(), id, cancellationToken);
+        return Ok(new PhanHoiApi<DonDatLichChiTietDto>(kq));
+    }
+
     // API 7: Thanh toán đơn đặt lịch vào Escrow (chỉ HOC_SINH chủ đơn)
     [HttpPost("{id:guid}/thanh-toan")]
     [Authorize(Roles = "HOC_SINH")]

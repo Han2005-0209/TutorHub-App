@@ -184,7 +184,13 @@ public sealed record ThongTinPhongHocDto(
     bool ChoPhepVaoPhong,
     string? LyDoChuaVaoDuoc,
     DateTime GioMayChuUtc,
-    TomTatNhatKyPhongHocDto NhatKy);
+    TomTatNhatKyPhongHocDto NhatKy,
+    IReadOnlyList<IceServerDto> DsIceServer);
+
+public sealed record IceServerDto(
+    IReadOnlyList<string> Urls,
+    string Username,
+    string Credential);
 
 public sealed record NhipPhongHocYeuCauDto(
     Guid PhienId,

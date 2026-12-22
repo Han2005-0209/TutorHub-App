@@ -613,6 +613,55 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
     }
 }
 
+public sealed class PhienDangNhapConfiguration : IEntityTypeConfiguration<PhienDangNhap>
+{
+    public void Configure(EntityTypeBuilder<PhienDangNhap> builder)
+    {
+        builder.ToTable("PhienDangNhap");
+        builder.HasKey(x => x.TokenHash);
+
+        builder.Property(x => x.TokenHash).HasMaxLength(64).IsUnicode(false);
+        builder.HasIndex(x => x.NguoiDungId);
+        builder.HasIndex(x => x.HetHanLuc);
+    }
+}
+
+public sealed class MaOtpConfiguration : IEntityTypeConfiguration<MaOtp>
+{
+    public void Configure(EntityTypeBuilder<MaOtp> builder)
+    {
+        builder.ToTable("MaOtp");
+        builder.HasKey(x => x.Khoa);
+
+        builder.Property(x => x.Khoa).HasMaxLength(300);
+        builder.Property(x => x.MaHash).IsRequired().HasMaxLength(64).IsUnicode(false);
+        builder.HasIndex(x => x.HetHanLuc);
+    }
+}
+
+public sealed class DeXuatDoiLichConfiguration : IEntityTypeConfiguration<DeXuatDoiLich>
+{
+    public void Configure(EntityTypeBuilder<DeXuatDoiLich> builder)
+    {
+        builder.ToTable("DeXuatDoiLich", t => t.HasCheckConstraint(
+            "CK_DeXuatDoiLich_ThoiGian", "[KetThucLucMoi] > [BatDauLucMoi]"));
+        builder.HasKey(x => x.DonDatLichId);
+
+        builder.Property(x => x.LyDo).HasMaxLength(500);
+        builder.HasIndex(x => x.HetHanLuc);
+
+        builder.HasOne<DonDatLich>()
+            .WithOne(d => d.DeXuatDoiLich)
+            .HasForeignKey<DeXuatDoiLich>(x => x.DonDatLichId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<NguoiDungThamGia>()
+            .WithMany()
+            .HasForeignKey(x => x.NguoiDeXuatId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public sealed class NhatKyPhongHocConfiguration : IEntityTypeConfiguration<NhatKyPhongHoc>
 {
     public void Configure(EntityTypeBuilder<NhatKyPhongHoc> builder)

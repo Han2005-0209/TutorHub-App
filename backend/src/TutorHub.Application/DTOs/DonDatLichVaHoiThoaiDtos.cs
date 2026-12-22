@@ -1,3 +1,4 @@
+using TutorHub.Domain.Entities;
 using TutorHub.Domain.Enums;
 
 namespace TutorHub.Application.DTOs;
@@ -19,6 +20,26 @@ public sealed record LyDoDonDatLichYeuCauDto(
 public sealed record DoiLichDonYeuCauDto(
     DateTime BatDauLucMoi,
     string? LyDo = null);
+
+public sealed record PhanHoiDoiLichYeuCauDto(
+    bool DongY,
+    string? LyDo = null);
+
+public sealed record DeXuatDoiLichDto(
+    Guid NguoiDeXuatId,
+    DateTime BatDauLucMoi,
+    DateTime KetThucLucMoi,
+    string? LyDo,
+    DateTime HetHanLuc)
+{
+    /// <summary>Chỉ trả về đề xuất còn hiệu lực trên đơn còn có thể đổi giờ.</summary>
+    public static DeXuatDoiLichDto? TuDon(DonDatLich don) =>
+        don.DeXuatDoiLich is { } dx &&
+        dx.HetHanLuc > DateTime.UtcNow &&
+        (don.TrangThai is TrangThaiDonDatLich.CHO_XAC_NHAN or TrangThaiDonDatLich.DA_XAC_NHAN)
+            ? new DeXuatDoiLichDto(dx.NguoiDeXuatId, dx.BatDauLucMoi, dx.KetThucLucMoi, dx.LyDo, dx.HetHanLuc)
+            : null;
+}
 
 public sealed record TaoDonDatLichLapYeuCauDto(
     Guid GiaSuMonHocId,
@@ -63,7 +84,8 @@ public sealed record DonDatLichChiTietDto(
     Guid HocSinhId,
     string TenHocSinh,
     TrangThaiThanhToan? TrangThaiThanhToan = null,
-    DanhGiaDonTomTatDto? DanhGia = null);
+    DanhGiaDonTomTatDto? DanhGia = null,
+    DeXuatDoiLichDto? DeXuatDoiLich = null);
 
 // ── Nhắn tin & Hội thoại (Module 8 — HoiThoai & TinNhan) ──
 

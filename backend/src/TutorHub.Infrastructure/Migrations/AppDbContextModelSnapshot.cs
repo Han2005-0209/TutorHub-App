@@ -111,6 +111,42 @@ namespace TutorHub.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TutorHub.Domain.Entities.DeXuatDoiLich", b =>
+                {
+                    b.Property<Guid>("DonDatLichId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("BatDauLucMoi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("HetHanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("KetThucLucMoi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LyDo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("NguoiDeXuatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("DonDatLichId");
+
+                    b.HasIndex("HetHanLuc");
+
+                    b.HasIndex("NguoiDeXuatId");
+
+                    b.ToTable("DeXuatDoiLich", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DeXuatDoiLich_ThoiGian", "[KetThucLucMoi] > [BatDauLucMoi]");
+                        });
+                });
+
             modelBuilder.Entity("TutorHub.Domain.Entities.DonDatLich", b =>
                 {
                     b.Property<Guid>("Id")
@@ -508,6 +544,34 @@ namespace TutorHub.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TutorHub.Domain.Entities.MaOtp", b =>
+                {
+                    b.Property<string>("Khoa")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("HetHanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MaHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<Guid>("NguoiDungId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SoLanThu")
+                        .HasColumnType("int");
+
+                    b.HasKey("Khoa");
+
+                    b.HasIndex("HetHanLuc");
+
+                    b.ToTable("MaOtp", (string)null);
+                });
+
             modelBuilder.Entity("TutorHub.Domain.Entities.MonHoc", b =>
                 {
                     b.Property<Guid>("Id")
@@ -640,6 +704,31 @@ namespace TutorHub.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_NhatKyPhongHoc_ThoiGian", "[CapNhatCuoiLuc] >= [VaoLuc]");
                         });
+                });
+
+            modelBuilder.Entity("TutorHub.Domain.Entities.PhienDangNhap", b =>
+                {
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("HetHanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("NguoiDungId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TokenHash");
+
+                    b.HasIndex("HetHanLuc");
+
+                    b.HasIndex("NguoiDungId");
+
+                    b.ToTable("PhienDangNhap", (string)null);
                 });
 
             modelBuilder.Entity("TutorHub.Domain.Entities.TaiKhoanNganHang", b =>
@@ -1157,6 +1246,21 @@ namespace TutorHub.Infrastructure.Migrations
                     b.Navigation("NguoiKiemDuyet");
                 });
 
+            modelBuilder.Entity("TutorHub.Domain.Entities.DeXuatDoiLich", b =>
+                {
+                    b.HasOne("TutorHub.Domain.Entities.DonDatLich", null)
+                        .WithOne("DeXuatDoiLich")
+                        .HasForeignKey("TutorHub.Domain.Entities.DeXuatDoiLich", "DonDatLichId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TutorHub.Domain.Entities.NguoiDungThamGia", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiDeXuatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TutorHub.Domain.Entities.DonDatLich", b =>
                 {
                     b.HasOne("TutorHub.Domain.Entities.GiaSuMonHoc", "GiaSuMonHoc")
@@ -1494,6 +1598,8 @@ namespace TutorHub.Infrastructure.Migrations
             modelBuilder.Entity("TutorHub.Domain.Entities.DonDatLich", b =>
                 {
                     b.Navigation("DanhGia");
+
+                    b.Navigation("DeXuatDoiLich");
 
                     b.Navigation("DsKhieuNai");
 

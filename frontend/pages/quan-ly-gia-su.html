@@ -1354,7 +1354,7 @@
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem">
                   <button type="button" id="btn-huy-modal-doi-lich-gs" class="btn btn-secondary btn-sm">Hủy</button>
-                  <button type="submit" id="btn-submit-doi-lich-gs" class="btn btn-primary btn-sm">Xác nhận đổi giờ dạy</button>
+                  <button type="submit" id="btn-submit-doi-lich-gs" class="btn btn-primary btn-sm">Gửi đề xuất đổi giờ</button>
                 </div>
               </form>
             </div>
@@ -1366,6 +1366,7 @@
     <script type="module">
       import { api, layAccessToken } from '/assets/js/api.js';
       import { dinhDangNgayGioVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { ganSuKienDeXuatDoiLich, htmlDeXuatDoiLich } from '/assets/js/de-xuat-doi-lich.js';
       import { icons } from '/assets/js/icons.js';
       import {
         highlightKhopMonHoc,
@@ -2259,7 +2260,14 @@
 
           const dsLichAll = d.dsLichDayGanDay || [];
           const soLopChoXacNhan = dsLichAll.filter((x) => x.trangThai === 'CHO_XAC_NHAN').length;
-          const soBuoiHieuLuc = dsLichAll.filter((x) => x.trangThai === 'CHO_XAC_NHAN' || x.trangThai === 'DA_XAC_NHAN' || x.trangThai === 'HOAN_THANH').length;
+          // Tuần tính từ 00:00 thứ Hai theo giờ Việt Nam
+          const vnMs = Date.now() + 7 * 3600 * 1000;
+          const thuTuNgay = (new Date(vnMs).getUTCDay() + 6) % 7;
+          const dauTuanMs = Math.floor(vnMs / 86400000) * 86400000 - thuTuNgay * 86400000 - 7 * 3600 * 1000;
+          const soBuoiHieuLuc = dsLichAll.filter((x) => {
+            const bd = new Date(x.batDauLuc).getTime();
+            return ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'HOAN_THANH'].includes(x.trangThai) && bd >= dauTuanMs && bd < dauTuanMs + 7 * 86400000;
+          }).length;
           document.getElementById('gs-kpi-cau-hinh').textContent = `${soLopChoXacNhan} lớp`;
           document.getElementById('gs-kpi-giay-to-sub').textContent = `Giờ dạy tuần này: ${soBuoiHieuLuc} buổi (${d.soKhungGioHangTuan} ca mở)`;
 
@@ -2386,9 +2394,11 @@
                     ${don.trangThai === 'DA_XAC_NHAN' && !daKetThuc ? `
                       <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; padding-top: 0.35rem; border-top: 1px dashed #dbeafe">
                         ${laOnline ? `<a href="/pages/phong-hoc.html?donId=${encodeURIComponent(don.id)}" class="btn btn-tutor-blue btn-sm" style="height: 32px; font-size: 0.78rem">Mở phòng học</a>` : ''}
-                        ${parseUtcMs(don.batDauLuc) - nowMs > 12 * 3600 * 1000 ? `<button type="button" class="btn btn-secondary btn-sm btn-doi-lich-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Đổi giờ dạy</button>` : ''}
+                        ${!don.deXuatDoiLich && parseUtcMs(don.batDauLuc) - nowMs > 12 * 3600 * 1000 ? `<button type="button" class="btn btn-secondary btn-sm btn-doi-lich-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Đổi giờ dạy</button>` : ''}
+                        ${parseUtcMs(don.batDauLuc) > nowMs ? `<button type="button" class="btn btn-danger btn-sm btn-huy-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Hủy buổi dạy</button>` : ''}
                       </div>
                     ` : ''}
+                    ${htmlDeXuatDoiLich(don, don.doiTacId, don.tenDoiTac)}
                     ${don.trangThai === 'TRANH_CHAP' ? (() => {
                       const knDon = dsKhieuNaiGiaSu.find((k) => k.donDatLichId === don.id || k.maDon === don.maDon);
                       return knDon ? `
@@ -2460,6 +2470,8 @@
                   await api.post(`/don-dat-lich/${btn.dataset.donId}/tu-choi`, { lyDo: lyDo.trim() });
                   hienThongBao('Đã từ chối đơn đặt lịch (học phí tạm giữ sẽ tự động hoàn 100% về ví học sinh nếu đã thanh toán).', 'info');
                   await taiTongQuanGiaSu();
+                } catch (err) {
+                  hienThongBao(err.message, 'danger');
                 } finally {
                   btn.disabled = false;
                 }
@@ -2468,6 +2480,34 @@
 
             elLich.querySelectorAll('.btn-doi-lich-don-gs').forEach((btn) => {
               btn.addEventListener('click', () => moModalDoiLichGs(btn.dataset.donId, ds));
+            });
+
+            ganSuKienDeXuatDoiLich(elLich, { thongBao: hienThongBao, taiLai: taiTongQuanGiaSu });
+
+            elLich.querySelectorAll('.btn-huy-don-gs').forEach((btn) => {
+              btn.addEventListener('click', async () => {
+                const lyDo = await nhapLyDoModal({
+                  tieuDe: 'Hủy buổi dạy đã nhận',
+                  noiDung: 'Học sinh sẽ được thông báo và hoàn 100% học phí đang tạm giữ. Nếu chỉ bận giờ này, bạn có thể đề xuất đổi giờ thay vì hủy.',
+                  placeholder: 'Nhập lý do hủy (tối thiểu 3 ký tự)...',
+                  macDinh: '',
+                  goiY: ['Có việc đột xuất', 'Lý do sức khỏe'],
+                  batBuoc: true,
+                  doDaiToiThieu: 3,
+                  nutXacNhan: 'Hủy buổi dạy',
+                  nguyHiem: true,
+                });
+                if (!lyDo) return;
+                btn.disabled = true;
+                try {
+                  await api.post(`/don-dat-lich/${btn.dataset.donId}/huy`, { lyDo: lyDo.trim() });
+                  hienThongBao('Đã hủy buổi dạy và báo cho học sinh.', 'success');
+                  await taiTongQuanGiaSu();
+                } catch (err) {
+                  hienThongBao(err.message, 'danger');
+                  btn.disabled = false;
+                }
+              });
             });
           }
         } catch (err) {
@@ -2562,7 +2602,7 @@
           const batDauLucMoi = new Date(`${ngay}T${gio}:00+07:00`).toISOString();
           await api.post(`/don-dat-lich/${donDangDoiLichGs.id}/doi-lich`, { batDauLucMoi, lyDo });
           dongModalDoiLichGs();
-          hienThongBao('Đã đổi giờ buổi dạy và gửi thông báo tới học sinh!', 'success');
+          hienThongBao('Đã gửi đề xuất. Giờ dạy chỉ đổi khi học sinh đồng ý.', 'success');
           await taiTongQuanGiaSu();
         } catch (err) {
           if (elLoi) {

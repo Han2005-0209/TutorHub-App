@@ -1637,7 +1637,7 @@
             <div><strong>Môn học:</strong> ${escapeHtml(don.tenMonHoc)} (${don.hinhThuc === 'TRUC_TUYEN' ? 'Online' : 'Trực tiếp'})</div>
             ${don.diaChiHocSinh ? `<div><strong>Địa chỉ:</strong> ${escapeHtml(don.diaChiHocSinh)}</div>` : ''}
             <div><strong>Thời gian:</strong> ${dinhDangNgayGioVn(don.batDauLuc)}</div>
-            <div><strong>Học phí:</strong> ${don.tongTien === 0 ? 'Miễn phí (0 ₫) · Đang chờ gia sư xác nhận' : `${dinhDangTienVnd(don.tongTien)} · <em>Chờ thanh toán giữ chỗ</em>`}</div>
+            <div><strong>Học phí:</strong> ${don.tongTien === 0 ? 'Miễn phí (0 ₫) · Đang chờ gia sư xác nhận' : `${dinhDangTienVnd(don.tongTien)} · <em id="nhan-tt-sau-dat">Chờ thanh toán giữ chỗ</em>`}</div>
           `;
 
           const khungTt = document.getElementById('bk-khung-thanh-toan-ngay');
@@ -1659,6 +1659,8 @@
                 const ttKq = resTt?.duLieu;
                 if (ttKq?.trangThai === 'DANG_GIU') {
                   if (elTieuDeTc) elTieuDeTc.textContent = 'Thanh toán thành công — Tiền đã tạm giữ an toàn!';
+                  const elNhanTt = document.getElementById('nhan-tt-sau-dat');
+                  if (elNhanTt) elNhanTt.textContent = 'Đã tạm giữ an toàn';
                   khungTt.innerHTML = `
                     <div class="alert alert-success" style="margin: 0; font-size: 0.83rem">
                       Đã tạm giữ an toàn <strong>${dinhDangTienVnd(ttKq.soTien)}</strong> từ Ví học tập. Gia sư đã có thể xác nhận lớp cho bạn!

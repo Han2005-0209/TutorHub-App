@@ -36,6 +36,25 @@ services:
         sync: false
       - key: Cloudinary__ApiSecret
         sync: false
+      # Nạp tiền VietQR (PayOS)
+      - key: PAYOS_CLIENT_ID
+        sync: false
+      - key: PAYOS_API_KEY
+        sync: false
+      - key: PAYOS_CHECKSUM_KEY
+        sync: false
+      # Gửi email OTP: dùng Resend, hoặc các biến SMTP_* nếu máy chủ cho phép cổng SMTP
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Máy chủ TURN cho phòng học (tùy chọn, nhiều URL cách nhau dấu phẩy)
+      - key: WebRtc__TurnUrls
+        sync: false
+      - key: WebRtc__TurnUsername
+        sync: false
+      - key: WebRtc__TurnCredential
+        sync: false
 
   # 2. Frontend Site tĩnh HTML/CSS/JS thuần (tự nối sang URL công khai của tutorhub-api)
   - type: web

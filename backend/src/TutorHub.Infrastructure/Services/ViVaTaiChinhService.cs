@@ -715,6 +715,20 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             });
         }
 
+        var giaSuNhanTbId = await _db.GiaSuMonHocs
+            .Where(m => m.Id == don.GiaSuMonHocId)
+            .Select(m => m.GiaSuId)
+            .FirstAsync(cancellationToken);
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = giaSuNhanTbId,
+            Loai = LoaiThongBao.THANH_TOAN,
+            TieuDe = $"Học sinh đã thanh toán đơn {don.MaDon}",
+            NoiDung = $"Học phí {don.TongTien:N0} ₫ đang được tạm giữ." +
+                      (don.TrangThai == TrangThaiDonDatLich.CHO_XAC_NHAN ? " Bạn có thể xác nhận nhận lớp." : string.Empty),
+            TaoLuc = now
+        });
+
         await _db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
@@ -1114,7 +1128,22 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             ChoPhepVaoPhong: choVao,
             LyDoChuaVaoDuoc: lyDo,
             GioMayChuUtc: now,
-            NhatKy: TinhTomTatNhatKyPhongHoc(don, don.DsNhatKyPhongHoc.ToList(), now));
+            NhatKy: TinhTomTatNhatKyPhongHoc(don, don.DsNhatKyPhongHoc.ToList(), now),
+            DsIceServer: LayDsMayChuTurn());
+    }
+
+    /// <summary>Máy chủ TURN (tùy chọn) đọc từ biến môi trường, chỉ gửi cho người thuộc buổi học.</summary>
+    private IReadOnlyList<IceServerDto> LayDsMayChuTurn()
+    {
+        var urls = (_config?["WebRtc:TurnUrls"] ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var taiKhoan = _config?["WebRtc:TurnUsername"]?.Trim();
+        var matKhau = _config?["WebRtc:TurnCredential"]?.Trim();
+
+        // Trình duyệt từ chối toàn bộ cấu hình nếu TURN thiếu tài khoản, nên thiếu thì bỏ qua và chỉ dùng STUN
+        return urls.Length == 0 || string.IsNullOrEmpty(taiKhoan) || string.IsNullOrEmpty(matKhau)
+            ? []
+            : [new IceServerDto(urls, taiKhoan, matKhau)];
     }
 
     public async Task<PhienPhongHocKetQuaDto> VaoPhongHocAsync(
@@ -1878,6 +1907,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         {
             var don = await _db.DonDatLichs
                 .Include(d => d.DsThanhToan)
+                .Include(d => d.GiaSuMonHoc)
                 .FirstOrDefaultAsync(d => d.Id == donId, cancellationToken);
 
             if (don is null || don.TrangThai != TrangThaiDonDatLich.CHO_XAC_NHAN)
@@ -1912,6 +1942,8 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
                 tt.TrangThai = TrangThaiThanhToan.THAT_BAI;
             }
 
+            GuiThongBaoHetHan(don, daHoanTien: tt is { TrangThai: TrangThaiThanhToan.DA_HOAN }, now);
+
             await _db.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
             soHetHan++;
@@ -1920,6 +1952,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         // 3) Phòng thủ: Đơn DA_XAC_NHAN có phí nhưng chưa có ThanhToan DANG_GIU đến BatDauLuc => chuyển HET_HAN
         var dsXacNhanChuaTra = await _db.DonDatLichs
             .Include(d => d.DsThanhToan)
+            .Include(d => d.GiaSuMonHoc)
             .Where(d => d.TrangThai == TrangThaiDonDatLich.DA_XAC_NHAN &&
                         d.BatDauLuc <= now &&
                         !d.DsThanhToan.Any(t => t.TrangThai == TrangThaiThanhToan.DANG_GIU ||
@@ -1945,9 +1978,49 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
                 tt.TrangThai = TrangThaiThanhToan.THAT_BAI;
             }
 
+            GuiThongBaoHetHan(don, daHoanTien: false, now);
             await _db.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
             soHetHan++;
+        }
+
+        // Dọn đề xuất đổi giờ quá hạn: giữ nguyên giờ cũ và báo cho người đã gửi
+        var dsDeXuatHetHanIds = await _db.DeXuatDoiLichs
+            .AsNoTracking()
+            .Where(x => x.HetHanLuc <= now)
+            .Select(x => x.DonDatLichId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var donId in dsDeXuatHetHanIds)
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+            await KhoaUngDungSqlHelper.KhoaTaiNguyenTrongGiaoDichAsync(_db, [$"don:{donId:N}"], cancellationToken);
+            var deXuat = await _db.DeXuatDoiLichs
+                .FirstOrDefaultAsync(x => x.DonDatLichId == donId && x.HetHanLuc <= now, cancellationToken);
+            if (deXuat is null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                continue;
+            }
+
+            var don = await _db.DonDatLichs
+                .AsNoTracking()
+                .FirstAsync(d => d.Id == donId, cancellationToken);
+            _db.DeXuatDoiLichs.Remove(deXuat);
+            if (don.TrangThai is TrangThaiDonDatLich.CHO_XAC_NHAN or TrangThaiDonDatLich.DA_XAC_NHAN)
+            {
+                _db.ThongBaos.Add(new ThongBao
+                {
+                    NguoiNhanId = deXuat.NguoiDeXuatId,
+                    Loai = LoaiThongBao.XAC_NHAN_LICH,
+                    TieuDe = $"Đề xuất đổi giờ đã hết hạn ({don.MaDon})",
+                    NoiDung = $"Bên kia chưa phản hồi nên buổi học giữ nguyên lúc {don.BatDauLuc.AddHours(7):HH:mm dd/MM/yyyy}.",
+                    TaoLuc = now
+                });
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
         }
 
         // 4) Nhắc lịch học tự động trước giờ bắt đầu (trong cửa sổ 60 phút tới) cho cả Học sinh và Gia sư
@@ -2079,6 +2152,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         if (don.TongTien <= 0)
         {
             don.TrangThai = TrangThaiDonDatLich.HOAN_THANH;
+            GuiThongBaoHoanThanh(don, 0, now);
             return;
         }
 
@@ -2111,6 +2185,60 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
                 SoDuSau = viGs.SoDu + viGs.SoDuDangXuLyRut,
                 ThanhToanId = tt.Id,
                 GhiChu = $"Giải ngân buổi dạy đơn {don.MaDon}",
+                TaoLuc = now
+            });
+        }
+
+        GuiThongBaoHoanThanh(don, thucNhan, now);
+    }
+
+    private void GuiThongBaoHoanThanh(DonDatLich don, int thucNhan, DateTime now)
+    {
+        if (don.GiaSuMonHoc is { } monDay)
+        {
+            _db.ThongBaos.Add(new ThongBao
+            {
+                NguoiNhanId = monDay.GiaSuId,
+                Loai = LoaiThongBao.THANH_TOAN,
+                TieuDe = $"Buổi học {don.MaDon} đã hoàn thành",
+                NoiDung = thucNhan > 0
+                    ? $"Bạn nhận được {thucNhan:N0} ₫ vào Ví gia sư."
+                    : "Buổi học thử miễn phí đã được ghi nhận hoàn thành.",
+                TaoLuc = now
+            });
+        }
+
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = don.HocSinhId,
+            Loai = LoaiThongBao.HE_THONG,
+            TieuDe = $"Buổi học {don.MaDon} đã hoàn thành",
+            NoiDung = "Hãy dành ít phút đánh giá gia sư để giúp các bạn khác chọn được người phù hợp.",
+            TaoLuc = now
+        });
+    }
+
+    private void GuiThongBaoHetHan(DonDatLich don, bool daHoanTien, DateTime now)
+    {
+        _db.ThongBaos.Add(new ThongBao
+        {
+            NguoiNhanId = don.HocSinhId,
+            Loai = LoaiThongBao.TU_CHOI_LICH,
+            TieuDe = $"Đơn đặt lịch {don.MaDon} đã hết hạn",
+            NoiDung = daHoanTien
+                ? "Gia sư không phản hồi kịp thời hạn. Học phí đã được hoàn 100% về Ví học tập của bạn."
+                : "Đơn không được xác nhận hoặc thanh toán kịp thời hạn nên đã tự động đóng.",
+            TaoLuc = now
+        });
+
+        if (don.GiaSuMonHoc is { } monDay)
+        {
+            _db.ThongBaos.Add(new ThongBao
+            {
+                NguoiNhanId = monDay.GiaSuId,
+                Loai = LoaiThongBao.TU_CHOI_LICH,
+                TieuDe = $"Đơn đặt lịch {don.MaDon} đã hết hạn",
+                NoiDung = "Đơn đã quá thời hạn xử lý nên tự động đóng.",
                 TaoLuc = now
             });
         }

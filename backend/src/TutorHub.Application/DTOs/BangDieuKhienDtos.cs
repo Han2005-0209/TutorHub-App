@@ -31,7 +31,8 @@ public sealed record DonDatLichTomTatDto(
     TrangThaiThanhToan? TrangThaiThanhToan,
     string? DiaChiHocSinh = null,
     UocTinhDiChuyenDto? UocTinhDiChuyen = null,
-    int PhiNenTang = 0);
+    int PhiNenTang = 0,
+    DeXuatDoiLichDto? DeXuatDoiLich = null);
 
 public sealed record TongQuanHocSinhDto(
     Guid HocSinhId,

@@ -868,7 +868,7 @@
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem">
                   <button type="button" id="btn-huy-modal-doi-lich-hs" class="btn btn-secondary btn-sm">Hủy</button>
-                  <button type="submit" id="btn-submit-doi-lich-hs" class="btn btn-primary btn-sm">Xác nhận đổi giờ học</button>
+                  <button type="submit" id="btn-submit-doi-lich-hs" class="btn btn-primary btn-sm">Gửi yêu cầu đổi giờ</button>
                 </div>
               </form>
             </div>
@@ -880,6 +880,7 @@
     <script type="module">
       import { api, layAccessToken } from '/assets/js/api.js';
       import { dinhDangNgayGioVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { ganSuKienDeXuatDoiLich, htmlDeXuatDoiLich } from '/assets/js/de-xuat-doi-lich.js';
       import { icons } from '/assets/js/icons.js';
       import { taoOptionsNhomMonHocHtml } from '/assets/js/mon-hoc-goi-y.js';
       import {
@@ -1955,6 +1956,7 @@
                                   ? `<div class="hs-cal-slot-addr">📍 ${escapeHtml(b.diaChiHocSinh)}</div>`
                                   : ''
                               }
+                              ${htmlDeXuatDoiLich(b, b.giaSuId, b.tenGiaSu)}
                               <div class="hs-cal-slot-actions">
                                 ${
                                   coTheVaoLop
@@ -2206,6 +2208,7 @@
                          </div>`
                       : ''
                   }
+                  ${htmlDeXuatDoiLich(d, d.giaSuId, d.tenGiaSu)}
                 </div>
                 <div class="lesson-item-actions" style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap">
                   <strong class="lesson-desktop-price" style="font-size: 0.94rem; color: #1e293b; margin-right: 0.3rem">${d.tongTien === 0 ? 'Miễn phí (0 ₫)' : dinhDangTienVnd(d.tongTien)}</strong>
@@ -2241,7 +2244,7 @@
                   <button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-nhan-tin-don-hs" data-gs-id="${d.giaSuId}">Nhắn tin</button>
                   <a class="btn btn-ghost btn-sm lesson-secondary-btn" href="/pages/ho-so-gia-su.html?id=${d.giaSuId}">Hồ sơ</a>
                   ${
-                    (d.trangThai === 'CHO_XAC_NHAN' || d.trangThai === 'DA_XAC_NHAN') && new Date(d.batDauLuc).getTime() - Date.now() > 12 * 3600 * 1000
+                    !d.deXuatDoiLich && (d.trangThai === 'CHO_XAC_NHAN' || d.trangThai === 'DA_XAC_NHAN') && new Date(d.batDauLuc).getTime() - Date.now() > 12 * 3600 * 1000
                       ? `<button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-doi-lich-don-hs" data-don-id="${d.id}">Đổi giờ</button>`
                       : ''
                   }
@@ -2392,6 +2395,10 @@
         el.querySelectorAll('.btn-doi-lich-don-hs').forEach((btn) => {
           btn.addEventListener('click', () => moModalDoiLichHs(btn.dataset.donId));
         });
+        ganSuKienDeXuatDoiLich(el, {
+          thongBao: hienThongBaoHs,
+          taiLai: () => Promise.all([taiTatCaDonHs(), taiTongQuanHocSinh()]),
+        });
       }
 
       let donDangDoiLichHs = null;
@@ -2493,9 +2500,13 @@
         if (btnSub) btnSub.disabled = true;
         try {
           const batDauLucMoi = new Date(`${ngay}T${gio}:00+07:00`).toISOString();
-          await api.post(`/don-dat-lich/${donDangDoiLichHs.id}/doi-lich`, { batDauLucMoi, lyDo });
+          const kq = await api.post(`/don-dat-lich/${donDangDoiLichHs.id}/doi-lich`, { batDauLucMoi, lyDo });
           dongModalDoiLichHs();
-          hienThongBaoHs('Đã cập nhật khung giờ buổi học thành công!');
+          hienThongBaoHs(
+            kq?.duLieu?.deXuatDoiLich
+              ? 'Đã gửi đề xuất. Giờ học chỉ đổi khi gia sư đồng ý.'
+              : 'Đã cập nhật khung giờ, đơn vẫn chờ gia sư xác nhận.'
+          );
           await Promise.all([taiTatCaDonHs(), taiTongQuanHocSinh()]);
         } catch (err) {
           if (elLoi) {

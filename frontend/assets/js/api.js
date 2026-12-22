@@ -52,6 +52,103 @@ export function xoaPhienToken() {
   }
 }
 
+function docPhanThanToken(token) {
+  try {
+    const phan = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(window.atob(phan));
+  } catch {
+    return null;
+  }
+}
+
+function tokenConHan(token, soGiayDuPhong = 60) {
+  const than = docPhanThanToken(token);
+  return Boolean(than?.exp) && than.exp * 1000 - Date.now() > soGiayDuPhong * 1000;
+}
+
+function chuTaiKhoan(token) {
+  return (token && docPhanThanToken(token)?.sub) || null;
+}
+
+/** Kho lưu (localStorage trước, rồi sessionStorage) đang giữ phiên của đúng tài khoản này. */
+function dsKhoCungTaiKhoan(chu) {
+  try {
+    return [window.localStorage, window.sessionStorage].filter(
+      (kho) => chuTaiKhoan(kho.getItem(KHOA_ACCESS_TOKEN)) === chu
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function lamMoiPhien(tokenCu) {
+  const chu = chuTaiKhoan(tokenCu);
+  const dsKho = dsKhoCungTaiKhoan(chu);
+
+  // Tab khác có thể vừa gia hạn xong: dùng lại token đó thay vì gia hạn lần nữa
+  const tokenTabKhac = dsKho
+    .map((kho) => kho.getItem(KHOA_ACCESS_TOKEN))
+    .find((t) => t !== tokenCu && tokenConHan(t));
+  if (tokenTabKhac) {
+    tokenTrongBoNho = tokenTabKhac;
+    return tokenTabKhac;
+  }
+
+  const refreshToken = dsKho.map((kho) => kho.getItem(KHOA_REFRESH_TOKEN)).find(Boolean);
+  let phanHoi = null;
+  if (refreshToken) {
+    try {
+      phanHoi = await fetch(`${API_BASE_URL}/xac-thuc/lam-moi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      return tokenCu; // Lỗi mạng: giữ phiên để lần sau thử lại
+    }
+    if (!phanHoi.ok && phanHoi.status !== 400 && phanHoi.status !== 401) {
+      return tokenCu; // Máy chủ đang khởi động lại hoặc giới hạn tần suất
+    }
+  }
+
+  const duLieu = phanHoi?.ok ? (await phanHoi.json().catch(() => null))?.duLieu : null;
+  if (!duLieu?.accessToken) {
+    tokenTrongBoNho = null;
+    for (const kho of dsKho) {
+      kho.removeItem(KHOA_ACCESS_TOKEN);
+      kho.removeItem(KHOA_REFRESH_TOKEN);
+    }
+    return null;
+  }
+
+  tokenTrongBoNho = duLieu.accessToken;
+  for (const kho of dsKho) {
+    kho.setItem(KHOA_ACCESS_TOKEN, duLieu.accessToken);
+    kho.setItem(KHOA_REFRESH_TOKEN, duLieu.refreshToken);
+  }
+  return duLieu.accessToken;
+}
+
+let luotLamMoiDangChay = null;
+
+/** Gia hạn phiên; nhiều yêu cầu hoặc nhiều tab cùng lúc chỉ gia hạn một lần. */
+function lamMoiPhienMotLan(tokenCu) {
+  if (!luotLamMoiDangChay) {
+    const chay = () => lamMoiPhien(tokenCu);
+    const luot = navigator.locks ? navigator.locks.request('tutorhub-lam-moi-phien', chay) : chay();
+    luotLamMoiDangChay = Promise.resolve(luot).finally(() => {
+      luotLamMoiDangChay = null;
+    });
+  }
+  return luotLamMoiDangChay;
+}
+
+/** Trả về access token còn hạn (tự gia hạn khi sắp hết), hoặc null nếu phải đăng nhập lại. */
+export async function layAccessTokenConHan() {
+  const token = layAccessToken();
+  return !token || tokenConHan(token) ? token : lamMoiPhienMotLan(token);
+}
+
 /**
  * Lỗi chuẩn từ TutorHub API ({ loi: { ma, thongBao, chiTiet, maYeuCau } }).
  */
@@ -104,8 +201,10 @@ export async function goiApi(duongDan, tuyChon = {}) {
     headers.set('Accept', 'application/json');
   }
 
-  const token = layAccessToken();
-  if (token && !headers.has('Authorization')) {
+  const laApiXacThuc = duongDan.includes('/xac-thuc/');
+  const coTokenRieng = headers.has('Authorization');
+  const token = laApiXacThuc ? layAccessToken() : await layAccessTokenConHan();
+  if (token && !coTokenRieng) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
@@ -178,11 +277,6 @@ export async function goiApi(duongDan, tuyChon = {}) {
     });
   }
 
-  if (phanHoi.status === 401) {
-    xoaPhienToken();
-    window.dispatchEvent(new CustomEvent('tutorhub:het-phien-dang-nhap', { detail: { url } }));
-  }
-
   const loaiNoiDung = phanHoi.headers.get('content-type') || '';
   const duLieuJson = loaiNoiDung.includes('application/json')
     ? await phanHoi.json().catch(() => null)
@@ -190,9 +284,28 @@ export async function goiApi(duongDan, tuyChon = {}) {
 
   if (!phanHoi.ok) {
     const thongTinLoi = duLieuJson?.loi || {};
+
+    // 401 kèm mã nghiệp vụ (ví dụ nhập sai mật khẩu xác nhận) không có nghĩa là hết phiên
+    const laHetPhien =
+      phanHoi.status === 401 && (!thongTinLoi.ma || thongTinLoi.ma === 'CHUA_DANG_NHAP');
+    if (laHetPhien && token && !coTokenRieng) {
+      const tokenMoi =
+        laApiXacThuc || tuyChon.daLamMoiPhien ? null : await lamMoiPhienMotLan(token);
+      if (tokenMoi && tokenMoi !== token) {
+        return goiApi(duongDan, { ...tuyChon, daLamMoiPhien: true });
+      }
+      if (!tokenMoi) {
+        xoaPhienToken();
+        window.dispatchEvent(new CustomEvent('tutorhub:het-phien-dang-nhap', { detail: { url } }));
+      }
+    }
+
     throw new LoiApi({
       ma: thongTinLoi.ma || (phanHoi.status === 401 ? 'CHUA_DANG_NHAP' : 'LOI_HE_THONG'),
-      thongBao: thongTinLoi.thongBao || `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
+      thongBao:
+        thongTinLoi.thongBao ||
+        (laHetPhien ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : '') ||
+        `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
       maHttp: phanHoi.status,
       chiTiet: thongTinLoi.chiTiet || [],
       maYeuCau: thongTinLoi.maYeuCau || phanHoi.headers.get('x-request-id') || '',
