@@ -80,20 +80,48 @@
             >
               ← Quay lại đăng nhập
             </button>
-            <h1 style="margin: 0 0 0.35rem; font-size: 1.5rem">Quên mật khẩu</h1>
-            <p style="margin: 0 0 1.1rem; font-size: 0.86rem; color: var(--th-text-muted)">
-              Nhập email bạn đã đăng ký. TutorHub gửi mã 6 chữ số tới hộp thư đó, mã có hiệu lực 15 phút.
-            </p>
-            <form id="form-gui-ma">
+            <!-- Bước 1: tìm tài khoản -->
+            <form id="buoc-tim-tk">
+              <div style="font-size: 0.78rem; font-weight: 700; color: var(--th-text-muted)">Bước 1/2</div>
+              <h1 style="margin: 0.15rem 0 0.35rem; font-size: 1.5rem">Tìm tài khoản của bạn</h1>
+              <p style="margin: 0 0 1.1rem; font-size: 0.86rem; color: var(--th-text-muted)">
+                Nhập email bạn đã đăng ký. Nếu tìm thấy, TutorHub gửi mã xác thực tới email đó.
+              </p>
               <div class="form-group">
                 <label class="form-label" for="inp-email-quen">Email tài khoản</label>
                 <input id="inp-email-quen" type="email" required autocomplete="email" class="form-control" placeholder="ban@example.com" />
               </div>
-              <button id="btn-gui-quen-mk" type="submit" class="btn btn-primary btn-lg" style="width: 100%">Gửi mã</button>
+              <button id="btn-tim-tk" type="submit" class="btn btn-primary btn-lg" style="width: 100%">Tìm tài khoản</button>
+              <p id="goi-y-dang-ky" style="display: none; margin: 1rem 0 0; text-align: center; font-size: 0.85rem; color: var(--th-text-muted)">
+                Chưa từng đăng ký?
+                <a href="/pages/dang-ky.html" style="color: var(--th-blush-text); font-weight: 600; text-decoration: none">Tạo tài khoản</a>
+              </p>
             </form>
-            <form id="khung-dat-lai-mk" style="display: none; margin-top: 1.25rem">
+            <!-- Bước 2: xác thực và đặt mật khẩu mới -->
+            <form id="buoc-xac-thuc" style="display: none">
+              <div style="font-size: 0.78rem; font-weight: 700; color: var(--th-text-muted)">Bước 2/2</div>
+              <h1 style="margin: 0.15rem 0 0.35rem; font-size: 1.5rem">Xác thực và đặt mật khẩu mới</h1>
+              <p style="margin: 0 0 1.1rem; font-size: 0.86rem; color: var(--th-text-muted)">
+                Mã đã gửi tới <strong id="nhan-email-quen" style="overflow-wrap: anywhere"></strong>.
+                <button
+                  id="btn-doi-email-quen"
+                  type="button"
+                  style="background: none; border: none; color: var(--th-blush-text); cursor: pointer; font-weight: 600; font-size: inherit; padding: 0; font-family: inherit"
+                >
+                  Dùng email khác
+                </button>
+              </p>
               <div class="form-group">
-                <label class="form-label" for="inp-token-mk">Mã 6 chữ số trong email</label>
+                <div style="display: flex; justify-content: space-between; align-items: baseline">
+                  <label class="form-label" for="inp-token-mk">Mã 6 chữ số</label>
+                  <button
+                    id="btn-gui-lai-ma"
+                    type="button"
+                    style="background: none; border: none; color: var(--th-blush-text); cursor: pointer; font-weight: 600; font-size: 0.78rem; padding: 0; font-family: inherit"
+                  >
+                    Gửi lại mã
+                  </button>
+                </div>
                 <input
                   id="inp-token-mk"
                   type="text"
@@ -104,10 +132,7 @@
                   placeholder="000000"
                   style="letter-spacing: 0.2em; font-weight: 700"
                 />
-                <p style="margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--th-text-muted)">
-                  Chưa thấy mã? Xem mục Thư rác và kiểm tra email này đã đăng ký TutorHub chưa.
-                  <a href="/pages/dang-ky.html" style="color: var(--th-blush-text); font-weight: 600">Đăng ký</a>
-                </p>
+                <p style="margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--th-text-muted)">Chưa thấy mã? Hãy xem cả mục Thư rác.</p>
               </div>
               <div class="form-group">
                 <label class="form-label" for="inp-mk-moi">Mật khẩu mới (ít nhất 8 ký tự, gồm chữ và số)</label>
@@ -221,33 +246,37 @@
         }
       });
 
-      const btnMoQuen = document.getElementById('btn-mo-quen-mk');
-      const khungQuen = document.getElementById('khung-quen-mk');
-      const khungDatLai = document.getElementById('khung-dat-lai-mk');
-      const btnGuiQuen = document.getElementById('btn-gui-quen-mk');
-      let timerCdQuenMk = null;
+      const lay = (id) => document.getElementById(id);
+      const khungDangNhap = lay('khung-dang-nhap');
+      const khungQuen = lay('khung-quen-mk');
+      const buocTimTk = lay('buoc-tim-tk');
+      const buocXacThuc = lay('buoc-xac-thuc');
+      const inpEmailQuen = lay('inp-email-quen');
+      const btnTimTk = lay('btn-tim-tk');
+      const btnGuiLai = lay('btn-gui-lai-ma');
+      let timerGuiLai = null;
       let emailDangKhoiPhuc = '';
 
-      function batDauDemNguocQuenMk(giay = 60) {
-        if (!btnGuiQuen) return;
+      function batDauDemNguocGuiLai(giay = 60) {
         let con = giay;
-        btnGuiQuen.disabled = true;
-        btnGuiQuen.textContent = `Gửi lại (${con}s)`;
-        clearInterval(timerCdQuenMk);
-        timerCdQuenMk = setInterval(() => {
+        const capNhat = () => {
+          btnGuiLai.disabled = con > 0;
+          btnGuiLai.style.opacity = con > 0 ? '0.55' : '1';
+          btnGuiLai.textContent = con > 0 ? `Gửi lại mã (${con}s)` : 'Gửi lại mã';
+          if (con <= 0) clearInterval(timerGuiLai);
           con -= 1;
-          if (con <= 0) {
-            clearInterval(timerCdQuenMk);
-            btnGuiQuen.disabled = false;
-            btnGuiQuen.textContent = 'Gửi lại mã';
-          } else {
-            btnGuiQuen.textContent = `Gửi lại (${con}s)`;
-          }
-        }, 1000);
+        };
+        clearInterval(timerGuiLai);
+        capNhat();
+        timerGuiLai = setInterval(capNhat, 1000);
       }
 
-      const khungDangNhap = document.getElementById('khung-dang-nhap');
-      const inpEmailQuen = document.getElementById('inp-email-quen');
+      function hienBuocQuenMk(laXacThuc) {
+        buocTimTk.style.display = laXacThuc ? 'none' : 'block';
+        buocXacThuc.style.display = laXacThuc ? 'block' : 'none';
+        lay('goi-y-dang-ky').style.display = 'none';
+        (laXacThuc ? lay('inp-token-mk') : inpEmailQuen).focus();
+      }
 
       /** Mỗi lúc chỉ hiện một màn hình; dùng #quen-mat-khau để nút Quay lại của trình duyệt hoạt động đúng. */
       function hienManHinhTheoUrl() {
@@ -257,7 +286,7 @@
         hopThongBao.style.display = 'none';
         if (laQuenMk) {
           if (!inpEmailQuen.value) inpEmailQuen.value = inpEmail.value.trim();
-          inpEmailQuen.focus();
+          hienBuocQuenMk(false);
         }
         window.scrollTo({ top: 0 });
       }
@@ -267,60 +296,82 @@
         hienManHinhTheoUrl();
       }
 
-      btnMoQuen?.addEventListener('click', () => {
+      async function guiMaKhoiPhuc(email) {
+        const res = await api.post('/xac-thuc/quen-mat-khau', { email });
+        batDauDemNguocGuiLai(res?.duLieu?.cooldownGiay || 60);
+        return res?.duLieu?.thongBao || 'Đã gửi mã 6 chữ số tới email của bạn.';
+      }
+
+      lay('btn-mo-quen-mk').addEventListener('click', () => {
         window.location.hash = 'quen-mat-khau';
       });
-      document.getElementById('btn-ve-dang-nhap')?.addEventListener('click', veDangNhap);
+      lay('btn-ve-dang-nhap').addEventListener('click', veDangNhap);
+      lay('btn-doi-email-quen').addEventListener('click', () => {
+        hopThongBao.style.display = 'none';
+        hienBuocQuenMk(false);
+      });
       window.addEventListener('hashchange', hienManHinhTheoUrl);
       hienManHinhTheoUrl();
 
-      document.getElementById('form-gui-ma')?.addEventListener('submit', async (suKien) => {
+      buocTimTk.addEventListener('submit', async (suKien) => {
         suKien.preventDefault();
-        const emailQuen = inpEmailQuen.value.trim();
-        if (!emailQuen) {
-          hienThongBao('Vui lòng nhập địa chỉ email tài khoản cần khôi phục.', 'warning');
+        const email = inpEmailQuen.value.trim();
+        hopThongBao.style.display = 'none';
+        // Vừa gửi mã cho chính email này: quay lại bước nhập mã, không gửi thêm
+        if (email === emailDangKhoiPhuc && btnGuiLai.disabled) {
+          hienBuocQuenMk(true);
           return;
         }
-        btnGuiQuen.disabled = true;
-        btnGuiQuen.textContent = 'Đang gửi...';
+        btnTimTk.disabled = true;
+        btnTimTk.textContent = 'Đang tìm...';
         try {
-          const res = await api.post('/xac-thuc/quen-mat-khau', { email: emailQuen });
-          emailDangKhoiPhuc = emailQuen;
-          khungDatLai.style.display = 'block';
-          document.getElementById('inp-token-mk').value = '';
-          document.getElementById('inp-token-mk').focus();
-          hienThongBao(
-            res?.duLieu?.thongBao || 'Mã OTP 6 chữ số đã được gửi tới hộp thư Email của bạn (hiệu lực 15 phút).',
-            'info'
-          );
-          batDauDemNguocQuenMk(res?.duLieu?.cooldownGiay || 60);
+          const thongBao = await guiMaKhoiPhuc(email);
+          emailDangKhoiPhuc = email;
+          lay('nhan-email-quen').textContent = email;
+          lay('inp-token-mk').value = '';
+          hienBuocQuenMk(true);
+          hienThongBao(`Đã tìm thấy tài khoản. ${thongBao}`, 'success');
         } catch (err) {
-          hienThongBao(err.message || 'Không thể gửi mã khôi phục lúc này.', 'danger');
-          btnGuiQuen.disabled = false;
-          btnGuiQuen.textContent = 'Gửi mã';
+          hienThongBao(err.message || 'Không thể tìm tài khoản lúc này.', 'danger');
+          lay('goi-y-dang-ky').style.display = err.ma === 'KHONG_TIM_THAY_TAI_KHOAN' ? 'block' : 'none';
+        } finally {
+          btnTimTk.disabled = false;
+          btnTimTk.textContent = 'Tìm tài khoản';
         }
       });
 
-      khungDatLai?.addEventListener('submit', async (suKien) => {
+      btnGuiLai.addEventListener('click', async () => {
+        btnGuiLai.disabled = true;
+        try {
+          hienThongBao(await guiMaKhoiPhuc(emailDangKhoiPhuc), 'success');
+          lay('inp-token-mk').value = '';
+        } catch (err) {
+          hienThongBao(err.message || 'Không thể gửi lại mã lúc này.', 'danger');
+          btnGuiLai.disabled = false;
+        }
+      });
+
+      buocXacThuc.addEventListener('submit', async (suKien) => {
         suKien.preventDefault();
-        const emailGui = (emailDangKhoiPhuc || document.getElementById('inp-email-quen')?.value || '').trim();
-        const token = document.getElementById('inp-token-mk')?.value?.trim();
-        const matKhauMoi = document.getElementById('inp-mk-moi')?.value;
-        if (!token || token.length < 6) {
-          hienThongBao('Vui lòng nhập đủ mã OTP 6 chữ số nhận được qua Email.', 'warning');
+        const token = lay('inp-token-mk').value.trim();
+        if (!/^\d{6}$/.test(token)) {
+          hienThongBao('Vui lòng nhập đủ mã 6 chữ số trong email.', 'warning');
           return;
         }
-        const btnDatLai = document.getElementById('btn-xac-nhan-dat-lai');
+        const btnDatLai = lay('btn-xac-nhan-dat-lai');
         btnDatLai.disabled = true;
         try {
-          await api.post('/xac-thuc/dat-lai-mat-khau', { email: emailGui || null, token, matKhauMoi });
-          veDangNhap();
-          inpEmail.value = emailGui;
+          await api.post('/xac-thuc/dat-lai-mat-khau', {
+            email: emailDangKhoiPhuc,
+            token,
+            matKhauMoi: lay('inp-mk-moi').value,
+          });
+          inpEmail.value = emailDangKhoiPhuc;
           inpPass.value = '';
+          emailDangKhoiPhuc = '';
+          buocXacThuc.reset();
+          veDangNhap();
           hienThongBao('Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.', 'success');
-          khungDatLai.style.display = 'none';
-          document.getElementById('inp-token-mk').value = '';
-          document.getElementById('inp-mk-moi').value = '';
         } catch (err) {
           hienThongBao(err.message || 'Không thể đặt lại mật khẩu.', 'danger');
         } finally {

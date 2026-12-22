@@ -427,30 +427,36 @@ public sealed class XacThucService : IXacThucService
                 503);
         }
 
+        // Trang đăng ký vốn đã cho biết email nào đã dùng, nên ở đây báo rõ để người dùng không phải chờ một mã không bao giờ tới.
         var emailChuan = email.Trim().ToLowerInvariant();
-        KiemTraCooldownGuiEmail($"DAT_LAI_MAT_KHAU:{emailChuan}");
-
         var nguoiDung = await _db.NguoiDungs
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Email == emailChuan && x.TrangThai == TrangThaiNguoiDung.HOAT_DONG, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Email == emailChuan && x.TrangThai != TrangThaiNguoiDung.DA_XOA, cancellationToken)
+            ?? throw new LoiUngDungException(
+                "KHONG_TIM_THAY_TAI_KHOAN",
+                "Không tìm thấy tài khoản nào dùng email này. Hãy kiểm tra lại email hoặc đăng ký tài khoản mới.",
+                404);
 
-        if (nguoiDung is not null)
+        if (nguoiDung.TrangThai == TrangThaiNguoiDung.BI_KHOA)
         {
-            var maOtp = await TaoMaOtp6SoAsync(nguoiDung.Id, emailChuan, "DAT_LAI_MAT_KHAU", TimeSpan.FromMinutes(PhutHetHanOtp), cancellationToken);
-            await _emailService.GuiEmailDatLaiMatKhauAsync(
-                nguoiDung.Email,
-                nguoiDung.HoTen,
-                maOtp,
-                PhutHetHanOtp,
-                cancellationToken);
+            throw new LoiUngDungException("TAI_KHOAN_BI_KHOA", "Tài khoản này đang bị khóa bởi quản trị viên nên không thể đặt lại mật khẩu.", 403);
         }
 
+        KiemTraCooldownGuiEmail($"DAT_LAI_MAT_KHAU:{emailChuan}");
+
+        var maOtp = await TaoMaOtp6SoAsync(nguoiDung.Id, emailChuan, "DAT_LAI_MAT_KHAU", TimeSpan.FromMinutes(PhutHetHanOtp), cancellationToken);
+        await _emailService.GuiEmailDatLaiMatKhauAsync(
+            nguoiDung.Email,
+            nguoiDung.HoTen,
+            maOtp,
+            PhutHetHanOtp,
+            cancellationToken);
         KhoCooldownGuiEmail[$"DAT_LAI_MAT_KHAU:{emailChuan}"] = DateTime.UtcNow;
 
         return new KetQuaGuiEmailOtpDto(
             DaGui: true,
             DaGuiEmailThat: true,
-            ThongBao: "Nếu email tồn tại trên hệ thống, mã khôi phục gồm 6 chữ số đã được gửi tới hộp thư của bạn (hiệu lực 15 phút).",
+            ThongBao: $"Đã gửi mã 6 chữ số tới {CheEmail(nguoiDung.Email)}. Mã có hiệu lực {PhutHetHanOtp} phút.",
             ThoiGianHetHanPhut: PhutHetHanOtp,
             CooldownGiay: CooldownGuiEmailGiay);
     }
