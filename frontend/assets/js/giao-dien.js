@@ -71,6 +71,9 @@ export function layTrangChinhTheoVaiTro(vaiTro) {
 /** Mở trang đăng nhập và nhớ trang đang xem để quay lại sau khi đăng nhập. */
 export function moTrangDangNhap() {
   const { pathname, search, hash } = window.location;
+  // Ẩn khung trang trong lúc chuyển; hiện lại nếu người dùng bấm Quay lại
+  document.documentElement.style.visibility = 'hidden';
+  window.addEventListener('pageshow', () => (document.documentElement.style.visibility = ''));
   window.location.href = `/pages/dang-nhap.html?tiepTuc=${encodeURIComponent(pathname + search + hash)}`;
 }
 

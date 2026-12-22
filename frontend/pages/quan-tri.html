@@ -8,6 +8,10 @@
     <title>Quản trị hệ thống — TutorHub</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
+      .qt-bang-gon th,
+      .qt-bang-gon td {
+        padding-inline: 0.3rem;
+      }
       .qt-luoi-mgg {
         display: grid;
         grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -800,14 +804,13 @@
                   <input id="qt-tim-mgg" type="text" class="form-control" style="width: 210px; height: 36px" placeholder="Tìm theo mã khuyến mãi..." />
                 </div>
                 <div style="overflow-x: auto">
-                  <table class="th-table">
+                  <table class="th-table qt-bang-gon">
                     <thead>
                       <tr>
                         <th>Mã ưu đãi</th>
                         <th>Mức giảm</th>
                         <th>Đơn tối thiểu</th>
-                        <th>Lượt dùng</th>
-                        <th>Hiệu lực đến</th>
+                        <th>Lượt dùng / Hạn</th>
                         <th>Trạng thái</th>
                         <th style="text-align: right">Điều khiển</th>
                       </tr>
@@ -1273,6 +1276,7 @@
 
       function chuyenTab(tabId) {
         hopThongBao.style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'instant' });
         document.querySelectorAll('.admin-nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
         document.querySelectorAll('.qt-panel').forEach((p) => {
           const isFlex = tabId === 'qt-tong-quan' || tabId === 'qt-thong-ke';
@@ -2393,7 +2397,9 @@
           const ds = res?.duLieu || [];
           const meta = res?.meta || { trang: 1, kichThuocTrang: 15, tong: ds.length, tongTrang: 1 };
           const tbody = document.getElementById('qt-bang-nguoi-dung');
-          tbody.innerHTML = ds
+          tbody.innerHTML = ds.length === 0
+            ? '<tr><td colspan="6" style="text-align: center; padding: 1.5rem">Không có tài khoản nào khớp bộ lọc.</td></tr>'
+            : ds
             .map((u) => {
               const badgeVt =
                 u.vaiTro === 'QUAN_TRI'
@@ -2584,7 +2590,7 @@
         if (badge) badge.textContent = `${soDangMo}/${dsMaGiamGiaQtCache.length} đang mở`;
 
         if (ds.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 1.5rem">Chưa có mã giảm giá khớp bộ lọc.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #64748b; padding: 1.5rem">Chưa có mã giảm giá khớp bộ lọc.</td></tr>';
           return;
         }
 
@@ -2610,15 +2616,14 @@
               <tr>
                 <td><strong style="font-family: ui-monospace, monospace; letter-spacing: 0.03em; color: #1e293b">${escapeHtml(m.ma)}</strong></td>
                 <td><span class="badge badge-info">${escapeHtml(mucGiam)}</span></td>
-                <td>${dinhDangTienVnd(m.giaTriDonToiThieu || 0)}</td>
-                <td><strong>${m.soLanSuDung}</strong> / ${m.soLuotToiDa}</td>
-                <td>${dinhDangNgayVn(m.hetHanLuc)}</td>
+                <td style="white-space: nowrap">${dinhDangTienVnd(m.giaTriDonToiThieu || 0)}</td>
+                <td style="white-space: nowrap"><strong>${m.soLanSuDung}</strong> / ${m.soLuotToiDa}<div style="font-size: 0.76rem; color: var(--th-text-muted)">${dinhDangNgayVn(m.hetHanLuc)}</div></td>
                 <td><span class="badge ${ttClass}">${ttNhan}</span></td>
-                <td style="text-align: right; white-space: nowrap">
+                <td><div style="display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; white-space: nowrap">
                   <button type="button" class="btn btn-ghost btn-sm btn-sua-mgg-qt" data-id="${m.id}">Sửa</button>
                   <button type="button" class="btn btn-secondary btn-sm btn-doi-tt-mgg-qt" data-id="${m.id}">
                     ${m.dangHoatDong ? 'Tạm dừng' : 'Mở lại'}
-                  </button>
+                  </button></div>
                 </td>
               </tr>
             `;
@@ -3081,8 +3086,7 @@
                   <th>Ngân hàng thụ hưởng</th>
                   <th style="text-align: right">Số tiền rút</th>
                   <th>Trạng thái</th>
-                  <th>Người xử lý</th>
-                  <th>Ghi chú</th>
+                  <th>Xử lý &amp; ghi chú</th>
                   <th style="text-align: right">Thao tác</th>
                 </tr>
               </thead>
@@ -3116,8 +3120,10 @@
                         </td>
                         <td style="text-align: right; font-weight: 800; white-space: nowrap">${dinhDangTienVnd(r.soTien)}</td>
                         <td><span class="badge ${tt.lop}">${escapeHtml(tt.nhan)}</span></td>
-                        <td>${nguoiXuLyHtml}</td>
-                        <td style="font-size: 0.79rem; color: var(--th-text-muted); max-width: 210px">${escapeHtml(r.ghiChu || '—')}</td>
+                        <td style="max-width: 200px; overflow-wrap: anywhere">
+                          ${nguoiXuLyHtml}
+                          ${r.ghiChu ? `<div style="margin-top: 0.2rem; font-size: 0.76rem">${escapeHtml(r.ghiChu)}</div>` : ''}
+                        </td>
                         <td style="text-align: right; white-space: nowrap">
                           ${
                             choXuLy

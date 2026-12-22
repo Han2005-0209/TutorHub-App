@@ -1741,6 +1741,7 @@
       });
 
       function chuyenTab(tabId) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
         const tb = document.getElementById('hop-thong-bao');
         if (tb) tb.style.display = 'none';
         khungAppGs?.classList.remove('sidebar-mobile-open');

@@ -1184,6 +1184,7 @@
       });
 
       function chuyenTabHs(tabId) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
         if (!tieuDeTabHs[tabId]) tabId = 'tab-tong-quan';
         if (hopThongBao) hopThongBao.style.display = 'none';
         khungAppHs?.classList.remove('sidebar-mobile-open');

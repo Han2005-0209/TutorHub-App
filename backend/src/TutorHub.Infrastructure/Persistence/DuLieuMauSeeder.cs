@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using TutorHub.Domain.Entities;
 using TutorHub.Domain.Enums;
@@ -8,10 +9,13 @@ namespace TutorHub.Infrastructure.Persistence;
 /// <summary>
 /// Khởi tạo bộ dữ liệu đầy đủ cho TutorHub (12 gia sư toàn quốc với ảnh chân dung & giấy tờ lưu trên Cloudinary,
 /// 6 học sinh, 160 môn học, 5 mã giảm giá, 21 đơn đặt lịch đủ trạng thái, ví khớp sổ cái 100%, đánh giá, khiếu nại, rút tiền, hội thoại và thông báo).
-/// Mật khẩu mặc định đọc từ biến môi trường `SEED_DEFAULT_PASSWORD` (mặc định: `Password123!`).
+/// Mật khẩu tài khoản mẫu đọc từ biến môi trường `SEED_DEFAULT_PASSWORD`; chỉ môi trường thử mới được dùng <see cref="MatKhauThu"/>.
 /// </summary>
 public static class DuLieuMauSeeder
 {
+    /// <summary>Mật khẩu công khai trong mã nguồn, chỉ dùng khi chạy thử trên máy cá nhân.</summary>
+    public const string MatKhauThu = "Password123!";
+
     private const string CldPublicBase = "https://res.cloudinary.com/lsvnqht5/image/upload";
     private const string DocBangThacSi = "cld:private:image:jpg:tutorhub/private/giay-to/bang-thac-si-chinh-quy";
     private const string DocBangDaiHoc = "cld:private:image:png:tutorhub/private/giay-to/bang-cap-chinh-quy";
@@ -25,6 +29,7 @@ public static class DuLieuMauSeeder
     /// </summary>
     public static async Task LamMoiVaSeedBanDayDuAsync(
         AppDbContext db,
+        bool laMoiTruongThu = false,
         CancellationToken cancellationToken = default)
     {
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -60,13 +65,23 @@ public static class DuLieuMauSeeder
         await tx.CommitAsync(cancellationToken);
 
         db.ChangeTracker.Clear();
-        await SeedAsync(db, cancellationToken);
+        await SeedAsync(db, laMoiTruongThu, cancellationToken);
     }
 
-    public static async Task SeedAsync(AppDbContext db, CancellationToken cancellationToken = default)
+    public static async Task SeedAsync(
+        AppDbContext db,
+        bool laMoiTruongThu = false,
+        CancellationToken cancellationToken = default)
     {
         // Luôn bảo đảm có ít nhất 1 Quản trị viên và đủ 160 môn học
-        var matKhauMacDinh = Environment.GetEnvironmentVariable("SEED_DEFAULT_PASSWORD") ?? "Password123!";
+        var matKhauCauHinh = Environment.GetEnvironmentVariable("SEED_DEFAULT_PASSWORD");
+        var coMatKhauCauHinh = !string.IsNullOrWhiteSpace(matKhauCauHinh) &&
+                               (laMoiTruongThu || matKhauCauHinh != MatKhauThu);
+        var matKhauMacDinh = coMatKhauCauHinh
+            ? matKhauCauHinh!
+            : laMoiTruongThu
+                ? MatKhauThu
+                : Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var hashMacDinh = XacThucService.BamMatKhau(matKhauMacDinh);
 
         var admin = await db.QuanTriViens
@@ -77,6 +92,12 @@ public static class DuLieuMauSeeder
         Guid adminId;
         if (admin is null)
         {
+            if (!coMatKhauCauHinh && !laMoiTruongThu)
+            {
+                throw new InvalidOperationException(
+                    "Cần đặt SEED_DEFAULT_PASSWORD (khác mật khẩu thử) để tạo tài khoản quản trị đầu tiên.");
+            }
+
             adminId = Guid.Parse("30000000-0000-0000-0000-000000000001");
             db.QuanTriViens.Add(new QuanTriVien
             {
@@ -110,6 +131,11 @@ public static class DuLieuMauSeeder
         // Nếu đã có gia sư trong CSDL -> chỉ chạy đồng bộ idempotent an toàn
         if (await db.GiaSus.AnyAsync(cancellationToken))
         {
+            if (!laMoiTruongThu)
+            {
+                await ThayMatKhauThuCuaTaiKhoanMauAsync(db, hashMacDinh, cancellationToken);
+            }
+
             await DongBoAnToanSauKhoiTaoAsync(db, cancellationToken);
             return;
         }
@@ -1537,6 +1563,45 @@ public static class DuLieuMauSeeder
         }
 
         await DongBoThongBaoKhieuNaiMauAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// Các tài khoản mẫu tạo cùng lượt dùng chung một bản băm. Nếu bản băm đó vẫn là mật khẩu thử
+    /// đã công khai thì thay bằng mật khẩu mới và thu hồi phiên đang mở.
+    /// Tài khoản quản trị do chủ hệ thống tự đổi nên không đụng tới.
+    /// </summary>
+    private static async Task ThayMatKhauThuCuaTaiKhoanMauAsync(
+        AppDbContext db,
+        string hashMoi,
+        CancellationToken cancellationToken)
+    {
+        var dsHashDungChung = await db.NguoiDungs
+            .GroupBy(n => n.MatKhauHash)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToListAsync(cancellationToken);
+        var dsHashThu = dsHashDungChung
+            .Where(h => XacThucService.XacMinhMatKhau(MatKhauThu, h))
+            .ToList();
+        if (dsHashThu.Count == 0)
+        {
+            return;
+        }
+
+        var dsTaiKhoan = (await db.NguoiDungs
+                .Where(n => dsHashThu.Contains(n.MatKhauHash))
+                .ToListAsync(cancellationToken))
+            .Where(n => n is not QuanTriVien)
+            .ToList();
+        foreach (var taiKhoan in dsTaiKhoan)
+        {
+            taiKhoan.MatKhauHash = hashMoi;
+        }
+
+        var dsId = dsTaiKhoan.Select(n => n.Id).ToList();
+        db.PhienDangNhaps.RemoveRange(
+            await db.PhienDangNhaps.Where(p => dsId.Contains(p.NguoiDungId)).ToListAsync(cancellationToken));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task DongBoAnToanSauKhoiTaoAsync(

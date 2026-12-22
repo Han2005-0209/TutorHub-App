@@ -245,7 +245,7 @@ if (args.Contains("--migrate", StringComparer.OrdinalIgnoreCase))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    await DuLieuMauSeeder.SeedAsync(db);
+    await DuLieuMauSeeder.SeedAsync(db, app.Environment.IsDevelopment());
     return;
 }
 
@@ -255,7 +255,7 @@ if (args.Contains("--reseed-full", StringComparer.OrdinalIgnoreCase))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    await DuLieuMauSeeder.LamMoiVaSeedBanDayDuAsync(db);
+    await DuLieuMauSeeder.LamMoiVaSeedBanDayDuAsync(db, app.Environment.IsDevelopment());
     return;
 }
 
@@ -275,7 +275,7 @@ if (app.Environment.IsDevelopment() || autoMigrateOnStartup || autoSeedOnStartup
 
         if ((app.Environment.IsDevelopment() || autoSeedOnStartup) && await db.Database.CanConnectAsync())
         {
-            await DuLieuMauSeeder.SeedAsync(db);
+            await DuLieuMauSeeder.SeedAsync(db, app.Environment.IsDevelopment());
         }
     }
     catch (Exception ex)
