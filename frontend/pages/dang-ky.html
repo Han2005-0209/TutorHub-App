@@ -38,6 +38,11 @@
             <label class="form-label" for="email">Email</label>
             <input id="email" name="email" type="email" required autocomplete="username" class="form-control" placeholder="ban@example.com" />
           </div>
+          <div id="nhom-sdt" class="form-group" hidden>
+            <label class="form-label" for="so-dien-thoai">Số điện thoại</label>
+            <input id="so-dien-thoai" name="soDienThoai" type="tel" autocomplete="tel" class="form-control" placeholder="0901234567" />
+            <p class="goi-y">TutorHub dùng số này để liên hệ khi duyệt hồ sơ.</p>
+          </div>
           <div class="form-group">
             <label class="form-label" for="mat-khau">Mật khẩu</label>
             <div class="o-mat-khau">
@@ -54,14 +59,17 @@
     <script type="module">
       import { api } from '/assets/js/api.js';
       import { layTrangChinhTheoVaiTro, luuPhienDangNhapDayDu } from '/assets/js/giao-dien.js';
-      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, lay, loiMatKhau } from '/assets/js/xac-thuc.js';
+      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, lay, loiMatKhau, loiSoDienThoai } from '/assets/js/xac-thuc.js';
 
       ganNutHienMatKhau();
       chuyenHuongNeuDaDangNhap();
 
       const form = lay('form-dang-ky');
       const capNhatVaiTro = () => {
-        lay('goi-y-gia-su').hidden = !lay('radio-gs').checked;
+        const laGiaSu = lay('radio-gs').checked;
+        lay('goi-y-gia-su').hidden = !laGiaSu;
+        lay('nhom-sdt').hidden = !laGiaSu;
+        lay('so-dien-thoai').required = laGiaSu;
       };
       if (new URLSearchParams(window.location.search).get('vaiTro') === 'GIA_SU') lay('radio-gs').checked = true;
       form.addEventListener('change', capNhatVaiTro);
@@ -71,19 +79,22 @@
         suKien.preventDefault();
         hienThongBao('');
         if (!form.reportValidity()) return;
+        const vaiTro = form.elements.vaiTro.value;
         const matKhau = lay('mat-khau').value;
-        const loi = loiMatKhau(matKhau);
+        const soDienThoai = vaiTro === 'GIA_SU' ? lay('so-dien-thoai').value.trim() : null;
+        const loiSdt = vaiTro === 'GIA_SU' ? loiSoDienThoai(soDienThoai) : '';
+        const loi = loiSdt || loiMatKhau(matKhau);
         if (loi) {
           hienThongBao(loi);
-          lay('mat-khau').focus();
+          lay(loiSdt ? 'so-dien-thoai' : 'mat-khau').focus();
           return;
         }
-        const vaiTro = form.elements.vaiTro.value;
         try {
           await chayVoiNut(lay('btn-submit'), 'Đang tạo tài khoản...', async () => {
             const { duLieu } = await api.post('/xac-thuc/dang-ky', {
               hoTen: lay('ho-ten').value.trim(),
               email: lay('email').value.trim(),
+              soDienThoai,
               matKhau,
               vaiTro,
             });

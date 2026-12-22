@@ -55,6 +55,12 @@ export function loiMatKhau(matKhau) {
   return dat ? '' : 'Mật khẩu cần ít nhất 8 ký tự, gồm cả chữ và số.';
 }
 
+/** Trả về thông báo lỗi, hoặc chuỗi rỗng nếu là số điện thoại Việt Nam hợp lệ (khớp luật của API). */
+export function loiSoDienThoai(so) {
+  const dat = /^(0|\+84)[0-9]{9}$/.test(so.replace(/[\s.-]/g, ''));
+  return dat ? '' : 'Số điện thoại chưa đúng, ví dụ 0901234567.';
+}
+
 /**
  * Màn hình nhập mã 6 số dùng chung (#form-ma, #o-ma, #loi-ma, #btn-xac-nhan-ma, #btn-gui-lai).
  * Nhập đủ 6 số thì tự kiểm tra. `kiemTra(ma)` và `guiLai()` ném lỗi nếu thất bại.

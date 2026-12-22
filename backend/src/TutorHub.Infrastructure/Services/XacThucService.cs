@@ -131,6 +131,13 @@ public sealed class XacThucService : IXacThucService
             throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Chỉ cho phép đăng ký vai trò Học sinh hoặc Gia sư.", 400);
         }
 
+        // Quản trị viên cần gọi được cho gia sư khi duyệt hồ sơ; học sinh có thể bổ sung số sau
+        var soDienThoai = Regex.Replace(yeuCau.SoDienThoai ?? string.Empty, @"[\s.\-]", string.Empty);
+        if (yeuCau.VaiTro == VaiTro.GIA_SU && !Regex.IsMatch(soDienThoai, @"^(0|\+84)[0-9]{9}$"))
+        {
+            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Gia sư cần nhập số điện thoại hợp lệ, ví dụ 0901234567.", 400);
+        }
+
         KiemTraDoManhMatKhau(yeuCau.MatKhau);
 
         var emailChuan = yeuCau.Email.Trim().ToLowerInvariant();
@@ -154,7 +161,7 @@ public sealed class XacThucService : IXacThucService
                 Email = emailChuan,
                 MatKhauHash = hash,
                 HoTen = yeuCau.HoTen.Trim(),
-                SoDienThoai = string.IsNullOrWhiteSpace(yeuCau.SoDienThoai) ? null : yeuCau.SoDienThoai.Trim(),
+                SoDienThoai = soDienThoai,
                 KhuVuc = string.IsNullOrWhiteSpace(yeuCau.KhuVuc) ? null : yeuCau.KhuVuc.Trim(),
                 TrangThai = TrangThaiNguoiDung.HOAT_DONG,
                 XacThucEmailLuc = null,
