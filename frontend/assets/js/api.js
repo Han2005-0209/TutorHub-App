@@ -236,7 +236,9 @@ export async function goiApi(duongDan, tuyChon = {}) {
           headers,
           body,
         });
-        if (lan < soLanToiDa && (phanHoi.status === 502 || phanHoi.status === 503 || phanHoi.status === 504)) {
+        // Lỗi dạng JSON là do chính API trả về (ví dụ gửi email thất bại), tức máy chủ đã thức: báo ngay, không thử lại
+        const laLoiCuaApi = (phanHoi.headers.get('content-type') || '').includes('application/json');
+        if (lan < soLanToiDa && !laLoiCuaApi && [502, 503, 504].includes(phanHoi.status)) {
           if (!laLocal && !daBatBanner) {
             daBatBanner = true;
             soRequestDangChoThucDay += 1;

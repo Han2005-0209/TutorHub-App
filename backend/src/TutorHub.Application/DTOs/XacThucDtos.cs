@@ -23,10 +23,18 @@ public sealed record XacThucEmailYeuCauDto(
 public sealed record QuenMatKhauYeuCauDto(
     string Email);
 
+public sealed record KiemTraMaDatLaiYeuCauDto(
+    string Email,
+    string Ma);
+
+/// <summary>Phiếu dùng một lần, chỉ cấp sau khi mã trong email được xác nhận đúng.</summary>
+public sealed record PhieuDatLaiMatKhauDto(
+    string Token,
+    int ThoiGianHetHanPhut);
+
 public sealed record DatLaiMatKhauYeuCauDto(
     string Token,
-    string MatKhauMoi,
-    string? Email = null);
+    string MatKhauMoi);
 
 public sealed record KetQuaGuiEmailOtpDto(
     bool DaGui,

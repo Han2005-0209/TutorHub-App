@@ -23,6 +23,8 @@ public sealed class XacThucService : IXacThucService
     private const int SoLanSaiMatKhauToiDa = 5;
     private const int SoLanSaiOtpToiDa = 5;
     private const int PhutHetHanOtp = 15;
+    private const int PhutHetHanPhieuDatLai = 10;
+    private const string TienToPhieuDatLai = "PHIEU_DAT_LAI:";
     private const int SoNgayGiuPhien = 7;
     private const int CooldownGuiEmailGiay = 60;
     private static readonly TimeSpan ThoiGianTamKhoa = TimeSpan.FromMinutes(15);
@@ -461,30 +463,60 @@ public sealed class XacThucService : IXacThucService
             CooldownGiay: CooldownGuiEmailGiay);
     }
 
+    public async Task<PhieuDatLaiMatKhauDto> KiemTraMaDatLaiAsync(KiemTraMaDatLaiYeuCauDto yeuCau, CancellationToken cancellationToken = default)
+    {
+        var email = (yeuCau.Email ?? string.Empty).Trim().ToLowerInvariant();
+        var ma = (yeuCau.Ma ?? string.Empty).Trim();
+        if (!email.Contains('@') || ma.Length == 0)
+        {
+            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Vui lòng nhập mã 6 chữ số trong email.", 400);
+        }
+
+        var nguoiDungId = await KiemTraVaTieuThuOtpAsync(
+            $"DAT_LAI_MAT_KHAU:{email}", ma, "Mã không đúng hoặc đã hết hạn.", cancellationToken);
+
+        // Mã đã dùng xong; từ đây chỉ phiếu này mới đặt được mật khẩu mới. CSDL chỉ giữ bản băm của phiếu.
+        var phieu = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var phieuBam = BamSha256(phieu);
+        _db.MaOtps.Add(new MaOtp
+        {
+            Khoa = TienToPhieuDatLai + phieuBam,
+            NguoiDungId = nguoiDungId,
+            MaHash = phieuBam,
+            HetHanLuc = DateTime.UtcNow.AddMinutes(PhutHetHanPhieuDatLai)
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new PhieuDatLaiMatKhauDto(phieu, PhutHetHanPhieuDatLai);
+    }
+
     public async Task DatLaiMatKhauAsync(DatLaiMatKhauYeuCauDto yeuCau, CancellationToken cancellationToken = default)
     {
         KiemTraDoManhMatKhau(yeuCau.MatKhauMoi);
 
-        var ma = (yeuCau.Token ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(ma))
-        {
-            throw new LoiUngDungException("TOKEN_KHONG_HOP_LE", "Vui lòng nhập mã khôi phục 6 chữ số từ hộp thư.", 400);
-        }
+        var khoa = TienToPhieuDatLai + BamSha256((yeuCau.Token ?? string.Empty).Trim());
+        var bayGio = DateTime.UtcNow;
+        var nguoiDungId = await _db.MaOtps
+            .Where(x => x.Khoa == khoa && x.HetHanLuc > bayGio)
+            .Select(x => (Guid?)x.NguoiDungId)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(yeuCau.Email) || !yeuCau.Email.Contains('@'))
+        // Phiếu chỉ dùng được một lần, kể cả khi hai yêu cầu đến cùng lúc
+        if (nguoiDungId is null
+            || await _db.MaOtps.Where(x => x.Khoa == khoa).ExecuteDeleteAsync(cancellationToken) == 0)
         {
-            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Vui lòng nhập địa chỉ email tài khoản cần đặt lại mật khẩu.", 400);
+            throw new LoiUngDungException("PHIEN_DAT_LAI_HET_HAN", "Phiên đặt lại mật khẩu đã hết hạn. Vui lòng lấy mã mới.", 400);
         }
-
-        var khoa = $"DAT_LAI_MAT_KHAU:{yeuCau.Email.Trim().ToLowerInvariant()}";
-        var userId = await KiemTraVaTieuThuOtpAsync(khoa, ma, "Mã khôi phục mật khẩu không chính xác hoặc đã hết hạn.", cancellationToken);
 
         var nguoiDung = await _db.NguoiDungs
-            .FirstOrDefaultAsync(x => x.Id == userId, cancellationToken)
-            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy người dùng.", 404);
+            .FirstOrDefaultAsync(x => x.Id == nguoiDungId && x.TrangThai == TrangThaiNguoiDung.HOAT_DONG, cancellationToken)
+            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Tài khoản này hiện không thể đặt lại mật khẩu.", 404);
 
         nguoiDung.DoiMatKhau(BamMatKhau(yeuCau.MatKhauMoi));
         await _db.SaveChangesAsync(cancellationToken);
+        await _db.MaOtps
+            .Where(x => x.NguoiDungId == nguoiDung.Id && x.Khoa.StartsWith(TienToPhieuDatLai))
+            .ExecuteDeleteAsync(cancellationToken);
         await DangXuatAsync(nguoiDung.Id, cancellationToken);
     }
 
@@ -775,7 +807,7 @@ public sealed class XacThucService : IXacThucService
 
             throw new LoiUngDungException(
                 "TOKEN_KHONG_HOP_LE",
-                $"{thongBaoLoi} (Còn {SoLanSaiOtpToiDa - otp.SoLanThu} lần thử).",
+                $"{thongBaoLoi} Còn {SoLanSaiOtpToiDa - otp.SoLanThu} lần thử.",
                 400);
         }
 

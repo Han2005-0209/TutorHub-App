@@ -5,377 +5,82 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/assets/img/icon-192.svg" />
     <link rel="stylesheet" href="/assets/css/main.css" />
+    <link rel="stylesheet" href="/assets/css/xac-thuc.css" />
     <title>Đăng nhập — TutorHub</title>
   </head>
   <body class="theme-user">
-    <div id="khung-header"></div>
+    <main class="trang-xac-thuc">
+      <a class="thuong-hieu" href="/index.html">
+        <img src="/assets/img/icon-192.svg" alt="" width="34" height="34" />
+        <span>TutorHub</span>
+      </a>
 
-    <main id="noi-dung-chinh" class="container" style="padding: 2.5rem 1.25rem 3.5rem; max-width: 920px">
-      <div class="grid-2" style="gap: 1.5rem; align-items: start">
-        <!-- Cột trái: Form đăng nhập chính -->
-        <div class="card" style="border-radius: var(--th-radius-xl); padding: 2rem">
-          <div id="hop-thong-bao" style="display: none"></div>
-
-          <div id="khung-dang-nhap">
-          <div style="margin-bottom: 1.4rem">
-            <h1 style="margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em">Đăng nhập TutorHub</h1>
-            <p style="margin: 0.35rem 0 0; color: var(--th-text-muted); font-size: 0.87rem">
-              Hệ thống tự động đưa bạn vào đúng không gian làm việc theo vai trò: Cổng Học sinh, Cổng Gia sư hoặc Quản trị viên.
-            </p>
+      <div class="card the-xac-thuc">
+        <div id="hop-thong-bao" role="alert" hidden></div>
+        <h1>Đăng nhập</h1>
+        <form id="form-dang-nhap">
+          <div class="form-group">
+            <label class="form-label" for="email">Email</label>
+            <input id="email" name="email" type="email" required autocomplete="username" class="form-control" placeholder="ban@example.com" />
           </div>
-
-          <form id="form-dang-nhap">
-            <div class="form-group">
-              <label class="form-label" for="email">Địa chỉ email</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autocomplete="email"
-                class="form-control"
-                placeholder="ban@example.com"
-              />
+          <div class="form-group">
+            <div class="hang-nhan">
+              <label class="form-label" for="mat-khau">Mật khẩu</label>
+              <a id="link-quen-mk" class="nut-lien-ket" href="/pages/quen-mat-khau.html">Quên mật khẩu?</a>
             </div>
-
-            <div class="form-group">
-              <div style="display: flex; justify-content: space-between; align-items: baseline">
-                <label class="form-label" for="mat-khau">Mật khẩu</label>
-                <button
-                  id="btn-mo-quen-mk"
-                  type="button"
-                  style="background: none; border: none; color: var(--th-blush-text); cursor: pointer; font-weight: 600; font-size: 0.78rem; padding: 0; font-family: inherit"
-                >
-                  Quên mật khẩu?
-                </button>
-              </div>
-              <input
-                id="mat-khau"
-                name="matKhau"
-                type="password"
-                required
-                autocomplete="current-password"
-                class="form-control"
-                placeholder="Nhập mật khẩu của bạn"
-              />
-            </div>
-
-            <button id="btn-submit" type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.4rem">
-              Đăng nhập
-            </button>
-          </form>
-
-          <p style="margin: 1.25rem 0 0; text-align: center; font-size: 0.85rem; color: var(--th-text-muted)">
-            Chưa có tài khoản?
-            <a href="/pages/dang-ky.html" style="color: var(--th-blush-text); font-weight: 600; text-decoration: none">Đăng ký ngay</a>
-          </p>
-          </div>
-
-          <!-- Màn hình riêng: Quên / Đặt lại mật khẩu qua Email OTP (mở bằng #quen-mat-khau) -->
-          <div id="khung-quen-mk" style="display: none">
-            <button
-              id="btn-ve-dang-nhap"
-              type="button"
-              style="background: none; border: none; color: var(--th-blush-text); cursor: pointer; font-weight: 600; font-size: 0.82rem; padding: 0; margin-bottom: 0.9rem; font-family: inherit"
-            >
-              ← Quay lại đăng nhập
-            </button>
-            <!-- Bước 1: tìm tài khoản -->
-            <form id="buoc-tim-tk">
-              <div style="font-size: 0.78rem; font-weight: 700; color: var(--th-text-muted)">Bước 1/2</div>
-              <h1 style="margin: 0.15rem 0 0.35rem; font-size: 1.5rem">Tìm tài khoản của bạn</h1>
-              <p style="margin: 0 0 1.1rem; font-size: 0.86rem; color: var(--th-text-muted)">
-                Nhập email bạn đã đăng ký. Nếu tìm thấy, TutorHub gửi mã xác thực tới email đó.
-              </p>
-              <div class="form-group">
-                <label class="form-label" for="inp-email-quen">Email tài khoản</label>
-                <input id="inp-email-quen" type="email" required autocomplete="email" class="form-control" placeholder="ban@example.com" />
-              </div>
-              <button id="btn-tim-tk" type="submit" class="btn btn-primary btn-lg" style="width: 100%">Tìm tài khoản</button>
-              <p id="goi-y-dang-ky" style="display: none; margin: 1rem 0 0; text-align: center; font-size: 0.85rem; color: var(--th-text-muted)">
-                Chưa từng đăng ký?
-                <a href="/pages/dang-ky.html" style="color: var(--th-blush-text); font-weight: 600; text-decoration: none">Tạo tài khoản</a>
-              </p>
-            </form>
-            <!-- Bước 2: xác thực và đặt mật khẩu mới -->
-            <form id="buoc-xac-thuc" style="display: none">
-              <div style="font-size: 0.78rem; font-weight: 700; color: var(--th-text-muted)">Bước 2/2</div>
-              <h1 style="margin: 0.15rem 0 0.35rem; font-size: 1.5rem">Xác thực và đặt mật khẩu mới</h1>
-              <p style="margin: 0 0 1.1rem; font-size: 0.86rem; color: var(--th-text-muted)">
-                Mã đã gửi tới <strong id="nhan-email-quen" style="overflow-wrap: anywhere"></strong>.
-                <button
-                  id="btn-doi-email-quen"
-                  type="button"
-                  style="background: none; border: none; color: var(--th-blush-text); cursor: pointer; font-weight: 600; font-size: inherit; padding: 0; font-family: inherit"
-                >
-                  Dùng email khác
-                </button>
-              </p>
-              <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: baseline">
-                  <label class="form-label" for="inp-token-mk">Mã 6 chữ số</label>
-                  <button
-                    id="btn-gui-lai-ma"
-                    type="button"
-                    style="background: none; border: none; color: var(--th-blush-text); cursor: pointer; font-weight: 600; font-size: 0.78rem; padding: 0; font-family: inherit"
-                  >
-                    Gửi lại mã
-                  </button>
-                </div>
-                <input
-                  id="inp-token-mk"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  maxlength="6"
-                  class="form-control"
-                  placeholder="000000"
-                  style="letter-spacing: 0.2em; font-weight: 700"
-                />
-                <p style="margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--th-text-muted)">Chưa thấy mã? Hãy xem cả mục Thư rác.</p>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="inp-mk-moi">Mật khẩu mới (ít nhất 8 ký tự, gồm chữ và số)</label>
-                <input id="inp-mk-moi" type="password" required autocomplete="new-password" class="form-control" placeholder="Nhập mật khẩu mới" />
-              </div>
-              <button id="btn-xac-nhan-dat-lai" type="submit" class="btn btn-primary btn-lg" style="width: 100%">Đặt lại mật khẩu</button>
-            </form>
-          </div>
-        </div>
-
-        <!-- Cột phải: Giới thiệu 3 không gian làm việc theo vai trò -->
-        <aside class="card" style="border-radius: var(--th-radius-xl); padding: 1.65rem; background: #ffffff">
-          <div style="margin-bottom: 1rem">
-            <span class="badge" style="background: var(--th-blush-soft); color: var(--th-blush-text); border: 1px solid var(--th-blush-border)">Phân quyền theo vai trò</span>
-            <h2 style="margin: 0.5rem 0 0; font-size: 1.12rem; font-weight: 800">3 cổng làm việc chuyên biệt</h2>
-            <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--th-text-muted)">
-              Sau khi xác thực thành công, hệ thống tự động chuyển hướng tới không gian làm việc tương ứng với tài khoản của bạn:
-            </p>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 0.65rem">
-            <div class="demo-role-card tone-rose" style="cursor: default">
-              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: var(--th-blush-text)">Cổng Học sinh</strong>
-                <span class="badge" style="background: var(--th-blush-soft); color: var(--th-blush-text); border: 1px solid var(--th-blush-border)">Học sinh</span>
-              </div>
-              <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Tìm gia sư theo bản đồ bán kính, đặt lịch học lẻ hoặc định kỳ, nạp ví VietQR, vào phòng học trực tuyến và đánh giá buổi học.
-              </span>
-            </div>
-
-            <div class="demo-role-card tone-blue" style="cursor: default">
-              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: var(--th-tutor-text)">Cổng Gia sư</strong>
-                <span class="badge badge-info">Gia sư</span>
-              </div>
-              <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Quản lý hồ sơ chuyên môn, giấy tờ bằng cấp, cấu hình lịch rảnh, nhận lớp kèm cảnh báo di chuyển, đối soát sổ cái và rút thu nhập.
-              </span>
-            </div>
-
-            <div class="demo-role-card tone-indigo" style="cursor: default">
-              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
-                <strong style="font-size: 0.9rem; color: #4338ca">Cổng Quản trị hệ thống</strong>
-                <span class="badge" style="background: #eef2ff; color: #4338ca">Quản trị viên</span>
-              </div>
-              <span style="font-size: 0.78rem; color: var(--th-text-muted)">
-                Thống kê doanh thu đa kỳ, xét duyệt giấy tờ gia sư, quản lý môn học &amp; mã giảm giá, duyệt chi trả rút tiền và phân xử khiếu nại.
-              </span>
+            <div class="o-mat-khau">
+              <input id="mat-khau" name="matKhau" type="password" required autocomplete="current-password" class="form-control" />
             </div>
           </div>
-        </aside>
+          <button id="btn-submit" type="submit" class="btn btn-primary btn-lg">Đăng nhập</button>
+        </form>
+        <p class="chan-the">Chưa có tài khoản? <a class="nut-lien-ket" href="/pages/dang-ky.html">Đăng ký</a></p>
       </div>
     </main>
 
-    <div id="khung-footer"></div>
-
     <script type="module">
       import { api } from '/assets/js/api.js';
-      import {
-        escapeHtml,
-        layTrangChinhTheoVaiTro,
-        luuPhienDangNhapDayDu,
-        renderFooter,
-        renderHeader,
-      } from '/assets/js/giao-dien.js';
+      import { layTrangChinhTheoVaiTro, luuPhienDangNhapDayDu } from '/assets/js/giao-dien.js';
+      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, lay } from '/assets/js/xac-thuc.js';
 
-      renderHeader('#khung-header');
-      renderFooter('#khung-footer');
+      // Đường dẫn cũ của màn hình quên mật khẩu
+      if (window.location.hash === '#quen-mat-khau') window.location.replace('/pages/quen-mat-khau.html');
 
-      const form = document.getElementById('form-dang-nhap');
-      const inpEmail = document.getElementById('email');
-      const inpPass = document.getElementById('mat-khau');
-      const btnSubmit = document.getElementById('btn-submit');
-      const hopThongBao = document.getElementById('hop-thong-bao');
+      ganNutHienMatKhau();
+      chuyenHuongNeuDaDangNhap();
 
-      function hienThongBao(noiDung, loai = 'danger') {
-        hopThongBao.style.display = 'block';
-        hopThongBao.className = `alert alert-${loai}`;
-        hopThongBao.innerHTML = escapeHtml(noiDung);
+      const oEmail = lay('email');
+      const oMatKhau = lay('mat-khau');
+
+      // Vừa đặt lại mật khẩu xong: điền sẵn email để đăng nhập ngay
+      const emailVuaDatLai = sessionStorage.getItem('tutorhub_email_vua_dat_lai');
+      if (emailVuaDatLai) {
+        sessionStorage.removeItem('tutorhub_email_vua_dat_lai');
+        oEmail.value = emailVuaDatLai;
+        hienThongBao('Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.', 'success');
+        oMatKhau.focus();
       }
 
-      document.querySelectorAll('.btn-demo-acc').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          inpEmail.value = btn.dataset.email || '';
-          inpPass.value = btn.dataset.pass || '';
-          inpEmail.focus();
-        });
+      // Mang email đang gõ sang màn hình quên mật khẩu để khỏi nhập lại
+      lay('link-quen-mk').addEventListener('click', () => {
+        sessionStorage.setItem('tutorhub_email_quen_mk', oEmail.value.trim());
       });
 
-      form?.addEventListener('submit', async (suKien) => {
+      lay('form-dang-nhap').addEventListener('submit', async (suKien) => {
         suKien.preventDefault();
-        hopThongBao.style.display = 'none';
-        btnSubmit.disabled = true;
-        btnSubmit.textContent = 'Đang xác thực...';
-
+        hienThongBao('');
         try {
-          const phanHoi = await api.post('/xac-thuc/dang-nhap', {
-            email: inpEmail.value.trim(),
-            matKhau: inpPass.value,
+          await chayVoiNut(lay('btn-submit'), 'Đang đăng nhập...', async () => {
+            const { duLieu } = await api.post('/xac-thuc/dang-nhap', {
+              email: oEmail.value.trim(),
+              matKhau: oMatKhau.value,
+            });
+            luuPhienDangNhapDayDu(duLieu);
+            window.location.href = layTrangChinhTheoVaiTro(duLieu.nguoiDung.vaiTro);
           });
-
-          const duLieu = phanHoi?.duLieu;
-          luuPhienDangNhapDayDu(duLieu);
-          window.location.href = layTrangChinhTheoVaiTro(duLieu?.nguoiDung?.vaiTro);
-        } catch (loi) {
-          hienThongBao(loi.message || 'Đăng nhập thất bại.', 'danger');
-        } finally {
-          btnSubmit.disabled = false;
-          btnSubmit.textContent = 'Đăng nhập';
-        }
-      });
-
-      const lay = (id) => document.getElementById(id);
-      const khungDangNhap = lay('khung-dang-nhap');
-      const khungQuen = lay('khung-quen-mk');
-      const buocTimTk = lay('buoc-tim-tk');
-      const buocXacThuc = lay('buoc-xac-thuc');
-      const inpEmailQuen = lay('inp-email-quen');
-      const btnTimTk = lay('btn-tim-tk');
-      const btnGuiLai = lay('btn-gui-lai-ma');
-      let timerGuiLai = null;
-      let emailDangKhoiPhuc = '';
-
-      function batDauDemNguocGuiLai(giay = 60) {
-        let con = giay;
-        const capNhat = () => {
-          btnGuiLai.disabled = con > 0;
-          btnGuiLai.style.opacity = con > 0 ? '0.55' : '1';
-          btnGuiLai.textContent = con > 0 ? `Gửi lại mã (${con}s)` : 'Gửi lại mã';
-          if (con <= 0) clearInterval(timerGuiLai);
-          con -= 1;
-        };
-        clearInterval(timerGuiLai);
-        capNhat();
-        timerGuiLai = setInterval(capNhat, 1000);
-      }
-
-      function hienBuocQuenMk(laXacThuc) {
-        buocTimTk.style.display = laXacThuc ? 'none' : 'block';
-        buocXacThuc.style.display = laXacThuc ? 'block' : 'none';
-        lay('goi-y-dang-ky').style.display = 'none';
-        (laXacThuc ? lay('inp-token-mk') : inpEmailQuen).focus();
-      }
-
-      /** Mỗi lúc chỉ hiện một màn hình; dùng #quen-mat-khau để nút Quay lại của trình duyệt hoạt động đúng. */
-      function hienManHinhTheoUrl() {
-        const laQuenMk = window.location.hash === '#quen-mat-khau';
-        khungDangNhap.style.display = laQuenMk ? 'none' : 'block';
-        khungQuen.style.display = laQuenMk ? 'block' : 'none';
-        hopThongBao.style.display = 'none';
-        if (laQuenMk) {
-          if (!inpEmailQuen.value) inpEmailQuen.value = inpEmail.value.trim();
-          hienBuocQuenMk(false);
-        }
-        window.scrollTo({ top: 0 });
-      }
-
-      function veDangNhap() {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        hienManHinhTheoUrl();
-      }
-
-      async function guiMaKhoiPhuc(email) {
-        const res = await api.post('/xac-thuc/quen-mat-khau', { email });
-        batDauDemNguocGuiLai(res?.duLieu?.cooldownGiay || 60);
-        return res?.duLieu?.thongBao || 'Đã gửi mã 6 chữ số tới email của bạn.';
-      }
-
-      lay('btn-mo-quen-mk').addEventListener('click', () => {
-        window.location.hash = 'quen-mat-khau';
-      });
-      lay('btn-ve-dang-nhap').addEventListener('click', veDangNhap);
-      lay('btn-doi-email-quen').addEventListener('click', () => {
-        hopThongBao.style.display = 'none';
-        hienBuocQuenMk(false);
-      });
-      window.addEventListener('hashchange', hienManHinhTheoUrl);
-      hienManHinhTheoUrl();
-
-      buocTimTk.addEventListener('submit', async (suKien) => {
-        suKien.preventDefault();
-        const email = inpEmailQuen.value.trim();
-        hopThongBao.style.display = 'none';
-        // Vừa gửi mã cho chính email này: quay lại bước nhập mã, không gửi thêm
-        if (email === emailDangKhoiPhuc && btnGuiLai.disabled) {
-          hienBuocQuenMk(true);
-          return;
-        }
-        btnTimTk.disabled = true;
-        btnTimTk.textContent = 'Đang tìm...';
-        try {
-          const thongBao = await guiMaKhoiPhuc(email);
-          emailDangKhoiPhuc = email;
-          lay('nhan-email-quen').textContent = email;
-          lay('inp-token-mk').value = '';
-          hienBuocQuenMk(true);
-          hienThongBao(`Đã tìm thấy tài khoản. ${thongBao}`, 'success');
         } catch (err) {
-          hienThongBao(err.message || 'Không thể tìm tài khoản lúc này.', 'danger');
-          lay('goi-y-dang-ky').style.display = err.ma === 'KHONG_TIM_THAY_TAI_KHOAN' ? 'block' : 'none';
-        } finally {
-          btnTimTk.disabled = false;
-          btnTimTk.textContent = 'Tìm tài khoản';
-        }
-      });
-
-      btnGuiLai.addEventListener('click', async () => {
-        btnGuiLai.disabled = true;
-        try {
-          hienThongBao(await guiMaKhoiPhuc(emailDangKhoiPhuc), 'success');
-          lay('inp-token-mk').value = '';
-        } catch (err) {
-          hienThongBao(err.message || 'Không thể gửi lại mã lúc này.', 'danger');
-          btnGuiLai.disabled = false;
-        }
-      });
-
-      buocXacThuc.addEventListener('submit', async (suKien) => {
-        suKien.preventDefault();
-        const token = lay('inp-token-mk').value.trim();
-        if (!/^\d{6}$/.test(token)) {
-          hienThongBao('Vui lòng nhập đủ mã 6 chữ số trong email.', 'warning');
-          return;
-        }
-        const btnDatLai = lay('btn-xac-nhan-dat-lai');
-        btnDatLai.disabled = true;
-        try {
-          await api.post('/xac-thuc/dat-lai-mat-khau', {
-            email: emailDangKhoiPhuc,
-            token,
-            matKhauMoi: lay('inp-mk-moi').value,
-          });
-          inpEmail.value = emailDangKhoiPhuc;
-          inpPass.value = '';
-          emailDangKhoiPhuc = '';
-          buocXacThuc.reset();
-          veDangNhap();
-          hienThongBao('Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.', 'success');
-        } catch (err) {
-          hienThongBao(err.message || 'Không thể đặt lại mật khẩu.', 'danger');
-        } finally {
-          btnDatLai.disabled = false;
+          hienThongBao(err.message || 'Đăng nhập thất bại.');
+          oMatKhau.select();
         }
       });
     </script>

@@ -14,6 +14,8 @@ public interface IXacThucService
     Task<NguoiDungHienTaiDto> XacThucEmailAsync(Guid? nguoiDungId, string token, CancellationToken cancellationToken = default);
     Task<KetQuaGuiEmailOtpDto> GuiLaiXacThucEmailAsync(Guid nguoiDungId, CancellationToken cancellationToken = default);
     Task<KetQuaGuiEmailOtpDto> QuenMatKhauAsync(string email, CancellationToken cancellationToken = default);
+    /// <summary>Kiểm tra mã 6 số trong email; đúng thì đổi lấy phiếu dùng một lần để đặt mật khẩu mới.</summary>
+    Task<PhieuDatLaiMatKhauDto> KiemTraMaDatLaiAsync(KiemTraMaDatLaiYeuCauDto yeuCau, CancellationToken cancellationToken = default);
     Task DatLaiMatKhauAsync(DatLaiMatKhauYeuCauDto yeuCau, CancellationToken cancellationToken = default);
 
     Task<NguoiDungHienTaiDto> LayThongTinToiAsync(Guid nguoiDungId, CancellationToken cancellationToken = default);

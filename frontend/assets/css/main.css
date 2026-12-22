@@ -2190,32 +2190,8 @@ body.portal-body:has(.portal-hoc-sinh) {
 }
 
 /* Role Quick Picker on Login */
-.demo-role-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 11px;
-  border: 1px solid var(--th-border);
-  background: #ffffff;
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-  transition: all 0.15s ease;
-}
 
-.demo-role-card:hover {
-  border-color: var(--th-primary);
-  background: #f8fafc;
-  transform: translateY(-1px);
-}
 
-.demo-role-card.tone-rose { border-left: 3px solid var(--th-blush); }
-.demo-role-card.tone-blue { border-left: 3px solid var(--th-tutor); }
-.demo-role-card.tone-emerald { border-left: 3px solid var(--th-emerald); }
-.demo-role-card.tone-amber { border-left: 3px solid var(--th-amber); }
-.demo-role-card.tone-indigo { border-left: 3px solid #6366f1; }
 
 /* ── Hero Card tinh tế (giống bản EdTech chuẩn) ── */
 .hero-card {
@@ -3923,10 +3899,6 @@ textarea.form-control {
   height: 36px;
 }
 
-.demo-role-card {
-  min-height: 84px;
-  justify-content: center;
-}
 
 #khung-checklist {
   min-height: 0;

@@ -95,6 +95,16 @@ public sealed class XacThucController : ControllerBase
         return Ok(new PhanHoiApi<KetQuaGuiEmailOtpDto>(kq));
     }
 
+    [HttpPost("kiem-tra-ma-dat-lai")]
+    [AllowAnonymous]
+    public async Task<ActionResult<PhanHoiApi<PhieuDatLaiMatKhauDto>>> KiemTraMaDatLai(
+        [FromBody] KiemTraMaDatLaiYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        var phieu = await _xacThucService.KiemTraMaDatLaiAsync(yeuCau, cancellationToken);
+        return Ok(new PhanHoiApi<PhieuDatLaiMatKhauDto>(phieu));
+    }
+
     [HttpPost("dat-lai-mat-khau")]
     [AllowAnonymous]
     public async Task<ActionResult<PhanHoiApi<object>>> DatLaiMatKhau(

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/assets/img/icon-192.svg" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <link rel="stylesheet" href="/assets/css/xac-thuc.css" />
+    <title>Xác thực email — TutorHub</title>
+  </head>
+  <body class="theme-user">
+    <main class="trang-xac-thuc">
+      <a class="thuong-hieu" href="/index.html">
+        <img src="/assets/img/icon-192.svg" alt="" width="34" height="34" />
+        <span>TutorHub</span>
+      </a>
+
+      <div class="card the-xac-thuc">
+        <div id="hop-thong-bao" role="alert" hidden></div>
+        <section>
+          <h1>Xác thực email</h1>
+          <p class="mo-ta">Mã đã gửi tới <strong id="nhan-email"></strong> và có hiệu lực 15 phút.</p>
+          <form id="form-ma" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="o-ma">Mã 6 chữ số</label>
+              <input id="o-ma" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="form-control o-ma" aria-describedby="loi-ma" />
+              <p id="loi-ma" class="loi-o" role="alert"></p>
+            </div>
+            <button id="btn-xac-nhan-ma" type="submit" class="btn btn-primary btn-lg">Xác nhận</button>
+          </form>
+          <p class="chan-the">
+            Chưa nhận được mã? Hãy xem cả mục Thư rác.<br />
+            <button id="btn-gui-lai" type="button" class="nut-lien-ket">Gửi lại mã</button>
+          </p>
+          <p class="chan-the"><a id="link-de-sau" class="nut-lien-ket" href="/index.html">Để sau, vào TutorHub</a></p>
+        </section>
+      </div>
+    </main>
+
+    <script type="module">
+      import { api, layAccessTokenConHan } from '/assets/js/api.js';
+      import { layNguoiDungHienTai, layTrangChinhTheoVaiTro, luuNguoiDungHienTai } from '/assets/js/giao-dien.js';
+      import { khoiTaoNhapMa, lay } from '/assets/js/xac-thuc.js';
+
+      const nguoiDung = layNguoiDungHienTai();
+      if (!nguoiDung || !(await layAccessTokenConHan())) {
+        window.location.replace('/pages/dang-nhap.html');
+      } else if (nguoiDung.daXacThucEmail) {
+        window.location.replace(layTrangChinhTheoVaiTro(nguoiDung.vaiTro));
+      } else {
+        const trangChinh = layTrangChinhTheoVaiTro(nguoiDung.vaiTro);
+        lay('nhan-email').textContent = nguoiDung.email;
+        lay('link-de-sau').href = trangChinh;
+
+        khoiTaoNhapMa({
+          async guiLai() {
+            const { duLieu } = await api.post('/xac-thuc/gui-lai-xac-thuc', {});
+            return duLieu.cooldownGiay;
+          },
+          async kiemTra(ma) {
+            const { duLieu } = await api.post('/xac-thuc/xac-thuc-email', { token: ma });
+            luuNguoiDungHienTai(duLieu);
+            sessionStorage.setItem('tutorhub_flash_toast', 'Email của bạn đã được xác thực.');
+            window.location.replace(trangChinh);
+          },
+        }).batDau(60);
+      }
+    </script>
+  </body>
+</html>
