@@ -34,19 +34,20 @@
           </div>
           <button id="btn-submit" type="submit" class="btn btn-primary btn-lg">Đăng nhập</button>
         </form>
-        <p class="chan-the">Chưa có tài khoản? <a class="nut-lien-ket" href="/pages/dang-ky.html">Đăng ký</a></p>
+        <p class="chan-the">Chưa có tài khoản? <a id="link-dang-ky" class="nut-lien-ket" href="/pages/dang-ky.html">Đăng ký</a></p>
       </div>
     </main>
 
     <script type="module">
       import { api } from '/assets/js/api.js';
-      import { layTrangChinhTheoVaiTro, luuPhienDangNhapDayDu } from '/assets/js/giao-dien.js';
-      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, lay } from '/assets/js/xac-thuc.js';
+      import { luuPhienDangNhapDayDu } from '/assets/js/giao-dien.js';
+      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, kemTiepTuc, lay, trangSauDangNhap } from '/assets/js/xac-thuc.js';
 
       // Đường dẫn cũ của màn hình quên mật khẩu
       if (window.location.hash === '#quen-mat-khau') window.location.replace('/pages/quen-mat-khau.html');
 
       ganNutHienMatKhau();
+      lay('link-dang-ky').href = kemTiepTuc('/pages/dang-ky.html');
       chuyenHuongNeuDaDangNhap();
 
       const oEmail = lay('email');
@@ -76,7 +77,7 @@
               matKhau: oMatKhau.value,
             });
             luuPhienDangNhapDayDu(duLieu);
-            window.location.href = layTrangChinhTheoVaiTro(duLieu.nguoiDung.vaiTro);
+            window.location.href = trangSauDangNhap(duLieu.nguoiDung.vaiTro);
           });
         } catch (err) {
           hienThongBao(err.message || 'Đăng nhập thất bại.');

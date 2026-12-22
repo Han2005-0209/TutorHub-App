@@ -370,6 +370,7 @@
         layNguoiDungHienTai,
         dongBoNguoiDungTuApi,
         layTrangChinhTheoVaiTro,
+        moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
       import { layNhanVaiTro } from '/assets/js/trang-thai.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
@@ -1235,7 +1236,7 @@
             ev.stopPropagation();
             const user = layNguoiDungHienTai();
             if (!user) {
-              window.location.href = '/pages/dang-nhap.html';
+              moTrangDangNhap();
               return;
             }
             if (user.vaiTro !== 'HOC_SINH') {

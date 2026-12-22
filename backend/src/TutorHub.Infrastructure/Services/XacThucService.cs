@@ -132,11 +132,7 @@ public sealed class XacThucService : IXacThucService
         }
 
         // Quản trị viên cần gọi được cho gia sư khi duyệt hồ sơ; học sinh có thể bổ sung số sau
-        var soDienThoai = Regex.Replace(yeuCau.SoDienThoai ?? string.Empty, @"[\s.\-]", string.Empty);
-        if (yeuCau.VaiTro == VaiTro.GIA_SU && !Regex.IsMatch(soDienThoai, @"^(0|\+84)[0-9]{9}$"))
-        {
-            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Gia sư cần nhập số điện thoại hợp lệ, ví dụ 0901234567.", 400);
-        }
+        var soDienThoai = SoDienThoaiVietNam.ChuanHoa(yeuCau.SoDienThoai, batBuoc: yeuCau.VaiTro == VaiTro.GIA_SU);
 
         KiemTraDoManhMatKhau(yeuCau.MatKhau);
 
@@ -563,7 +559,8 @@ public sealed class XacThucService : IXacThucService
             .FirstOrDefaultAsync(x => x.Id == nguoiDungId, cancellationToken)
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy người dùng.", 404);
 
-        nguoiDung.CapNhatHoSo(yeuCau.HoTen, yeuCau.SoDienThoai, yeuCau.KhuVuc);
+        var soDienThoai = SoDienThoaiVietNam.ChuanHoa(yeuCau.SoDienThoai, batBuoc: nguoiDung is GiaSu);
+        nguoiDung.CapNhatHoSo(yeuCau.HoTen, soDienThoai, yeuCau.KhuVuc);
         await _db.SaveChangesAsync(cancellationToken);
 
         return await LayThongTinToiAsync(nguoiDungId, cancellationToken);

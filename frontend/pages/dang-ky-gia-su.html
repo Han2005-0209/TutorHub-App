@@ -76,6 +76,18 @@
         background: #22c55e;
       }
 
+      @media (max-width: 480px) {
+        .wizard-steps-indicator {
+          gap: 0.3rem;
+        }
+        .wizard-step-bullet {
+          width: 16px;
+        }
+        .wizard-step-bullet.active {
+          width: 26px;
+        }
+      }
+
       /* 2-Column Split Layout */
       .wizard-container {
         flex: 1;
@@ -569,7 +581,6 @@
                     class="form-control"
                     style="height: 48px; border-radius: 12px; padding-left: 38px"
                     placeholder="Ví dụ: Cầu Giấy, Hà Nội hoặc Quận 1, TP. Hồ Chí Minh"
-                    value="Cầu Giấy, Hà Nội"
                   />
                   <span style="position: absolute; left: 14px; top: 14px; font-size: 1.05rem; color: #94a3b8">📍</span>
                 </div>
@@ -666,11 +677,22 @@
               </div>
             </div>
 
+            <div class="grid-2" style="gap: 1rem; margin-top: 1.25rem">
+              <div class="form-group">
+                <label class="form-label" for="inp-hoc-van">Học vấn:</label>
+                <input id="inp-hoc-van" type="text" maxlength="200" class="form-control" style="height: 48px; border-radius: 12px" placeholder="Ví dụ: Sinh viên năm 3 Sư phạm Toán, ĐH Cần Thơ" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inp-so-nam-kn">Số năm kinh nghiệm dạy:</label>
+                <input id="inp-so-nam-kn" type="number" min="0" max="60" step="1" class="form-control" style="height: 48px; border-radius: 12px" placeholder="Chưa từng dạy thì nhập 0" />
+              </div>
+            </div>
+
             <!-- Ô 2: Về bạn (Học vấn, kinh nghiệm & thành tích) -->
             <div class="input-with-counter" style="margin-top: 1.25rem">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem">
                 <label class="form-label" for="txt-ve-ban" style="margin: 0">
-                  Về bạn (Học vấn, kinh nghiệm &amp; thành tích):
+                  Về bạn:
                 </label>
               </div>
               <p style="font-size: 0.82rem; color: #64748b; margin: 0 0 0.5rem">
@@ -725,10 +747,10 @@
               <div class="benchmark-box-icon">💡</div>
               <div>
                 <div style="font-weight: 800; font-size: 0.95rem; color: #1e3a8a">
-                  Mức phí tham chiếu thị trường
+                  Học phí gia sư khác đang đặt
                 </div>
                 <div style="font-size: 0.88rem; color: #1e293b; margin-top: 0.25rem; line-height: 1.5" id="lbl-benchmark-text">
-                  Mức học phí trung bình môn Toán tại khu vực của bạn dao động từ <strong>150.000 ₫ – 250.000 ₫/giờ</strong>. Gia sư có bằng Thạc sĩ hoặc luyện thi HSG thường đặt từ <strong>250.000 ₫ – 350.000 ₫/giờ</strong>.
+                  Đang xem mức học phí trên TutorHub...
                 </div>
               </div>
             </div>
@@ -739,7 +761,7 @@
                 <div>
                   <div style="font-weight: 700; font-size: 0.95rem; color: #1e3a8a">Mở ưu đãi buổi học thử Online miễn phí (60 phút · Khuyên dùng)</div>
                   <div style="font-size: 0.84rem; color: #475569; margin-top: 0.25rem; line-height: 1.5">
-                    Áp dụng tự động 1 lần cho học sinh mới đặt lịch lần đầu học <strong>Online: Miễn phí (0 ₫, 60 phút)</strong>. Chỉ áp dụng khi bạn bật hình thức dạy trực tuyến. Tỷ lệ học sinh tiếp tục đặt dài hạn tăng hơn 85%!
+                    Áp dụng tự động 1 lần cho học sinh mới đặt lịch lần đầu học <strong>Online: Miễn phí (0 ₫, 60 phút)</strong>. Chỉ áp dụng khi bạn bật hình thức dạy trực tuyến.
                   </div>
                 </div>
               </label>
@@ -752,7 +774,7 @@
               <span class="wizard-badge-step">Bước 5 / 5</span>
               <h2 class="wizard-title">Ảnh chân dung &amp; Xác thực hồ sơ</h2>
               <p class="wizard-subtitle">
-                Gia sư có ảnh chân dung sáng sủa và bằng cấp xác minh nhận được nhiều yêu cầu học gấp 3 lần!
+                Thêm ảnh rõ mặt và bằng cấp để quản trị viên duyệt hồ sơ của bạn.
               </p>
             </div>
 
@@ -791,7 +813,7 @@
 
               <div class="form-group">
                 <label class="form-label" for="inp-mat-khau">Mật khẩu (≥ 8 ký tự, gồm chữ và số):</label>
-                <input id="inp-mat-khau" type="password" class="form-control" style="height: 48px; border-radius: 12px" placeholder="Tạo mật khẩu an toàn" required />
+                <input id="inp-mat-khau" type="password" autocomplete="new-password" class="form-control" style="height: 48px; border-radius: 12px" placeholder="Tạo mật khẩu an toàn" required />
               </div>
             </div>
 
@@ -800,11 +822,11 @@
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem">
                 <span style="font-size: 1.25rem">🛡️</span>
                 <div style="font-weight: 800; font-size: 1rem; color: #1d4ed8">
-                  Minh chứng Bằng cấp / Thẻ sinh viên để nhận huy hiệu "Đã xác minh":
+                  Bằng cấp hoặc thẻ sinh viên
                 </div>
               </div>
               <p style="font-size: 0.84rem; color: #374151; margin: 0 0 0.85rem; line-height: 1.5">
-                Thông tin học vấn tự giới thiệu chỉ mang tính tham khảo ban đầu. Để hồ sơ được cấp huy hiệu <strong>"Đã xác minh bằng cấp"</strong> chính thức và ưu tiên hiển thị hàng đầu, vui lòng tải ảnh chụp Bằng đại học, Thẻ sinh viên hoặc Chứng chỉ của bạn để Ban Quản trị đối chiếu. Tệp được mã hóa và lưu trữ bảo mật riêng tư tuyệt đối.
+                Cần ít nhất một giấy tờ để gửi duyệt hồ sơ. Chỉ bạn và quản trị viên xem được tệp này. Nhận PDF, JPG, PNG, WebP, tối đa 5MB.
               </p>
               <input id="inp-giay-to-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" class="form-control" style="border-radius: 10px; background: #ffffff" />
             </div>
@@ -839,9 +861,11 @@
     </main>
 
     <script type="module">
-      import { api, layAccessToken } from '/assets/js/api.js';
+      import { api } from '/assets/js/api.js';
       import { ganChuQuyenBienDaoVietNam } from '/assets/js/ban-do-viet-nam.js';
-      import { luuPhienDangNhapDayDu, layNguoiDungHienTai } from '/assets/js/giao-dien.js';
+      import { escapeHtml, luuPhienDangNhapDayDu, layNguoiDungHienTai } from '/assets/js/giao-dien.js';
+      import { dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { loiMatKhau, loiSoDienThoai } from '/assets/js/xac-thuc.js';
       import {
         THU_TU_NHOM_MON_HOC,
         layThongTinBoSungMonHoc,
@@ -858,16 +882,14 @@
         tenMonHoc: '',
         dayTrucTuyen: true,
         dayTrucTiep: true,
-        khuVuc: 'Cầu Giấy, Hà Nội',
+        khuVuc: '',
         banKinhPhucVuKm: 10,
         viDoMo: 21.0362,
         kinhDoMo: 105.7906,
         tieuDe: '',
         gioiThieu: '',
-        hocVanLoai: 'Cử nhân tốt nghiệp',
-        truongChuyenNganh: '',
-        hocVan: 'Cử nhân tốt nghiệp',
-        soNamKinhNghiem: 2,
+        hocVan: '',
+        soNamKinhNghiem: 0,
         giaMoiGio: 200000,
         coHocThu: true,
         avatarFile: null,
@@ -887,7 +909,7 @@
           avoids: ['Không đặt bán kính quá xa dẫn đến mệt mỏi và hủy lịch sát giờ.']
         },
         3: {
-          tip: 'Tiêu đề và phần giới thiệu là yếu tố quyết định 80% liệu học sinh có ấn nút Đặt lịch hay không. Hãy nêu bật thành tích học sinh và phương pháp riêng của bạn.',
+          tip: 'Hãy nêu bật thành tích học sinh và phương pháp riêng của bạn.',
           dos: ['Nêu rõ bằng cấp, số năm kinh nghiệm và mục tiêu điểm số giúp học sinh đạt được (Ví dụ: Luyện đề 9+ THPT, IELTS 7.5).', 'Mô tả ngắn gọn lộ trình và giáo trình sử dụng.'],
           avoids: ['TUYỆT ĐỐI KHÔNG để lại số điện thoại, email, Facebook/Zalo cá nhân trong nội dung. Hệ thống sẽ tự động gán cờ vi phạm.']
         },
@@ -1022,11 +1044,25 @@
         }
       }
 
-      function capNhatBenchmarkHocPhi() {
+      // Khoảng học phí thật của các gia sư đang dạy môn này trên TutorHub
+      async function capNhatBenchmarkHocPhi() {
         const lbl = document.getElementById('lbl-benchmark-text');
-        if (!lbl) return;
-        const mon = wizardData.tenMonHoc || 'môn học này';
-        lbl.innerHTML = `Mức học phí trung bình môn <strong>${mon}</strong> tại khu vực của bạn dao động từ <strong>160.000 ₫ – 260.000 ₫/giờ</strong>. Gia sư có chứng chỉ chuyên môn cao thường nhận từ <strong>260.000 ₫ – 350.000 ₫/giờ</strong>.`;
+        const { monHocId, tenMonHoc } = wizardData;
+        if (!lbl || !monHocId) return;
+        let dsGia = [];
+        try {
+          const res = await api.get(`/gia-su?monHocId=${encodeURIComponent(monHocId)}&kichThuocTrang=50`);
+          dsGia = (res?.duLieu || [])
+            .flatMap((g) => (g.dsMonDay || []).filter((m) => m.monHocId === monHocId).map((m) => m.giaMoiGio))
+            .sort((a, b) => a - b);
+        } catch {
+          // Chỉ là thông tin tham khảo, không chặn việc đăng ký
+        }
+        if (wizardData.monHocId !== monHocId) return;
+        lbl.textContent =
+          dsGia.length >= 3
+            ? `${dsGia.length} gia sư môn ${tenMonHoc} đang đặt từ ${dinhDangTienVnd(dsGia[0])} đến ${dinhDangTienVnd(dsGia.at(-1))} mỗi giờ, mức giữa là ${dinhDangTienVnd(dsGia[Math.floor(dsGia.length / 2)])}.`
+            : `Chưa có đủ gia sư môn ${tenMonHoc} để so sánh. Bạn đặt theo mức mình mong muốn và đổi lại bất cứ lúc nào.`;
       }
 
       // 4. Kiểm tra số từ trực tiếp (Word Counter)
@@ -1041,6 +1077,8 @@
       const badgePhuongPhap = document.getElementById('badge-count-phuong-phap');
       const txtVeBan = document.getElementById('txt-ve-ban');
       const badgeVeBan = document.getElementById('badge-count-ve-ban');
+      const inpHocVan = document.getElementById('inp-hoc-van');
+      const inpSoNam = document.getElementById('inp-so-nam-kn');
       const btnNext = document.getElementById('btn-next');
       const btnBack = document.getElementById('btn-back');
 
@@ -1065,13 +1103,16 @@
         }
 
         if (currentStep === 3) {
-          btnNext.disabled = wordsTieuDe < 10 || wordsPhuongPhap < 25 || wordsVeBan < 25;
+          btnNext.disabled =
+            wordsTieuDe < 10 || wordsPhuongPhap < 25 || wordsVeBan < 25 || inpHocVan.value.trim().length < 2 || inpSoNam.value === '' || !inpSoNam.checkValidity();
         }
       }
 
       inpTieuDe?.addEventListener('input', kiemTraHopLeBuoc3);
       txtPhuongPhap?.addEventListener('input', kiemTraHopLeBuoc3);
       txtVeBan?.addEventListener('input', kiemTraHopLeBuoc3);
+      inpHocVan.addEventListener('input', kiemTraHopLeBuoc3);
+      inpSoNam.addEventListener('input', kiemTraHopLeBuoc3);
 
       // Bước 2: Bản đồ tương tác Leaflet OpenStreetMap
       let mapOnboarding = null;
@@ -1271,6 +1312,11 @@
       btnDropAvatar?.addEventListener('click', () => inpAvatarFile?.click());
       inpAvatarFile?.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
+        if (file && file.size > 2 * 1024 * 1024) {
+          e.target.value = '';
+          hienToast('Ảnh chân dung vượt quá 2MB. Hãy chọn ảnh nhỏ hơn.', 'warning');
+          return;
+        }
         if (file) {
           wizardData.avatarFile = file;
           const reader = new FileReader();
@@ -1288,9 +1334,12 @@
       // Giấy tờ upload
       const inpGiayToFile = document.getElementById('inp-giay-to-file');
       inpGiayToFile?.addEventListener('change', (e) => {
-        if (e.target.files?.[0]) {
-          wizardData.giayToFile = e.target.files[0];
+        const file = e.target.files?.[0] || null;
+        if (file && file.size > 5 * 1024 * 1024) {
+          e.target.value = '';
+          hienToast('Giấy tờ vượt quá 5MB. Hãy chọn tệp nhỏ hơn.', 'warning');
         }
+        wizardData.giayToFile = e.target.files?.[0] || null;
       });
 
       // 5. Điều hướng Bước (Next / Back)
@@ -1345,18 +1394,28 @@
         if (currentStep < totalSteps) {
           // Lưu dữ liệu bước hiện tại
           if (currentStep === 2) {
-            wizardData.khuVuc = document.getElementById('inp-khu-vuc-gs')?.value?.trim() || 'Cầu Giấy, Hà Nội';
+            wizardData.khuVuc = document.getElementById('inp-khu-vuc-gs').value.trim();
+            if (wizardData.dayTrucTiep && !wizardData.khuVuc) {
+              hienToast('Hãy nhập khu vực bạn nhận dạy tại nhà.', 'warning');
+              document.getElementById('inp-khu-vuc-gs').focus();
+              return;
+            }
           } else if (currentStep === 3) {
             const tieuDeVal = inpTieuDe?.value?.trim() || '';
             const ppVal = txtPhuongPhap?.value?.trim() || '';
             const vbVal = txtVeBan?.value?.trim() || '';
             wizardData.tieuDe = tieuDeVal;
             wizardData.gioiThieu = `${ppVal}\n\n${vbVal}`.trim();
-            // Trích xuất thông tin học vấn từ phần "Về bạn" hoặc tiêu đề để luôn thỏa mãn backend validation >= 2 ký tự
-            wizardData.hocVan = vbVal.length >= 2 ? vbVal.slice(0, 300) : (tieuDeVal.length >= 2 ? tieuDeVal : 'Gia sư chuyên môn');
-            wizardData.soNamKinhNghiem = 2;
+            wizardData.hocVan = inpHocVan.value.trim();
+            wizardData.soNamKinhNghiem = Number(inpSoNam.value);
           } else if (currentStep === 4) {
-            wizardData.giaMoiGio = parseInt(document.getElementById('inp-gia-moi-gio')?.value || '200000', 10);
+            const gia = Number(document.getElementById('inp-gia-moi-gio').value);
+            if (!Number.isInteger(gia) || gia < 20000 || gia > 5000000) {
+              hienToast('Học phí mỗi giờ phải từ 20.000 ₫ đến 5.000.000 ₫.', 'warning');
+              document.getElementById('inp-gia-moi-gio').focus();
+              return;
+            }
+            wizardData.giaMoiGio = gia;
             const coHocThu = Boolean(document.getElementById('chk-hoc-thu')?.checked) && wizardData.dayTrucTuyen;
             wizardData.coHocThu = coHocThu;
           }
@@ -1368,123 +1427,121 @@
         }
       });
 
-      // 6. Xử lý Hoàn tất Đăng ký & Gửi duyệt hồ sơ
+      // 6. Tạo tài khoản, lưu hồ sơ và gửi duyệt
+      let canXacThucEmail = false;
+
+      async function dangKyTaiKhoanGiaSu() {
+        const o = (id) => document.getElementById(id);
+        const hoTen = o('inp-ho-ten').value.trim();
+        const email = o('inp-email').value.trim();
+        const soDienThoai = o('inp-sdt').value.trim();
+        const matKhau = o('inp-mat-khau').value;
+
+        const dsKiemTra = [
+          ['inp-ho-ten', hoTen.length < 2 && 'Hãy nhập họ và tên.'],
+          ['inp-email', !o('inp-email').checkValidity() && 'Địa chỉ email chưa đúng.'],
+          ['inp-sdt', loiSoDienThoai(soDienThoai)],
+          ['inp-mat-khau', loiMatKhau(matKhau)],
+        ];
+        const sai = dsKiemTra.find(([, loi]) => loi);
+        if (sai) {
+          o(sai[0]).focus();
+          throw new Error(sai[1]);
+        }
+
+        const { duLieu } = await api.post('/xac-thuc/dang-ky', {
+          hoTen,
+          email,
+          soDienThoai,
+          matKhau,
+          khuVuc: wizardData.khuVuc || null,
+          vaiTro: 'GIA_SU',
+        });
+        luuPhienDangNhapDayDu(duLieu);
+        canXacThucEmail = duLieu.daGuiEmailXacThuc;
+        hienTaiKhoanDangDung(duLieu.nguoiDung);
+      }
+
+      async function taiTepLen(duongDan, tep, truong = {}) {
+        const duLieu = new FormData();
+        Object.entries(truong).forEach(([ten, giaTri]) => duLieu.append(ten, giaTri));
+        duLieu.append('tep', tep);
+        await api.post(duongDan, duLieu);
+      }
+
       async function thucHienDangKyGiaSu() {
         const elLoi = document.getElementById('hop-thong-bao-loi');
-        if (elLoi) elLoi.style.display = 'none';
-
+        elLoi.style.display = 'none';
         btnNext.disabled = true;
-        btnNext.innerHTML = '<span>Đang khởi tạo hồ sơ...</span>';
+        btnNext.innerHTML = '<span>Đang lưu hồ sơ...</span>';
 
         try {
-          let user = layNguoiDungHienTai();
+          if (layNguoiDungHienTai()?.vaiTro !== 'GIA_SU') await dangKyTaiKhoanGiaSu();
 
-          // A. Nếu là Khách: Đăng ký tài khoản Gia sư mới
-          if (!user || user.vaiTro !== 'GIA_SU') {
-            const hoTen = document.getElementById('inp-ho-ten')?.value?.trim();
-            const email = document.getElementById('inp-email')?.value?.trim();
-            const soDienThoai = document.getElementById('inp-sdt')?.value?.trim();
-            const matKhau = document.getElementById('inp-mat-khau')?.value;
-
-            if (!hoTen || !email || !matKhau) {
-              throw new Error('Vui lòng điền đầy đủ Họ tên, Email và Mật khẩu.');
-            }
-
-            const regRes = await api.post('/xac-thuc/dang-ky', {
-              hoTen,
-              email,
-              soDienThoai: soDienThoai || null,
-              matKhau,
-              khuVuc: wizardData.khuVuc,
-              vaiTro: 'GIA_SU'
-            });
-
-            if (regRes?.duLieu) {
-              luuPhienDangNhapDayDu(regRes.duLieu);
-              user = regRes.duLieu.nguoiDung;
-            }
-          }
-
-          // B. Cập nhật Hồ sơ Gia sư (PUT /api/gia-su/toi)
-          const hinhThucDayArr = [];
-          if (wizardData.dayTrucTuyen) hinhThucDayArr.push('TRUC_TUYEN');
-          if (wizardData.dayTrucTiep) hinhThucDayArr.push('TRUC_TIEP');
+          const hinhThucDay = [];
+          if (wizardData.dayTrucTuyen) hinhThucDay.push('TRUC_TUYEN');
+          if (wizardData.dayTrucTiep) hinhThucDay.push('TRUC_TIEP');
 
           await api.put('/gia-su/toi', {
-            tieuDe: wizardData.tieuDe || 'Giáo viên chuyên bồi dưỡng học sinh giỏi và luyện thi',
-            gioiThieu: wizardData.gioiThieu || 'Phương pháp trực quan, nhiệt tình, theo sát từng bài học của học sinh.',
-            hocVan: wizardData.hocVan || 'Cử nhân Sư phạm',
-            soNamKinhNghiem: wizardData.soNamKinhNghiem || 3,
-            hinhThucDay: hinhThucDayArr,
-            coHocThu: Boolean(wizardData.coHocThu) && wizardData.dayTrucTuyen,
-            banKinhPhucVuKm: wizardData.banKinhPhucVuKm
+            khuVuc: wizardData.khuVuc || null,
+            tieuDe: wizardData.tieuDe,
+            gioiThieu: wizardData.gioiThieu,
+            hocVan: wizardData.hocVan,
+            soNamKinhNghiem: wizardData.soNamKinhNghiem,
+            hinhThucDay,
+            coHocThu: wizardData.coHocThu && wizardData.dayTrucTuyen,
+            banKinhPhucVuKm: wizardData.banKinhPhucVuKm,
+          });
+          await api.put('/gia-su/toi/mon-hoc', {
+            dsMonDay: [{ monHocId: wizardData.monHocId, giaMoiGio: wizardData.giaMoiGio }],
           });
 
-          // C. Cập nhật Môn dạy & Học phí (PUT /api/gia-su/toi/mon-hoc)
-          if (wizardData.monHocId) {
-            await api.put('/gia-su/toi/mon-hoc', {
-              dsMonDay: [
-                {
-                  monHocId: wizardData.monHocId,
-                  giaMoiGio: wizardData.giaMoiGio || 200000
-                }
-              ]
-            });
-          }
-
-          // D. Tải lên Ảnh đại diện (nếu có)
+          // Tệp đã tải xong thì bỏ khỏi danh sách, để bấm lại không tải trùng
           if (wizardData.avatarFile) {
-            try {
-              const fdAvatar = new FormData();
-              fdAvatar.append('tep', wizardData.avatarFile);
-              await api.post('/nguoi-dung/toi/anh-dai-dien', fdAvatar);
-            } catch (err) {
-              console.warn('Lỗi tải ảnh đại diện:', err);
-            }
+            await taiTepLen('/nguoi-dung/toi/anh-dai-dien', wizardData.avatarFile);
+            wizardData.avatarFile = null;
           }
-
-          // E. Tải lên Giấy tờ xác minh bằng cấp (nếu có)
           if (wizardData.giayToFile) {
-            try {
-              const fdGiayTo = new FormData();
-              fdGiayTo.append('loai', 'BANG_CAP');
-              fdGiayTo.append('tep', wizardData.giayToFile);
-              await api.post('/gia-su/toi/giay-to', fdGiayTo);
-            } catch (err) {
-              console.warn('Lỗi tải giấy tờ:', err);
-            }
+            await taiTepLen('/gia-su/toi/giay-to', wizardData.giayToFile, { loai: 'BANG_CAP' });
+            wizardData.giayToFile = null;
+            document.getElementById('inp-giay-to-file').value = '';
           }
+          const daCoGiayTo = ((await api.get('/gia-su/toi/giay-to')).duLieu || []).length > 0;
 
-          // F. Gửi duyệt hồ sơ tự động
-          try {
-            await api.post('/gia-su/toi/gui-duyet', {});
-          } catch (err) {
-            console.log('Chờ bổ sung giấy tờ để duyệt:', err.message);
-          }
+          // Hồ sơ đủ điều kiện gửi duyệt khi đã có khu vực và giấy tờ; còn thiếu thì lưu nháp và nói rõ
+          let ketQua = 'Đã gửi hồ sơ, chờ quản trị viên duyệt.';
+          if (daCoGiayTo && wizardData.khuVuc) await api.post('/gia-su/toi/gui-duyet', {});
+          else ketQua = `Đã lưu hồ sơ nháp. Hãy bổ sung ${daCoGiayTo ? 'khu vực' : 'giấy tờ xác minh'} rồi bấm gửi duyệt.`;
 
-          // G. Chuyển hướng thành công vào Cổng Quản lý Gia sư
-          window.location.href = '/pages/quan-ly-gia-su.html?onboardingThanhCong=true';
+          sessionStorage.setItem('tutorhub_flash_toast', ketQua);
+          window.location.href = canXacThucEmail ? '/pages/xac-thuc-email.html' : '/pages/quan-ly-gia-su.html';
         } catch (err) {
           btnNext.disabled = false;
           btnNext.innerHTML = '<span>Hoàn tất &amp; Gửi duyệt hồ sơ</span> <span>✓</span>';
-          if (elLoi) {
-            elLoi.innerHTML = `<div class="alert alert-danger" style="margin: 0">${err.message || 'Đã có lỗi xảy ra khi tạo hồ sơ.'}</div>`;
-            elLoi.style.display = 'block';
-          }
+          elLoi.innerHTML = `<div class="alert alert-danger" style="margin: 0">${escapeHtml(err.message || 'Chưa lưu được hồ sơ. Vui lòng thử lại.')}</div>`;
+          elLoi.style.display = 'block';
         }
+      }
+
+      function hienTaiKhoanDangDung(nguoiDung) {
+        document.getElementById('khung-thong-tin-tai-khoan').innerHTML = `
+          <div class="alert alert-info" style="margin: 0.5rem 0 1rem">
+            Hồ sơ này thuộc tài khoản gia sư <strong>${escapeHtml(nguoiDung.hoTen)} (${escapeHtml(nguoiDung.email)})</strong>.
+          </div>
+        `;
       }
 
       // Khởi tạo ban đầu
       const userHienTai = layNguoiDungHienTai();
-      if (userHienTai && userHienTai.vaiTro === 'GIA_SU') {
-        const khungTk = document.getElementById('khung-thong-tin-tai-khoan');
-        if (khungTk) {
-          khungTk.innerHTML = `
-            <div class="alert alert-info" style="margin: 0.5rem 0 1rem">
-              Bạn đang hoàn thiện hồ sơ với tài khoản Gia sư <strong>${userHienTai.hoTen} (${userHienTai.email})</strong>.
-            </div>
-          `;
-        }
+      if (userHienTai?.vaiTro === 'GIA_SU') {
+        hienTaiKhoanDangDung(userHienTai);
+        // Gia sư đã có hồ sơ thì sửa ở trang quản lý, không để form này ghi đè
+        api
+          .get('/gia-su/toi')
+          .then(({ duLieu }) => {
+            if (duLieu.trangThaiHoSo !== 'NHAP' || duLieu.dsMonDay?.length) window.location.replace('/pages/quan-ly-gia-su.html');
+          })
+          .catch(() => {});
       }
 
       // Nhận email từ Landing Page /pages/tro-thanh-gia-su.html nếu có

@@ -2172,6 +2172,17 @@ body.portal-body:has(.portal-hoc-sinh) {
   align-items: start;
 }
 
+/* Cho phép cột lưới co lại, nếu không nội dung dài sẽ đẩy tràn màn hình hẹp */
+.dashboard-split > *,
+.grid-2 > *,
+.grid-3 > * {
+  min-width: 0;
+}
+
+.lesson-list-item .badge[title] {
+  white-space: normal;
+}
+
 .lesson-list-item {
   display: flex;
   align-items: center;
@@ -7005,6 +7016,11 @@ body.theme-tutor .chat-inbox-main {
   .portal-topbar-eyebrow,
   .btn-sidebar-toggle,
   .portal-mobile-subtabs,
+  #khung-trang-thai-duyet .badge,
+  #khung-trang-thai-duyet a.btn span {
+    display: none;
+  }
+
   .app-topbar > div:first-child > div > div:first-child {
     display: none !important;
   }

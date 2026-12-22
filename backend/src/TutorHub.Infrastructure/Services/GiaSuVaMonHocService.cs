@@ -204,7 +204,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
 
         if (yeuCau.SoDienThoai is not null)
         {
-            giaSu.SoDienThoai = string.IsNullOrWhiteSpace(yeuCau.SoDienThoai) ? null : yeuCau.SoDienThoai.Trim();
+            giaSu.SoDienThoai = SoDienThoaiVietNam.ChuanHoa(yeuCau.SoDienThoai, batBuoc: true);
         }
 
         if (yeuCau.KhuVuc is not null)

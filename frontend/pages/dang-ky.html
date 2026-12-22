@@ -52,16 +52,17 @@
           </div>
           <button id="btn-submit" type="submit" class="btn btn-primary btn-lg">Đăng ký</button>
         </form>
-        <p class="chan-the">Đã có tài khoản? <a class="nut-lien-ket" href="/pages/dang-nhap.html">Đăng nhập</a></p>
+        <p class="chan-the">Đã có tài khoản? <a id="link-dang-nhap" class="nut-lien-ket" href="/pages/dang-nhap.html">Đăng nhập</a></p>
       </div>
     </main>
 
     <script type="module">
       import { api } from '/assets/js/api.js';
-      import { layTrangChinhTheoVaiTro, luuPhienDangNhapDayDu } from '/assets/js/giao-dien.js';
-      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, lay, loiMatKhau, loiSoDienThoai } from '/assets/js/xac-thuc.js';
+      import { luuPhienDangNhapDayDu } from '/assets/js/giao-dien.js';
+      import { chayVoiNut, chuyenHuongNeuDaDangNhap, ganNutHienMatKhau, hienThongBao, kemTiepTuc, lay, loiMatKhau, loiSoDienThoai, trangSauDangNhap } from '/assets/js/xac-thuc.js';
 
       ganNutHienMatKhau();
+      lay('link-dang-nhap').href = kemTiepTuc('/pages/dang-nhap.html');
       chuyenHuongNeuDaDangNhap();
 
       const form = lay('form-dang-ky');
@@ -100,7 +101,7 @@
             });
             luuPhienDangNhapDayDu(duLieu);
             window.location.replace(
-              duLieu.daGuiEmailXacThuc ? '/pages/xac-thuc-email.html' : layTrangChinhTheoVaiTro(vaiTro),
+              duLieu.daGuiEmailXacThuc ? kemTiepTuc('/pages/xac-thuc-email.html') : trangSauDangNhap(vaiTro),
             );
           });
         } catch (err) {

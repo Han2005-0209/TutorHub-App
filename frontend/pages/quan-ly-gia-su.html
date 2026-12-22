@@ -139,6 +139,19 @@
         padding: 0.3rem 0.55rem;
         transition: all 0.2s ease;
       }
+      @media (max-width: 640px) {
+        .schedule-day-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .day-slots-col {
+          min-width: 0;
+        }
+        .slot-pill-item {
+          flex-wrap: wrap;
+          max-width: 100%;
+        }
+      }
       .slot-pill-item:focus-within {
         border-color: #3b82f6;
         box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.14);
@@ -437,7 +450,7 @@
           <section id="tab-tong-quan" class="tab-panel" style="display: flex; flex-direction: column; gap: 1.25rem">
             <!-- Khối trọng tâm hỗ trợ Gia sư tập trung vào tác vụ chính -->
             <div class="card" style="padding: 1.35rem 1.6rem; background-image: url('/assets/img/patterns/card-decor-sky.svg'); background-repeat: no-repeat; background-position: right top; background-size: 320px auto; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap">
-              <div style="min-width: 0; flex: 1">
+              <div style="min-width: 0; flex: 1 1 260px">
                 <div style="font-size: 0.74rem; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.04em">
                   Bàn làm việc giảng dạy
                 </div>
@@ -709,16 +722,33 @@
                   <span style="width: 34px; height: 34px; border-radius: 10px; background: #ffffff; border: 1px solid #cde0fe; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0">🚗</span>
                   <div>
                     <div style="font-weight: 700; font-size: 0.92rem; color: #1e293b">
-                      Tự động đệm thời gian di chuyển giữa các ca tại nhà
+                      Cài đặt cho các ca dạy tại nhà
                     </div>
                     <div style="font-size: 0.79rem; color: #64748b; margin-top: 0.12rem">
-                      Hệ thống tự cộng thời gian di chuyển + 15 phút đệm an toàn và hiển thị sẵn lộ trình Google Maps cho từng đơn.
+                      Chừa thời gian di chuyển trước và sau mỗi buổi. Bấm Lưu thời gian biểu để áp dụng.
                     </div>
                   </div>
                 </div>
-                <span class="badge badge-info" style="font-weight: 700; font-size: 0.74rem; padding: 0.3rem 0.7rem; border: 1px solid #bfdbfe">
-                  ✓ Tự động bật
-                </span>
+                <div id="wrap-thoi-gian-dem" style="display: flex; flex-wrap: wrap; gap: 0.75rem">
+                  <div>
+                    <label class="form-label" for="sel-thoi-gian-dem" style="font-size: 0.79rem">Đệm di chuyển</label>
+                    <select id="sel-thoi-gian-dem" class="form-control">
+                      <option value="15">15 phút</option>
+                      <option value="30" selected>30 phút</option>
+                      <option value="45">45 phút</option>
+                      <option value="60">60 phút</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="form-label" for="sel-thoi-luong-toi-thieu" style="font-size: 0.79rem">Ca ngắn nhất</label>
+                    <select id="sel-thoi-luong-toi-thieu" class="form-control">
+                      <option value="90" selected>90 phút</option>
+                      <option value="120">120 phút</option>
+                      <option value="150">150 phút</option>
+                      <option value="180">180 phút</option>
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1380,6 +1410,7 @@
         layChuCaiDau,
         layNhanThuTrongTuan,
         layTrangChinhTheoVaiTro,
+        moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
       import { kiemTraNoiDungNguoiDungNhap } from '/assets/js/kiem-tra-noi-dung-ui.js';
       import { hienToast, nhapLyDoModal, xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
@@ -1399,7 +1430,7 @@
       } from '/assets/js/trang-thai.js';
 
       if (!layAccessToken()) {
-        window.location.href = '/pages/dang-nhap.html';
+        moTrangDangNhap();
       }
 
       // Gắn icon SVG cho thanh điều hướng Studio & Popover góc dưới

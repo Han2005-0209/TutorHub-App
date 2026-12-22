@@ -176,7 +176,7 @@
       </div>
 
       <!-- Phân trang -->
-      <div id="khung-phan-trang" style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.75rem"></div>
+      <div id="khung-phan-trang" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.75rem"></div>
     </main>
 
     <div id="khung-footer"></div>
@@ -202,6 +202,7 @@
         renderFooter,
         renderHeader,
         taoSkeletonCardGiaSu,
+        moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
 
@@ -1109,7 +1110,7 @@
             ev.stopPropagation();
             const user = layNguoiDungHienTai();
             if (!user) {
-              window.location.href = '/pages/dang-nhap.html';
+              moTrangDangNhap();
               return;
             }
             if (user.vaiTro !== 'HOC_SINH') {

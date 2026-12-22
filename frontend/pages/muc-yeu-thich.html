@@ -60,11 +60,12 @@
         renderCardGiaSu,
         renderFooter,
         renderHeader,
+        moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
 
       if (!layAccessToken()) {
-        window.location.href = '/pages/dang-nhap.html';
+        moTrangDangNhap();
       }
 
       renderHeader('#khung-header');

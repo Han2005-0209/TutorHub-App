@@ -3,11 +3,30 @@ import { layNguoiDungHienTai, layTrangChinhTheoVaiTro } from './giao-dien.js';
 
 export const lay = (id) => document.getElementById(id);
 
+/** Trang cần mở sau khi đăng nhập: trang đang xem dở (?tiepTuc=, chỉ trong TutorHub) hoặc trang chính của vai trò. */
+export function trangSauDangNhap(vaiTro) {
+  const tiepTuc = new URLSearchParams(window.location.search).get('tiepTuc');
+  if (tiepTuc && URL.canParse(tiepTuc, window.location.origin)) {
+    const dich = new URL(tiepTuc, window.location.origin);
+    const laCongVaiTroKhac = ['HOC_SINH', 'GIA_SU', 'QUAN_TRI']
+      .filter((v) => v !== vaiTro)
+      .some((v) => dich.pathname === layTrangChinhTheoVaiTro(v));
+    if (dich.origin === window.location.origin && !laCongVaiTroKhac) return dich.href;
+  }
+  return layTrangChinhTheoVaiTro(vaiTro);
+}
+
+/** Chuyển tiếp ?tiepTuc= sang trang đăng ký / đăng nhập / xác thực. */
+export function kemTiepTuc(duongDan) {
+  const tiepTuc = new URLSearchParams(window.location.search).get('tiepTuc');
+  return tiepTuc ? `${duongDan}?tiepTuc=${encodeURIComponent(tiepTuc)}` : duongDan;
+}
+
 /** Người đã đăng nhập thì không cần xem lại trang đăng nhập / đăng ký. */
 export async function chuyenHuongNeuDaDangNhap() {
   const nguoiDung = layNguoiDungHienTai();
   if (nguoiDung && (await layAccessTokenConHan())) {
-    window.location.replace(layTrangChinhTheoVaiTro(nguoiDung.vaiTro));
+    window.location.replace(trangSauDangNhap(nguoiDung.vaiTro));
   }
 }
 

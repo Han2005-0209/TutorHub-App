@@ -256,6 +256,7 @@
         renderCardGiaSu,
         renderFooter,
         renderHeader,
+        moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
 
@@ -687,7 +688,7 @@
             const btn = ev.currentTarget;
             const user = layNguoiDungHienTai();
             if (!user) {
-              window.location.href = '/pages/dang-nhap.html';
+              moTrangDangNhap();
               return;
             }
             if (user.vaiTro !== 'HOC_SINH') {
@@ -725,7 +726,7 @@
             const hopTb = document.getElementById('thong-bao-dat-lich');
             if (hopTb) hopTb.style.display = 'none';
             if (!user) {
-              window.location.href = '/pages/dang-nhap.html';
+              moTrangDangNhap();
               return;
             }
             if (user.vaiTro !== 'HOC_SINH') {
@@ -744,7 +745,7 @@
             const hopTb = document.getElementById('thong-bao-dat-lich');
             if (hopTb) hopTb.style.display = 'none';
             if (!user) {
-              window.location.href = '/pages/dang-nhap.html';
+              moTrangDangNhap();
               return;
             }
             if (user.vaiTro !== 'HOC_SINH') {
@@ -1884,7 +1885,7 @@
               ev.stopPropagation();
               const user = layNguoiDungHienTai();
               if (!user) {
-                window.location.href = '/pages/dang-nhap.html';
+                moTrangDangNhap();
                 return;
               }
               if (user.vaiTro !== 'HOC_SINH') {

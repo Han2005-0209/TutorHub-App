@@ -68,6 +68,12 @@ export function layTrangChinhTheoVaiTro(vaiTro) {
   return '/index.html';
 }
 
+/** Mở trang đăng nhập và nhớ trang đang xem để quay lại sau khi đăng nhập. */
+export function moTrangDangNhap() {
+  const { pathname, search, hash } = window.location;
+  window.location.href = `/pages/dang-nhap.html?tiepTuc=${encodeURIComponent(pathname + search + hash)}`;
+}
+
 export function layNguoiDungHienTai() {
   try {
     const raw =
@@ -976,7 +982,7 @@ export function renderCardGiaSu(gs, { choPhepYeuThich = true } = {}) {
                   : `<span style="font-weight: 600; color: var(--th-text-muted)">${gs.soNamKinhNghiem} năm KN</span>`
               }
             </span>
-            <div class="sp-tutor-subject-tags" style="display: flex; gap: 0.3rem; flex-shrink: 0; flex-wrap: wrap">
+            <div class="sp-tutor-subject-tags" style="display: flex; gap: 0.3rem; min-width: 0; flex-wrap: wrap">
               ${dsTenMon.slice(0, 2).map((m) => `<span class="tag-subject">${escapeHtml(m)}</span>`).join('')}
             </div>
           </div>

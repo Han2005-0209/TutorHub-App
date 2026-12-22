@@ -1002,11 +1002,11 @@
       import { api, layAccessToken, layAccessTokenConHan } from '/assets/js/api.js';
       import { WS_BASE_URL, WEBRTC_ICE_SERVERS } from '/assets/js/config.js';
       import { dinhDangNgayGioVn } from '/assets/js/dinh-dang.js';
-      import { dongBoNguoiDungTuApi, escapeHtml, layTrangChinhTheoVaiTro } from '/assets/js/giao-dien.js';
+      import { dongBoNguoiDungTuApi, escapeHtml, layTrangChinhTheoVaiTro, moTrangDangNhap } from '/assets/js/giao-dien.js';
       import { xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
 
       if (!layAccessToken()) {
-        window.location.href = '/pages/dang-nhap.html';
+        moTrangDangNhap();
       }
 
       const params = new URLSearchParams(window.location.search);
