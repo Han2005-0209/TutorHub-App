@@ -1022,7 +1022,7 @@
 
     <script type="module">
       import { api, layAccessToken } from '/assets/js/api.js';
-      import { dinhDangNgayGioVn, dinhDangNgayVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { dinhDangNgayGioVn, dinhDangNgayVn, dinhDangTienVnd, layNgayVn } from '/assets/js/dinh-dang.js';
       import { icons } from '/assets/js/icons.js';
       import { boDauTiengViet } from '/assets/js/mon-hoc-goi-y.js';
       import { hienToast, nhapLyDoModal, xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
@@ -2056,7 +2056,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `tutorhub-bao-cao-thong-ke-${d.phamVi}-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `tutorhub-bao-cao-thong-ke-${d.phamVi}-${layNgayVn(new Date())}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2559,8 +2559,8 @@
       // TAB 4.2: QUẢN LÝ CHƯƠNG TRÌNH MÃ GIẢM GIÁ
       // =========================================================================
       function datMacDinhFormMgg() {
-        const homNay = new Date().toISOString().slice(0, 10);
-        const sangNam = new Date(Date.now() + 180 * 86400 * 1000).toISOString().slice(0, 10);
+        const homNay = layNgayVn(new Date());
+        const sangNam = layNgayVn(new Date(Date.now() + 180 * 86400 * 1000));
         document.getElementById('qt-mgg-id').value = '';
         const inpMa = document.getElementById('qt-mgg-ma');
         inpMa.value = '';
@@ -2641,8 +2641,8 @@
             document.getElementById('qt-mgg-gia-tri').value = m.giaTri;
             document.getElementById('qt-mgg-don-toi-thieu').value = m.giaTriDonToiThieu;
             document.getElementById('qt-mgg-luot-toi-da').value = m.soLuotToiDa;
-            document.getElementById('qt-mgg-bat-dau').value = String(m.batDauLuc || '').slice(0, 10);
-            document.getElementById('qt-mgg-het-han').value = String(m.hetHanLuc || '').slice(0, 10);
+            document.getElementById('qt-mgg-bat-dau').value = layNgayVn(m.batDauLuc);
+            document.getElementById('qt-mgg-het-han').value = layNgayVn(m.hetHanLuc);
             document.getElementById('qt-mgg-hoat-dong').checked = Boolean(m.dangHoatDong);
             document.getElementById('qt-tieu-de-form-mgg').textContent = `Cập nhật mã ${m.ma}`;
             document.getElementById('btn-luu-mgg').textContent = 'Lưu thay đổi';
@@ -2688,8 +2688,8 @@
       document.getElementById('form-quan-tri-mgg')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const idDangSua = document.getElementById('qt-mgg-id').value;
-        const batDau = new Date(`${document.getElementById('qt-mgg-bat-dau').value}T00:00:00Z`).toISOString();
-        const hetHan = new Date(`${document.getElementById('qt-mgg-het-han').value}T23:59:59Z`).toISOString();
+        const batDau = new Date(`${document.getElementById('qt-mgg-bat-dau').value}T00:00:00+07:00`).toISOString();
+        const hetHan = new Date(`${document.getElementById('qt-mgg-het-han').value}T23:59:59+07:00`).toISOString();
         const payload = {
           loai: document.getElementById('qt-mgg-loai').value,
           giaTri: Number(document.getElementById('qt-mgg-gia-tri').value || 0),
@@ -2771,7 +2771,7 @@
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const ngay = new Date().toISOString().slice(0, 10);
+        const ngay = layNgayVn(new Date());
         a.href = url;
         a.download = `TutorHub-Lo-Chi-Tra-Gia-Su-${ngay}.csv`;
         document.body.appendChild(a);

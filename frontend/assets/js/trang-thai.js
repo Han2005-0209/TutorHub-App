@@ -1,3 +1,5 @@
+import { layNgayVn } from './dinh-dang.js';
+
 /**
  * Ánh xạ trạng thái và nhãn hiển thị tiếng Việt tự nhiên trên giao diện TutorHub.
  */
@@ -259,7 +261,7 @@ export function xuatCsvSoCaiGiaSu(dsGiaoDich = []) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `so-cai-vi-gia-su-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `so-cai-vi-gia-su-${layNgayVn(new Date())}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

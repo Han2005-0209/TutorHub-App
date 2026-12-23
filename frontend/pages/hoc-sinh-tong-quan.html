@@ -879,7 +879,7 @@
 
     <script type="module">
       import { api, layAccessToken } from '/assets/js/api.js';
-      import { dinhDangNgayGioVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { dinhDangNgayGioVn, dinhDangTienVnd, layNgayVn } from '/assets/js/dinh-dang.js';
       import { ganSuKienDeXuatDoiLich, htmlDeXuatDoiLich } from '/assets/js/de-xuat-doi-lich.js';
       import { icons } from '/assets/js/icons.js';
       import { taoOptionsNhomMonHocHtml } from '/assets/js/mon-hoc-goi-y.js';
@@ -2426,11 +2426,8 @@
       function tuPhutDl(p) {
         return `${String(Math.floor(p / 60)).padStart(2, '0')}:${String(p % 60).padStart(2, '0')}`;
       }
-      function renderGioDoiLichHs() {
-        const selNgay = document.getElementById('dl-hs-ngay');
-        const selGio = document.getElementById('dl-hs-gio');
-        if (!selNgay || !selGio || !donDangDoiLichHs) return;
-        const ngayChon = selNgay.value;
+      function layGioDoiLichHs(ngayChon) {
+        if (!donDangDoiLichHs) return [];
         const thoiLuongPhut = Math.max(30, Math.round((new Date(donDangDoiLichHs.ketThucLuc) - new Date(donDangDoiLichHs.batDauLuc)) / 60000));
         const minMs = Date.now() + 2 * 3600 * 1000;
         const dsGio = [];
@@ -2447,6 +2444,13 @@
               }
             }
           });
+        return dsGio;
+      }
+      function renderGioDoiLichHs() {
+        const selNgay = document.getElementById('dl-hs-ngay');
+        const selGio = document.getElementById('dl-hs-gio');
+        if (!selNgay || !selGio) return;
+        const dsGio = layGioDoiLichHs(selNgay.value);
         selGio.innerHTML = dsGio.length
           ? dsGio.map((x) => `<option value="${x.g}">${x.g} – ${x.kt}</option>`).join('')
           : '<option value="">Không còn ca phù hợp trong ngày này</option>';
@@ -2471,11 +2475,11 @@
         const modal = document.getElementById('modal-doi-lich-hs');
         if (modal) modal.style.display = 'flex';
         try {
-          const tuNgay = new Date().toISOString().slice(0, 10);
-          const denNgay = new Date(Date.now() + 21 * 86400 * 1000).toISOString().slice(0, 10);
+          const tuNgay = layNgayVn(new Date());
+          const denNgay = layNgayVn(new Date(Date.now() + 21 * 86400 * 1000));
           const res = await api.get(`/gia-su/${don.giaSuId}/khung-gio-trong?tuNgay=${tuNgay}&denNgay=${denNgay}`);
           slotsDoiLichHs = res?.duLieu || [];
-          const dsNgay = [...new Set(slotsDoiLichHs.map((s) => s.ngay))];
+          const dsNgay = [...new Set(slotsDoiLichHs.map((s) => s.ngay))].filter((ng) => layGioDoiLichHs(ng).length > 0);
           selNgay.innerHTML = dsNgay.length
             ? dsNgay.map((ng) => `<option value="${ng}">${ng.split('-').reverse().join('/')}</option>`).join('')
             : '<option value="">Gia sư chưa còn ngày trống trong 21 ngày tới</option>';

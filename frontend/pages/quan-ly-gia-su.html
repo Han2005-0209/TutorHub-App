@@ -1395,7 +1395,7 @@
 
     <script type="module">
       import { api, layAccessToken } from '/assets/js/api.js';
-      import { dinhDangNgayGioVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { dinhDangNgayGioVn, dinhDangTienVnd, layNgayVn } from '/assets/js/dinh-dang.js';
       import { ganSuKienDeXuatDoiLich, htmlDeXuatDoiLich } from '/assets/js/de-xuat-doi-lich.js';
       import { icons } from '/assets/js/icons.js';
       import {
@@ -2555,11 +2555,8 @@
       document.getElementById('btn-dong-modal-doi-lich-gs')?.addEventListener('click', dongModalDoiLichGs);
       document.getElementById('btn-huy-modal-doi-lich-gs')?.addEventListener('click', dongModalDoiLichGs);
 
-      function renderGioDoiLichGs() {
-        const selNgay = document.getElementById('dl-gs-ngay');
-        const selGio = document.getElementById('dl-gs-gio');
-        if (!selNgay || !selGio || !donDangDoiLichGs) return;
-        const ngayChon = selNgay.value;
+      function layGioDoiLichGs(ngayChon) {
+        if (!donDangDoiLichGs) return [];
         const thoiLuongPhut = Math.max(30, Math.round((new Date(donDangDoiLichGs.ketThucLuc) - new Date(donDangDoiLichGs.batDauLuc)) / 60000));
         const minMs = Date.now() + 2 * 3600 * 1000;
         const toP = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
@@ -2578,6 +2575,13 @@
               }
             }
           });
+        return dsGio;
+      }
+      function renderGioDoiLichGs() {
+        const selNgay = document.getElementById('dl-gs-ngay');
+        const selGio = document.getElementById('dl-gs-gio');
+        if (!selNgay || !selGio) return;
+        const dsGio = layGioDoiLichGs(selNgay.value);
         selGio.innerHTML = dsGio.length
           ? dsGio.map((x) => `<option value="${x.g}">${x.g} – ${x.kt}</option>`).join('')
           : '<option value="">Không còn ca phù hợp trong ngày này</option>';
@@ -2601,11 +2605,11 @@
         const modal = document.getElementById('modal-doi-lich-gs');
         if (modal) modal.style.display = 'flex';
         try {
-          const tuNgay = new Date().toISOString().slice(0, 10);
-          const denNgay = new Date(Date.now() + 21 * 86400 * 1000).toISOString().slice(0, 10);
+          const tuNgay = layNgayVn(new Date());
+          const denNgay = layNgayVn(new Date(Date.now() + 21 * 86400 * 1000));
           const res = await api.get(`/gia-su/${hoSoHienTai.id}/khung-gio-trong?tuNgay=${tuNgay}&denNgay=${denNgay}`);
           slotsDoiLichGs = res?.duLieu || [];
-          const dsNgay = [...new Set(slotsDoiLichGs.map((s) => s.ngay))];
+          const dsNgay = [...new Set(slotsDoiLichGs.map((s) => s.ngay))].filter((ng) => layGioDoiLichGs(ng).length > 0);
           selNgay.innerHTML = dsNgay.length
             ? dsNgay.map((ng) => `<option value="${ng}">${ng.split('-').reverse().join('/')}</option>`).join('')
             : '<option value="">Chưa còn khung giờ trống trong 21 ngày tới</option>';
@@ -3730,7 +3734,7 @@
         if (selLuong) selLuong.value = String(thoiLuongToiThieu || 90);
 
         // Khởi tạo ngày mặc định cho khối báo bận
-        const homNay = new Date().toISOString().slice(0, 10);
+        const homNay = layNgayVn(new Date());
         const inpTuNgay = document.getElementById('ln-tu-ngay');
         const inpDenNgay = document.getElementById('ln-den-ngay');
         if (inpTuNgay && !inpTuNgay.value) {
