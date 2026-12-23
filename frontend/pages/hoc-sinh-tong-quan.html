@@ -1278,9 +1278,8 @@
       }
 
       if (user && user.vaiTro !== 'HOC_SINH') {
-        hopThongBao.style.display = 'block';
-        hopThongBao.className = 'alert alert-warning';
-        hopThongBao.innerHTML = `Cổng Học sinh dành riêng cho tài khoản Học sinh. <a href="${layTrangChinhTheoVaiTro(user.vaiTro)}" style="font-weight: 700; text-decoration: underline">Chuyển về bảng điều khiển của bạn →</a>`;
+        // Sai vai trò: đưa thẳng về đúng cổng của tài khoản
+        window.location.replace(layTrangChinhTheoVaiTro(user.vaiTro));
       } else {
         await Promise.all([taiTongQuanHocSinh(), taiGiaSuGoiY(), taiYeuThichNhanh()]);
       }

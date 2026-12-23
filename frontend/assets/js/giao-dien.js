@@ -832,8 +832,10 @@ export function ganThanhDieuHuongDayMobile(user = layNguoiDungHienTai()) {
       setMeOpen(!meWrap.classList.contains('open'));
     });
 
-    // Mở menu ngay khi đưa trỏ chuột vào (PC / DevTools / Máy tính bảng có trỏ)
-    meWrap.addEventListener('mouseenter', () => {
+    // Mở menu ngay khi đưa trỏ chuột vào. Chỉ nhận chuột thật: màn hình cảm ứng cũng phát sự kiện
+    // rê chuột giả trước click, làm menu vừa mở đã bị click đóng lại.
+    meWrap.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
       if (hoverCloseTimer) {
         clearTimeout(hoverCloseTimer);
         hoverCloseTimer = null;
@@ -841,7 +843,8 @@ export function ganThanhDieuHuongDayMobile(user = layNguoiDungHienTai()) {
       setMeOpen(true);
     });
 
-    meWrap.addEventListener('mouseleave', () => {
+    meWrap.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
       hoverCloseTimer = setTimeout(() => setMeOpen(false), 180);
     });
 

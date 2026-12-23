@@ -1326,9 +1326,8 @@
       }
 
       if (user && user.vaiTro !== 'QUAN_TRI') {
-        hopThongBao.style.display = 'block';
-        hopThongBao.className = 'alert alert-warning';
-        hopThongBao.innerHTML = `Khu vực này chỉ dành cho Quản trị viên. <a href="${layTrangChinhTheoVaiTro(user.vaiTro)}" style="font-weight: 700; text-decoration: underline">Về cổng của bạn →</a>`;
+        // Sai vai trò: đưa thẳng về đúng cổng của tài khoản
+        window.location.replace(layTrangChinhTheoVaiTro(user.vaiTro));
       } else {
         await taiToanBoDuLieuQuanTri();
       }
