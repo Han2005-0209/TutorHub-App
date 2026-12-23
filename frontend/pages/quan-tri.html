@@ -2436,10 +2436,17 @@
 
           tbody.querySelectorAll('.btn-khoa-nd').forEach((b) => {
             b.addEventListener('click', async () => {
+              const dongY = await xacNhanHanhDong({
+                tieuDe: 'Khóa tài khoản này?',
+                noiDung: 'Người dùng sẽ không đăng nhập được cho đến khi bạn mở khóa lại.',
+                nutXacNhan: 'Khóa tài khoản',
+                nguyHiem: true,
+              });
+              if (!dongY) return;
               try {
                 await api.post(`/quan-tri/nguoi-dung/${b.dataset.id}/khoa`, {});
                 hienThongBao('Đã khóa tài khoản người dùng.', 'warning');
-                await taiDsNguoiDung();
+                await taiDsNguoiDung(trangNdQt);
               } catch (err) {
                 hienThongBao(err.message, 'danger');
               }
