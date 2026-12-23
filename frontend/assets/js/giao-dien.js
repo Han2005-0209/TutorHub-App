@@ -396,7 +396,8 @@ export function renderHeader(selector = '#khung-header') {
       if (aiModalBtn) {
         aiModalBtn.click();
       } else {
-        window.location.href = '/index.html?openAi=true';
+        const cauHoi = inpTimHeader.value.trim();
+        window.location.href = `/index.html?openAi=true${cauHoi ? `&cauHoi=${encodeURIComponent(cauHoi)}` : ''}`;
       }
     });
 

@@ -811,7 +811,10 @@
         document.body.style.overflow = '';
       }
 
-      btnMoAiModal?.addEventListener('click', () => moAiModal());
+      btnMoAiModal?.addEventListener('click', () => {
+        // Mang theo câu người dùng đã gõ ở ô tìm kiếm để không phải gõ lại
+        moAiModal((inpTuKhoa?.value || document.getElementById('inp-tim-header')?.value || '').trim());
+      });
       btnAiClose?.addEventListener('click', dongAiModal);
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && modalAi?.classList.contains('open')) {
@@ -820,7 +823,7 @@
       });
       const urlParamsInit = new URLSearchParams(window.location.search);
       if (urlParamsInit.get('openAi') === 'true' || urlParamsInit.get('moAi') === '1') {
-        moAiModal();
+        moAiModal((urlParamsInit.get('cauHoi') || '').trim());
       }
 
       btnAiNewChat?.addEventListener('click', () => {
