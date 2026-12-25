@@ -26,7 +26,7 @@ public sealed class PayOsVietQrNapTienTests : IDisposable
     public PayOsVietQrNapTienTests()
     {
         _dbName = $"TutorHub_PayOs_{Guid.NewGuid():N}";
-        var connStr = $"Server=localhost;Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True;";
+        var connStr = $"Server={Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? "localhost"};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True;";
 
         var config = new CauHinhTestPayOs(new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
