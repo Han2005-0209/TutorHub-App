@@ -12,6 +12,10 @@ namespace TutorHub.Infrastructure.Persistence;
 /// </summary>
 public static class KhoaUngDungSqlHelper
 {
+    /// <summary>
+    /// Xin khóa ứng dụng (sp_getapplock) theo tên. Khóa tự nhả khi giao dịch kết thúc, nên phải gọi bên trong
+    /// một giao dịch.
+    /// </summary>
     public static async Task KhoaTaiNguyenTrongGiaoDichAsync(
         AppDbContext db,
         IEnumerable<string> danhSachKhoa,

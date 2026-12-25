@@ -11,6 +11,7 @@ using TutorHub.Infrastructure.Storage;
 
 namespace TutorHub.Infrastructure;
 
+/// <summary>Đăng ký CSDL, dịch vụ nghiệp vụ và tác vụ nền vào bộ chứa phụ thuộc.</summary>
 public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(

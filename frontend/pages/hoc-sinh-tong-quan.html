@@ -65,7 +65,7 @@
           </nav>
         </div>
 
-        <!-- Chân Taskbar trái: Pill Tài khoản & Popover thông minh phong cách Claude / AI Agent -->
+        <!-- Chân Taskbar trái: nút tài khoản và menu -->
         <div class="sidebar-user-pill-wrap">
           <!-- Popover bay lên phía trên khi click vào tài khoản -->
           <div class="sidebar-user-popover" id="hs-user-popover" role="menu" aria-label="Menu tài khoản học sinh">
@@ -123,7 +123,7 @@
             </div>
           </div>
 
-          <!-- Nút Pill hiển thị tài khoản học sinh ở góc dưới (như Claude.ai) -->
+          <!-- Nút Pill hiển thị tài khoản học sinh ở góc dưới -->
           <button
             type="button"
             class="sidebar-user-pill"
@@ -931,7 +931,7 @@
       const elIcoNavAcc = document.getElementById('ico-nav-account');
       if (elIcoNavAcc) elIcoNavAcc.innerHTML = icons.user(15);
 
-      // Biểu tượng cho Pill tài khoản & Popover menu (phong cách Claude / Cursor)
+      // Biểu tượng cho Pill tài khoản & Popover menu
       const elIcoChevron = document.getElementById('ico-sb-chevron');
       if (elIcoChevron) elIcoChevron.innerHTML = icons.chevronsUpDown ? icons.chevronsUpDown(14) : icons.chevronDown(14);
       const elIcoShield = document.getElementById('ico-pop-shield');

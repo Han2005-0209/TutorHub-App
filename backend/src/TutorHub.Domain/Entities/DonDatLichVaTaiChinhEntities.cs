@@ -3,7 +3,7 @@ using TutorHub.Domain.Enums;
 namespace TutorHub.Domain.Entities;
 
 /// <summary>
-/// Đơn đặt lịch học giữa Học sinh và Gia sư (`03-class-v4.drawio`, mxCell id="55").
+/// Đơn đặt lịch học giữa Học sinh và Gia sư.
 /// Giữ 2 cột snapshot tài chính `GiaMoiGio`, `TienGiam`; phí nền tảng & thu nhập gia sư tính duy nhất qua `BoTinhTaiChinhDon.TinhTaiChinhDon`.
 /// </summary>
 public sealed class DonDatLich : ThucTheGoc
@@ -56,13 +56,13 @@ public sealed class DonDatLich : ThucTheGoc
     }
 
     /// <summary>
-    /// Thuộc tính dẫn xuất `- /tongTien : Integer` (BR-FIN-03). KHÔNG tạo cột vật lý.
+    /// Thuộc tính dẫn xuất `- /tongTien : Integer`. KHÔNG tạo cột vật lý.
     /// </summary>
     public int TongTien => Math.Max(0, TienGoc - Math.Max(0, TienGiam));
 }
 
 /// <summary>
-/// Mã giảm giá (`03-class-v4.drawio`, mxCell id="51").
+/// Mã giảm giá.
 /// Thuộc tính `/soLanSuDung` dẫn xuất từ `COUNT(DsDonDatLich)`.
 /// </summary>
 public sealed class MaGiamGia : ThucTheGoc
@@ -85,7 +85,7 @@ public sealed class MaGiamGia : ThucTheGoc
 }
 
 /// <summary>
-/// Giao dịch Thanh toán cho Đơn đặt lịch (`03-class-v4.drawio`, mxCell id="47").
+/// Giao dịch Thanh toán cho Đơn đặt lịch.
 /// Giữ cột snapshot `TienDaHoan`.
 /// </summary>
 public sealed class ThanhToan : ThucTheGoc
@@ -104,7 +104,7 @@ public sealed class ThanhToan : ThucTheGoc
 }
 
 /// <summary>
-/// Tài khoản Ví nội bộ của `NguoiDungThamGia` (`03-class-v4.drawio`, mxCell id="11").
+/// Tài khoản Ví nội bộ của `NguoiDungThamGia`.
 /// Quan hệ Composition `NguoiDungThamGia 1 ◆—> 1 TaiKhoanVi`.
 /// </summary>
 public sealed class TaiKhoanVi : ThucTheGoc
@@ -121,7 +121,7 @@ public sealed class TaiKhoanVi : ThucTheGoc
 }
 
 /// <summary>
-/// Sổ cái biến động số dư Ví nội bộ (`03-class-v4.drawio`, mxCell id="15").
+/// Sổ cái biến động số dư Ví nội bộ.
 /// Quan hệ Composition `TaiKhoanVi 1 ◆—— 0..* GiaoDichVi`. Append-only; giữ `SoThuTu` tuần tự theo ví và snapshot `SoDuSau`.
 /// </summary>
 public sealed class GiaoDichVi : ThucTheGoc
@@ -145,7 +145,7 @@ public sealed class GiaoDichVi : ThucTheGoc
 }
 
 /// <summary>
-/// Yêu cầu rút tiền từ Ví nội bộ của Gia sư (`03-class-v4.drawio`, mxCell id="75").
+/// Yêu cầu rút tiền từ Ví nội bộ của Gia sư.
 /// Lưu snapshot tài khoản ngân hàng tại thời điểm tạo lệnh rút và IdempotencyKey chống bấm trùng.
 /// </summary>
 public sealed class YeuCauRutTien : ThucTheGoc
@@ -170,7 +170,7 @@ public sealed class YeuCauRutTien : ThucTheGoc
 }
 
 /// <summary>
-/// Đánh giá buổi học đã hoàn thành (`03-class-v4.drawio`, mxCell id="83").
+/// Đánh giá buổi học đã hoàn thành.
 /// Ràng buộc NOTE 408: `Diem ∈ 1..5`, mỗi `DonDatLich` tối đa `0..1` `DanhGia`.
 /// </summary>
 public sealed class DanhGia : ThucTheGoc

@@ -3,7 +3,7 @@ using TutorHub.Domain.Enums;
 namespace TutorHub.Domain.Entities;
 
 /// <summary>
-/// Hội thoại trao đổi giữa Học sinh và Gia sư (`03-class-v4.drawio`, mxCell id="39").
+/// Hội thoại trao đổi giữa Học sinh và Gia sư.
 /// Ràng buộc NOTE 403: `{unique(HocSinhId, GiaSuId)}`. Thuộc tính `/tinNhanCuoiLuc` là dẫn xuất.
 /// </summary>
 public sealed class HoiThoai : ThucTheGoc
@@ -26,7 +26,7 @@ public sealed class HoiThoai : ThucTheGoc
 }
 
 /// <summary>
-/// Tin nhắn trong Hội thoại (`03-class-v4.drawio`, mxCell id="43").
+/// Tin nhắn trong Hội thoại.
 /// Quan hệ Composition `HoiThoai 1 ◆—— 0..* TinNhan`.
 /// </summary>
 public sealed class TinNhan : ThucTheGoc
@@ -44,7 +44,7 @@ public sealed class TinNhan : ThucTheGoc
 }
 
 /// <summary>
-/// Thông báo hệ thống gửi tới Người dùng (`03-class-v4.drawio`, mxCell id="3").
+/// Thông báo hệ thống gửi tới Người dùng.
 /// </summary>
 public sealed class ThongBao : ThucTheGoc
 {

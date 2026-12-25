@@ -7,8 +7,7 @@ namespace TutorHub.Infrastructure.Persistence;
 
 /// <summary>
 /// DbContext chính của TutorHub trên EF Core 10 (SQL Server).
-/// Ánh xạ đầy đủ 24 lớp thực thể «persistent» và 18 «enumeration» theo chuẩn
-/// `docs/diagrams/03-class-v4.drawio` và `docs/migration/11-DB-DESIGN-NOTES.md`.
+/// Ánh xạ 30 lớp thực thể sang bảng, mỗi lớp trong cây kế thừa có một bảng riêng (TPT).
 /// </summary>
 public sealed class AppDbContext : DbContext
 {
@@ -55,12 +54,14 @@ public sealed class AppDbContext : DbContext
     public DbSet<DeXuatDoiLich> DeXuatDoiLichs => Set<DeXuatDoiLich>();
     public DbSet<MaOtp> MaOtps => Set<MaOtp>();
 
+    /// <summary>Chặn sửa, xóa sổ cái và nhật ký trước khi ghi xuống CSDL.</summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         KiemTraBatBienTaiChinh();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
+    /// <summary>Bản bất đồng bộ của việc chặn sửa, xóa sổ cái và nhật ký.</summary>
     public override Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
@@ -131,11 +132,12 @@ public sealed class AppDbContext : DbContext
         }
     }
 
+    /// <summary>Lưu mọi enum dưới dạng chữ để đọc được ngay trong CSDL.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
 
-        // Quy tắc bắt buộc tại 11-DB-DESIGN-NOTES.md: lưu toàn bộ 18 Enum dạng chuỗi UPPER_SNAKE_CASE
+        // Lưu toàn bộ 18 Enum dạng chuỗi UPPER_SNAKE_CASE
         configurationBuilder.Properties<Enum>()
             .HaveConversion<string>()
             .HaveMaxLength(40);

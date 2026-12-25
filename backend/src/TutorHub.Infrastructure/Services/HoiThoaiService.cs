@@ -9,11 +9,12 @@ using TutorHub.Infrastructure.Persistence;
 
 namespace TutorHub.Infrastructure.Services;
 
+/// <summary>Hội thoại giữa học sinh và gia sư, mỗi cặp dùng chung một hội thoại.</summary>
 public sealed class HoiThoaiService : IHoiThoaiService
 {
     private const string ChuoiCheThongTin = "[Thông tin liên hệ bị ẩn để bảo vệ giao dịch]";
 
-    // BR-MSG-01: Bộ lọc chống lộ SĐT, Email, Zalo, Facebook, URL ngoài nền tảng
+    // Bộ lọc chống lộ SĐT, Email, Zalo, Facebook, URL ngoài nền tảng
     private static readonly Regex[] BoLocLienHe =
     [
         new(@"(?<!\d)(?:\+?84|0)(?:[\s.\-]*\d){8,9}(?!\d)", RegexOptions.Compiled),
@@ -29,6 +30,7 @@ public sealed class HoiThoaiService : IHoiThoaiService
         _db = db;
     }
 
+    /// <summary>Mở hội thoại đã có hoặc tạo mới cho cặp học sinh và gia sư.</summary>
     public async Task<HoiThoaiChiTietDto> MoHoacTaoHoiThoaiAsync(
         Guid hocSinhId,
         Guid giaSuId,
@@ -140,6 +142,7 @@ public sealed class HoiThoaiService : IHoiThoaiService
         return AnhXaChiTiet(hoiThoai, nguoiDungId);
     }
 
+    /// <summary>Che thông tin liên hệ rồi mới lưu tin nhắn và báo cho người nhận.</summary>
     public async Task<TinNhanDto> GuiTinNhanAsync(
         Guid nguoiGuiId,
         Guid hoiThoaiId,
@@ -205,6 +208,7 @@ public sealed class HoiThoaiService : IHoiThoaiService
             TaoLuc: tin.TaoLuc);
     }
 
+    /// <summary>Thay số điện thoại, email và đường dẫn bằng câu báo đã ẩn, trả kèm cờ cho biết có bị che hay không.</summary>
     public static (string NoiDungDaLoc, bool BiGanCo) LocThongTinLienHeNgoaiLuong(string goc)
     {
         var ketQua = goc;

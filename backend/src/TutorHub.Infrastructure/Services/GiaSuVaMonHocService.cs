@@ -10,6 +10,7 @@ using TutorHub.Infrastructure.Persistence;
 
 namespace TutorHub.Infrastructure.Services;
 
+/// <summary>Hồ sơ, giấy tờ, môn dạy, lịch rảnh của gia sư; tìm kiếm gia sư và danh sách yêu thích.</summary>
 public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
 {
     public const string CacheKeyDsMonHoc = "TutorHub:MonHoc:DangHoatDong";
@@ -127,7 +128,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 2. MODULE 2 — HỒ SƠ GIA SƯ & GIẤY TỜ CỦA TÔI (GIA_SU)
+    // 2. HỒ SƠ GIA SƯ & GIẤY TỜ CỦA TÔI (GIA_SU)
     // ══════════════════════════════════════════════════════════════════════════
 
     public async Task<HoSoGiaSuToiDto> LayHoSoGiaSuToiAsync(Guid giaSuId, CancellationToken cancellationToken = default)
@@ -137,6 +138,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         return AnhXaHoSoGiaSuToiDto(giaSu, thongKe);
     }
 
+    /// <summary>Lưu hồ sơ gia sư sau khi kiểm tra nội dung không chứa thông tin liên hệ hoặc từ ngữ không phù hợp.</summary>
     public async Task<HoSoGiaSuToiDto> CapNhatHoSoGiaSuToiAsync(
         Guid giaSuId,
         CapNhatHoSoGiaSuYeuCauDto yeuCau,
@@ -230,6 +232,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         return await LayHoSoGiaSuToiAsync(giaSuId, cancellationToken);
     }
 
+    /// <summary>Gửi hồ sơ chờ duyệt. Thiếu một trong 7 điều kiện thì trả về danh sách mục còn thiếu.</summary>
     public async Task<HoSoGiaSuToiDto> GuiDuyetHoSoAsync(Guid giaSuId, CancellationToken cancellationToken = default)
     {
         var giaSu = await NapGiaSuDayDuAsync(giaSuId, asNoTracking: false, cancellationToken);
@@ -318,6 +321,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         return ds.Select(AnhXaGiayToDto).ToList();
     }
 
+    /// <summary>Lưu giấy tờ vào kho riêng tư sau khi kiểm tra cỡ và nội dung thật của tệp.</summary>
     public async Task<GiayToGiaSuDto> TaiLenGiayToAsync(
         Guid giaSuId,
         LoaiGiayTo loai,
@@ -393,6 +397,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Cấp đường dẫn xem giấy tờ có hạn ngắn cho chủ tệp hoặc quản trị viên.</summary>
     public async Task<UrlXemGiayToDto> TaoUrlXemGiayToAsync(
         Guid nguoiYeuCauId,
         VaiTro vaiTroNguoiYeuCau,
@@ -424,9 +429,10 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 3. MODULE 3 — CẤU HÌNH MÔN DẠY & LỊCH RẢNH CỦA TÔI (GIA_SU)
+    // 3. CẤU HÌNH MÔN DẠY & LỊCH RẢNH CỦA TÔI (GIA_SU)
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Cập nhật môn dạy và học phí. Môn đã có đơn đặt lịch thì không gỡ được, để giữ lịch sử.</summary>
     public async Task<IReadOnlyList<GiaSuMonHocDto>> CapNhatDsMonDayAsync(
         Guid giaSuId,
         CapNhatDsMonDayYeuCauDto yeuCau,
@@ -537,6 +543,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             ThoiLuongToiThieuTaiNhaPhut: giaSu.ThoiLuongToiThieuTaiNhaPhut);
     }
 
+    /// <summary>Thay toàn bộ lịch lặp hằng tuần, các khung trong một ngày không được chồng nhau.</summary>
     public async Task<IReadOnlyList<LichLapHangTuanDto>> CapNhatLichLapHangTuanAsync(
         Guid giaSuId,
         CapNhatLichLapHangTuanYeuCauDto yeuCau,
@@ -622,6 +629,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             .ToList();
     }
 
+    /// <summary>Thêm ngày nghỉ hoặc ca dạy bù.</summary>
     public async Task<LichNgayCuTheDto> ThemLichNgayCuTheAsync(
         Guid giaSuId,
         TaoLichNgayCuTheYeuCauDto yeuCau,
@@ -690,6 +698,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         return AnhXaLichNgayCuTheDto(lich);
     }
 
+    /// <summary>Tìm những buổi đã nhận nằm trong khoảng nghỉ để cảnh báo gia sư.</summary>
     public async Task<KiemTraXungDotNgayNghiKetQuaDto> KiemTraXungDotNgayNghiAsync(
         Guid giaSuId,
         DateOnly tuNgay,
@@ -788,9 +797,10 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 4. MODULE 3 — TÌM KIẾM GIA SƯ, KHUNG GIỜ TRỐNG, ĐÁNH GIÁ & MỤC YÊU THÍCH
+    // 4. TÌM KIẾM GIA SƯ, KHUNG GIỜ TRỐNG, ĐÁNH GIÁ & MỤC YÊU THÍCH
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Lọc, xếp hạng và phân trang gia sư. Có vị trí người học thì lọc thêm theo bán kính.</summary>
     public async Task<KetQuaPhanTrangDto<ThongTinGiaSuTomTatDto>> TimKiemGiaSuAsync(
         BoLocTimKiemGiaSuDto boLoc,
         Guid? hocSinhHienTaiId = null,
@@ -1204,6 +1214,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             : Math.Round((double)TongDiemDanhGia / SoLuotDanhGia, 1, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>Điểm xếp hạng khi người dùng không chọn cách sắp xếp.</summary>
     private static double TinhDiemXepHang(ChiSoGiaSuSql cs, int? giaMucTieu)
     {
         var diemPhuHopGia = giaMucTieu.HasValue && giaMucTieu.Value > 0 && cs.GiaThapNhat > 0
@@ -1220,6 +1231,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>Khoảng cách đường chim bay giữa hai tọa độ theo công thức Haversine.</summary>
     private static double TinhKhoangCachHaversineKm(double lat1, double lng1, double lat2, double lng2)
     {
         const double r = 6371.0;
@@ -1374,6 +1386,10 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             DuDieuKienHocThuLanDau: duDieuKienHocThuLanDau);
     }
 
+    /// <summary>
+    /// Khung giờ còn đặt được: lịch hằng tuần cộng ca dạy bù, trừ ngày nghỉ và các buổi đã đặt. Mỗi lần xem tối
+    /// đa 31 ngày.
+    /// </summary>
     public async Task<IReadOnlyList<KhungGioTrongDto>> LayKhungGioTrongAsync(
         Guid giaSuId,
         DateOnly tuNgay,
@@ -1579,6 +1595,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
             .ToList();
     }
 
+    /// <summary>Lưu gia sư yêu thích; lưu lại lần nữa vẫn chỉ có một mục.</summary>
     public async Task<MucYeuThichDto> ThemMucYeuThichAsync(Guid hocSinhId, Guid giaSuId, CancellationToken cancellationToken = default)
     {
         if (hocSinhId == giaSuId)
@@ -1836,6 +1853,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         return MonHoc.TaoSlug(nguon).Contains(tuKhoaSlug, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Tọa độ gần đúng suy từ tên khu vực, để bản đồ không lộ địa chỉ thật của gia sư.</summary>
     private static (double? ViDoMo, double? KinhDoMo) TinhToaDoMo(Guid id, string? khuVuc)
     {
         var slug = MonHoc.TaoSlug(khuVuc);
@@ -1939,6 +1957,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
 
     private static TimeOnly TuPhut(int phut) => new(Math.Clamp(phut / 60, 0, 23), Math.Clamp(phut % 60, 0, 59));
 
+    /// <summary>Gộp các khoảng giờ chồng hoặc liền nhau.</summary>
     public static List<(int BatDauPhut, int KetThucPhut)> GopKhoangThoiGian(List<(int BatDauPhut, int KetThucPhut)> dsKhoang)
     {
         var hopLe = dsKhoang
@@ -1970,6 +1989,7 @@ public sealed class GiaSuVaMonHocService : IGiaSuVaMonHocService
         return kq;
     }
 
+    /// <summary>Bớt các khoảng bận ra khỏi khoảng rảnh.</summary>
     public static List<(int BatDauPhut, int KetThucPhut)> TruKhoangThoiGian(
         List<(int BatDauPhut, int KetThucPhut)> dsKhoangRanh,
         List<(int BatDauPhut, int KetThucPhut)> dsKhoangBan)

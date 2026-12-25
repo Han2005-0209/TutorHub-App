@@ -3,7 +3,7 @@ using TutorHub.Application.DTOs;
 namespace TutorHub.Application.Services;
 
 /// <summary>
-/// Dịch vụ nghiệp vụ Module 1 — Xác thực & Hồ sơ tài khoản (`UC_DangKy`, `UC_DangNhapXuat`, `UC_QuanLyHoSo`).
+/// Dịch vụ Xác thực & Hồ sơ tài khoản.
 /// </summary>
 public interface IXacThucService
 {

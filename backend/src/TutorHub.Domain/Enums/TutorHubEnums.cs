@@ -1,7 +1,7 @@
 namespace TutorHub.Domain.Enums;
 
 /// <summary>
-/// Trạng thái tài khoản người dùng (`03-class-v4.drawio`, mxCell id="88").
+/// Trạng thái tài khoản người dùng.
 /// </summary>
 public enum TrangThaiNguoiDung
 {
@@ -11,7 +11,7 @@ public enum TrangThaiNguoiDung
 }
 
 /// <summary>
-/// Trạng thái xét duyệt hồ sơ gia sư (`03-class-v4.drawio`, mxCell id="89").
+/// Trạng thái xét duyệt hồ sơ gia sư.
 /// </summary>
 public enum TrangThaiHoSoGiaSu
 {
@@ -22,7 +22,7 @@ public enum TrangThaiHoSoGiaSu
 }
 
 /// <summary>
-/// Hình thức buổi học (`03-class-v4.drawio`, mxCell id="91").
+/// Hình thức buổi học.
 /// </summary>
 public enum HinhThucBuoiHoc
 {
@@ -42,7 +42,7 @@ public enum HinhThucLichTuan
 }
 
 /// <summary>
-/// Loại lịch ngày cụ thể (`03-class-v4.drawio`, mxCell id="92").
+/// Loại lịch ngày cụ thể.
 /// </summary>
 public enum LoaiLichNgayCuThe
 {
@@ -51,7 +51,7 @@ public enum LoaiLichNgayCuThe
 }
 
 /// <summary>
-/// Trạng thái đơn đặt lịch (`03-class-v4.drawio`, mxCell id="93").
+/// Trạng thái đơn đặt lịch.
 /// </summary>
 public enum TrangThaiDonDatLich
 {
@@ -65,7 +65,7 @@ public enum TrangThaiDonDatLich
 }
 
 /// <summary>
-/// Trạng thái giao dịch thanh toán (`03-class-v4.drawio`, mxCell id="94").
+/// Trạng thái giao dịch thanh toán.
 /// </summary>
 public enum TrangThaiThanhToan
 {
@@ -77,7 +77,7 @@ public enum TrangThaiThanhToan
 }
 
 /// <summary>
-/// Phương thức thanh toán (`03-class-v4.drawio`, mxCell id="95").
+/// Phương thức thanh toán.
 /// </summary>
 public enum PhuongThucThanhToan
 {
@@ -87,7 +87,7 @@ public enum PhuongThucThanhToan
 }
 
 /// <summary>
-/// Loại biến động số dư ví nội bộ (`03-class-v4.drawio`, mxCell id="96").
+/// Loại biến động số dư ví nội bộ.
 /// </summary>
 public enum LoaiGiaoDichVi
 {
@@ -99,7 +99,7 @@ public enum LoaiGiaoDichVi
 }
 
 /// <summary>
-/// Loại mã giảm giá (`03-class-v4.drawio`, mxCell id="97").
+/// Loại mã giảm giá.
 /// </summary>
 public enum LoaiMaGiamGia
 {
@@ -108,7 +108,7 @@ public enum LoaiMaGiamGia
 }
 
 /// <summary>
-/// Loại thông báo hệ thống (`03-class-v4.drawio`, mxCell id="98").
+/// Loại thông báo hệ thống.
 /// </summary>
 public enum LoaiThongBao
 {
@@ -122,7 +122,7 @@ public enum LoaiThongBao
 }
 
 /// <summary>
-/// Loại giấy tờ xác minh gia sư (`03-class-v4.drawio`, mxCell id="99").
+/// Loại giấy tờ xác minh gia sư.
 /// </summary>
 public enum LoaiGiayTo
 {
@@ -133,7 +133,7 @@ public enum LoaiGiayTo
 }
 
 /// <summary>
-/// Trạng thái duyệt giấy tờ gia sư (`03-class-v4.drawio`, mxCell id="100").
+/// Trạng thái duyệt giấy tờ gia sư.
 /// </summary>
 public enum TrangThaiGiayTo
 {
@@ -143,7 +143,7 @@ public enum TrangThaiGiayTo
 }
 
 /// <summary>
-/// Trạng thái yêu cầu rút tiền (`03-class-v4.drawio`, mxCell id="101").
+/// Trạng thái yêu cầu rút tiền.
 /// </summary>
 public enum TrangThaiRutTien
 {

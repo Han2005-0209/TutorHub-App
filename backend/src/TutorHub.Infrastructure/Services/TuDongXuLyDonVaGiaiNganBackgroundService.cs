@@ -27,6 +27,7 @@ public sealed class TuDongXuLyDonVaGiaiNganBackgroundService : BackgroundService
         _logger = logger;
     }
 
+    /// <summary>Lặp lại theo chu kỳ. Một lượt lỗi chỉ ghi nhật ký, lượt sau chạy tiếp.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var enabled = !string.Equals(_config["Jobs:Enabled"], "false", StringComparison.OrdinalIgnoreCase);

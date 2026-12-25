@@ -1,3 +1,6 @@
+/**
+ * Phần dùng chung của các trang đăng nhập, đăng ký, xác thực email và quên mật khẩu.
+ */
 import { layAccessTokenConHan } from './api.js';
 import { layNguoiDungHienTai, layTrangChinhTheoVaiTro } from './giao-dien.js';
 
@@ -30,6 +33,7 @@ export async function chuyenHuongNeuDaDangNhap() {
   }
 }
 
+/** Hiện thông báo lỗi hoặc thành công trên biểu mẫu. */
 export function hienThongBao(noiDung, loai = 'danger') {
   const hop = lay('hop-thong-bao');
   hop.className = `alert alert-${loai}`;

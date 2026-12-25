@@ -9,6 +9,7 @@ using TutorHub.Infrastructure.Persistence;
 
 namespace TutorHub.Infrastructure.Services;
 
+/// <summary>Xử lý vòng đời đơn đặt lịch: đặt một buổi, đặt gói lặp, nhận hoặc từ chối, đổi giờ và hủy.</summary>
 public sealed class DonDatLichService : IDonDatLichService
 {
     public const int ThoiLuongBuoiDauPhut = 60;
@@ -52,6 +53,10 @@ public sealed class DonDatLichService : IDonDatLichService
         _viVaTaiChinh = viVaTaiChinh;
     }
 
+    /// <summary>
+    /// Đặt một buổi học. Khóa lịch của gia sư và học sinh rồi mới kiểm tra trùng ca, nên hai người đặt cùng giờ
+    /// thì chỉ một người thành công.
+    /// </summary>
     public async Task<DonDatLichChiTietDto> TaoDonDatLichAsync(
         Guid hocSinhId,
         TaoDonDatLichYeuCauDto yeuCau,
@@ -112,7 +117,7 @@ public sealed class DonDatLichService : IDonDatLichService
             _kiemDuyet.BatBuocNoiDungNguoiDungHopLe([("diaChiHocSinh", diaChiSach, false)]);
         }
 
-        // BR-BKG-03: Kiểm tra lead time (>= 2h), horizon (<= 60 ngày) và nằm gọn trong 1 ngày GMT+7
+        // Kiểm tra lead time (>= 2h), horizon (<= 60 ngày) và nằm gọn trong 1 ngày GMT+7
         var nowUtc = DateTime.UtcNow;
         var batDauUtc = yeuCau.BatDauLuc.Kind == DateTimeKind.Utc
             ? yeuCau.BatDauLuc
@@ -148,7 +153,7 @@ public sealed class DonDatLichService : IDonDatLichService
         }
         await KhoaUngDungSqlHelper.KhoaTaiNguyenTrongGiaoDichAsync(_db, danhSachKhoa, cancellationToken);
 
-        // BR-BKG-05: Ưu đãi buổi học thử chỉ áp dụng cho hình thức Online (miễn phí 0 ₫, 60 phút, lần đầu học với gia sư này)
+        // Ưu đãi buổi học thử chỉ áp dụng cho hình thức Online (miễn phí 0 ₫, 60 phút, lần đầu học với gia sư này)
         var daTungDatVoiGiaSu = await _db.DonDatLichs
             .AsNoTracking()
             .AnyAsync(d =>
@@ -183,7 +188,7 @@ public sealed class DonDatLichService : IDonDatLichService
 
         var laBuoiHocThu = yeuCau.HinhThuc == HinhThucBuoiHoc.TRUC_TUYEN && giaSu.CoHocThu && !daTungDatVoiGiaSu;
 
-        // BR-BKG-02: Kiểm tra thời lượng hợp lệ (Buổi đầu tiên cố định 60 phút; buổi thường 60/90/120/180 phút)
+        // Kiểm tra thời lượng hợp lệ (Buổi đầu tiên cố định 60 phút; buổi thường 60/90/120/180 phút)
         if (laBuoiHocThu)
         {
             if (yeuCau.ThoiLuongPhut != ThoiLuongBuoiDauPhut)
@@ -199,7 +204,7 @@ public sealed class DonDatLichService : IDonDatLichService
             throw new LoiUngDungException("THOI_LUONG_KHONG_HOP_LE", "Thời lượng buổi học phải là 60, 90, 120 hoặc 180 phút.", 422);
         }
 
-        // BR-BKG-06: Khớp khung giờ rảnh khả dụng của gia sư
+        // Khớp khung giờ rảnh khả dụng của gia sư
         var dsTrong = await _giaSuService.LayKhungGioTrongAsync(giaSu.Id, ngayVn, ngayVn, cancellationToken);
         var bdPhut = batDauVn.Hour * 60 + batDauVn.Minute;
         var ktPhut = DateOnly.FromDateTime(ketThucVn) > ngayVn ? 1440 : ketThucVn.Hour * 60 + ketThucVn.Minute;
@@ -241,7 +246,7 @@ public sealed class DonDatLichService : IDonDatLichService
             throw new LoiUngDungException("KHUNG_GIO_KHONG_RANH", "Khung giờ bạn chọn nằm ngoài lịch trống khả dụng của gia sư.", 422);
         }
 
-        // BR-BKG-07 (tách rõ lỗi): 1) Chống 1 học sinh đặt trùng giờ với 2 gia sư khác nhau
+        // 1) Chống 1 học sinh đặt trùng giờ với 2 gia sư khác nhau
         var donTrungHocSinh = await _db.DonDatLichs
             .AsNoTracking()
             .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
@@ -286,7 +291,7 @@ public sealed class DonDatLichService : IDonDatLichService
                 409);
         }
 
-        // Tính snapshot giá & ưu đãi buổi đầu / mã giảm giá (BR-FIN-03, BR-FIN-04)
+        // Tính snapshot giá & ưu đãi buổi đầu / mã giảm giá
         int giaSnapshot;
         int tienGiam;
         Guid? maGiamGiaId = null;
@@ -330,7 +335,7 @@ public sealed class DonDatLichService : IDonDatLichService
             }
         }
 
-        // BR-BKG-04: hanPhanHoi = min(now + 24h, batDauLuc)
+        // hanPhanHoi = min(now + 24h, batDauLuc)
         var han24h = nowUtc.AddHours(24);
         var hanPhanHoi = han24h < batDauUtc ? han24h : batDauUtc;
 
@@ -380,6 +385,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>Các đơn của người đang đăng nhập, là học sinh hoặc gia sư.</summary>
     public async Task<IReadOnlyList<DonDatLichChiTietDto>> LayDsDonCuaToiAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -407,6 +413,9 @@ public sealed class DonDatLichService : IDonDatLichService
         return ds.Select(AnhXaChiTiet).ToList();
     }
 
+    /// <summary>
+    /// Gia sư nhận lớp. Chỉ nhận khi học phí đã được giữ; các đơn chờ khác trùng giờ bị từ chối và hoàn tiền.
+    /// </summary>
     public async Task<DonDatLichChiTietDto> XacNhanDonAsync(
         Guid giaSuId,
         Guid donId,
@@ -534,6 +543,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>Gia sư từ chối đơn, học phí đang giữ được hoàn lại toàn bộ.</summary>
     public async Task<DonDatLichChiTietDto> TuChoiDonAsync(
         Guid giaSuId,
         Guid donId,
@@ -600,6 +610,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>Hủy đơn trước giờ học, học sinh nhận lại toàn bộ học phí.</summary>
     public async Task<DonDatLichChiTietDto> HuyDonAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -756,6 +767,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>Bên nhận đồng ý thì giờ mới có hiệu lực, từ chối thì giữ giờ cũ.</summary>
     public async Task<DonDatLichChiTietDto> PhanHoiDoiLichAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -797,6 +809,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>Người gửi rút lại đề xuất khi bên kia chưa trả lời.</summary>
     public async Task<DonDatLichChiTietDto> RutLaiDoiLichAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -825,6 +838,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return AnhXaChiTiet(don);
     }
 
+    /// <summary>Kiểm tra lý do không quá 300 ký tự và không chứa nội dung bị cấm.</summary>
     private string? LamSachLyDoDoiLich(string? lyDo)
     {
         if (string.IsNullOrWhiteSpace(lyDo))
@@ -886,6 +900,7 @@ public sealed class DonDatLichService : IDonDatLichService
         return (don, chuDon.GiaSuId);
     }
 
+    /// <summary>Lấy đề xuất đổi giờ còn hạn, không có thì báo lỗi.</summary>
     private static DeXuatDoiLich LayDeXuatConHieuLuc(DonDatLich don, DateTime nowUtc) =>
         don.DeXuatDoiLich is { } dx && dx.HetHanLuc > nowUtc
             ? dx
@@ -917,6 +932,7 @@ public sealed class DonDatLichService : IDonDatLichService
             TaoLuc = nowUtc
         });
 
+    /// <summary>Ghi giờ mới vào đơn và lưu nhật ký thay đổi.</summary>
     private void ApDungDoiLich(
         DonDatLich don,
         Guid nguoiDoiId,
@@ -1045,6 +1061,9 @@ public sealed class DonDatLichService : IDonDatLichService
         return ketThucMoiUtc;
     }
 
+    /// <summary>
+    /// Đặt gói 2 đến 12 tuần. Mọi tuần đều phải còn trống thì mới tạo; một tuần vướng thì không tạo đơn nào.
+    /// </summary>
     public async Task<KetQuaDatLichLapDto> TaoDonDatLichLapAsync(
         Guid hocSinhId,
         TaoDonDatLichLapYeuCauDto yeuCau,

@@ -1,6 +1,5 @@
 /**
  * Tiện ích kiểm tra URL phòng học trực tuyến Jitsi Meet.
- * Chuyển đổi từ legacy/frontend/src/utils/phong_hoc_jitsi.ts (Phân loại: CHỈNH ở mục 07).
  */
 
 export function kiemTraUrlPhongHocHopLe(url) {

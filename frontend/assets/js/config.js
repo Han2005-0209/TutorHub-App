@@ -1,5 +1,5 @@
 /**
- * Cấu hình môi trường phía trình duyệt cho TutorHub Frontend (Site tĩnh Vercel).
+ * Cấu hình môi trường phía trình duyệt cho TutorHub Frontend.
  * Lưu ý: KHÔNG BAO GIỜ đặt khóa bí mật (Secret) vào tệp này.
  * Có thể ghi đè trước khi nạp module qua `window.__TUTORHUB_CONFIG__`.
  */
@@ -27,8 +27,6 @@ export const WEBRTC_ICE_SERVERS = cauHinhGhiDe.WEBRTC_ICE_SERVERS || [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
-
-export const JITSI_BASE_URL = cauHinhGhiDe.JITSI_BASE_URL || 'https://meet.jit.si';
 
 export const MAP_TILE_URL =
   cauHinhGhiDe.MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';

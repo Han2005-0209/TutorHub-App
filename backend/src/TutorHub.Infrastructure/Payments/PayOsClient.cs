@@ -87,6 +87,7 @@ public sealed class PayOsClient : IPayOsClient
         !string.IsNullOrWhiteSpace(_apiKey) &&
         !string.IsNullOrWhiteSpace(_checksumKey);
 
+    /// <summary>Xin PayOS tạo mã VietQR, yêu cầu được ký bằng HMAC-SHA256.</summary>
     public async Task<PayOsTaoLinkKetQuaDto> TaoYeuCauThanhToanAsync(
         long orderCode,
         int amount,
@@ -154,6 +155,7 @@ public sealed class PayOsClient : IPayOsClient
             Status: DocChuoi(dataEl, "status", "PENDING"));
     }
 
+    /// <summary>Hỏi PayOS trạng thái của một lệnh nạp.</summary>
     public async Task<PayOsTrangThaiDonDto?> LayThongTinDonAsync(
         long orderCode,
         CancellationToken cancellationToken = default)
@@ -213,6 +215,7 @@ public sealed class PayOsClient : IPayOsClient
             Reference: reference);
     }
 
+    /// <summary>Báo PayOS hủy lệnh nạp.</summary>
     public async Task HuyDonAsync(
         long orderCode,
         string lyDo,
@@ -239,6 +242,7 @@ public sealed class PayOsClient : IPayOsClient
         }
     }
 
+    /// <summary>Tính lại chữ ký từ dữ liệu đã sắp theo tên trường rồi so với chữ ký PayOS gửi kèm.</summary>
     public bool XacThucChuKyWebhook(JsonElement dataElement, string signature)
     {
         if (!DaCauHinh || string.IsNullOrWhiteSpace(signature) || dataElement.ValueKind != JsonValueKind.Object)
@@ -294,6 +298,7 @@ public sealed class PayOsClient : IPayOsClient
         return TinhHmacSha256Hex(checksumKey, dataStr);
     }
 
+    /// <summary>Đổi giá trị JSON sang đúng dạng chuỗi mà PayOS dùng khi ký.</summary>
     private static string ChuanHoaGiaTriWebhook(JsonElement value)
     {
         return value.ValueKind switch

@@ -10,7 +10,7 @@ using TutorHub.Infrastructure.Persistence;
 namespace TutorHub.Infrastructure.Services;
 
 /// <summary>
-/// Cài đặt đầy đủ nghiệp vụ Đánh giá buổi học (Module 6 — `DanhGia`).
+/// Cài đặt đầy đủ nghiệp vụ Đánh giá buổi học (`DanhGia`).
 /// </summary>
 public sealed class DanhGiaService : IDanhGiaService
 {
@@ -24,6 +24,7 @@ public sealed class DanhGiaService : IDanhGiaService
         _kiemDuyet = kiemDuyet;
     }
 
+    /// <summary>Học sinh đánh giá đơn đã hoàn thành, mỗi đơn một lần.</summary>
     public async Task<DanhGiaChiTietDto> TaoDanhGiaAsync(
         Guid hocSinhId,
         TaoDanhGiaYeuCauDto yeuCau,
@@ -93,6 +94,7 @@ public sealed class DanhGiaService : IDanhGiaService
         return AnhXaChiTiet(danhGia);
     }
 
+    /// <summary>Cho sửa trong 48 giờ kể từ lúc gửi.</summary>
     public async Task<DanhGiaChiTietDto> SuaDanhGiaAsync(
         Guid hocSinhId,
         Guid danhGiaId,
@@ -172,6 +174,7 @@ public sealed class DanhGiaService : IDanhGiaService
             TongTrang: tongTrang);
     }
 
+    /// <summary>Gia sư trả lời một lần; đánh giá đang ẩn thì không trả lời được.</summary>
     public async Task<DanhGiaChiTietDto> PhanHoiDanhGiaAsync(
         Guid giaSuId,
         Guid danhGiaId,
@@ -278,6 +281,7 @@ public sealed class DanhGiaService : IDanhGiaService
             TongTrang: tongTrang);
     }
 
+    /// <summary>Ẩn hoặc hiện lại đánh giá. Ẩn phải có lý do và không xóa dữ liệu.</summary>
     public async Task<DanhGiaChiTietDto> KiemDuyetDanhGiaAsync(
         Guid quanTriId,
         Guid danhGiaId,

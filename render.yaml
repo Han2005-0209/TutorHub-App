@@ -21,7 +21,7 @@ services:
       - key: Database__AutoMigrateOnStartup
         value: "true"
       - key: Database__AutoSeedOnStartup
-        value: "true"
+        value: "false"
       - key: SEED_DEFAULT_PASSWORD
         sync: false
       - key: Cors__AllowedOrigins__0

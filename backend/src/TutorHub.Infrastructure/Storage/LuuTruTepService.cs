@@ -26,6 +26,7 @@ public sealed class LuuTruTepService : ILuuTruTepService
         _config = config;
     }
 
+    /// <summary>Có đủ khóa Cloudinary thì lưu trên đó, không thì lưu vào thư mục trên máy.</summary>
     private (string CloudName, string ApiKey, string ApiSecret)? LayCauHinhCloudinary()
     {
         var cloudName = _config["Cloudinary:CloudName"]?.Trim();
@@ -41,6 +42,7 @@ public sealed class LuuTruTepService : ILuuTruTepService
         return (cloudName, apiKey, apiSecret);
     }
 
+    /// <summary>Lưu tệp với tên ngẫu nhiên vào kho công khai hoặc kho riêng tư.</summary>
     public async Task<string> LuuTepAsync(
         Stream luongTep,
         string tenTepGoc,
@@ -121,6 +123,7 @@ public sealed class LuuTruTepService : ILuuTruTepService
         }
     }
 
+    /// <summary>Ký đường dẫn kèm thời điểm hết hạn để sửa đường dẫn là mất hiệu lực.</summary>
     public string TaoSignedUrlXemTep(string duongDanTep, TimeSpan thoiHan)
     {
         if (string.IsNullOrWhiteSpace(duongDanTep))
@@ -157,6 +160,7 @@ public sealed class LuuTruTepService : ILuuTruTepService
         return Task.FromResult(TaoSignedUrlXemTep(duongDanTep, thoiHan));
     }
 
+    /// <summary>Kiểm tra chữ ký và hạn rồi mới trả tệp riêng tư.</summary>
     public (string DuongDanVatLy, string ContentType)? XacThucVaLayTepRiengTu(
         string duongDanTep,
         long expUnix,
@@ -173,6 +177,7 @@ public sealed class LuuTruTepService : ILuuTruTepService
     public (string DuongDanVatLy, string ContentType)? LayTepCongKhai(string duongDanTep) =>
         string.IsNullOrWhiteSpace(duongDanTep) ? null : TimTepTrongKho(duongDanTep, laKhoPrivate: false);
 
+    /// <summary>Chỉ tìm trong thư mục kho, chặn đường dẫn cố thoát ra ngoài.</summary>
     private (string DuongDanVatLy, string ContentType)? TimTepTrongKho(string duongDanTep, bool laKhoPrivate)
     {
         var goc = Path.GetFullPath(LayThuMucGoc(laKhoPrivate)) + Path.DirectorySeparatorChar;

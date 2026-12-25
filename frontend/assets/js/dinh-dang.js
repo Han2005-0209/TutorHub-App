@@ -1,6 +1,5 @@
 /**
  * Tiện ích định dạng tiền tệ VND và thời gian GMT+7 (Asia/Ho_Chi_Minh).
- * Chuyển đổi và chuẩn hóa camelCase từ legacy/frontend/src/utils/dinh_dang.ts (Phân loại: CHỈNH ở mục 07).
  */
 
 export function dinhDangTienVnd(soTien) {

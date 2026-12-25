@@ -3,7 +3,7 @@ using TutorHub.Application.DTOs;
 namespace TutorHub.Application.Services;
 
 /// <summary>
-/// Dịch vụ Đánh giá buổi học (Module 6 — `DanhGia`):
+/// Dịch vụ Đánh giá buổi học (`DanhGia`):
 /// - Học sinh tạo đánh giá 1–5 sao cho đơn `HOAN_THANH` và sửa trong 48 giờ.
 /// - Gia sư xem danh sách đánh giá nhận được và phản hồi 1 lần.
 /// - Quản trị viên kiểm duyệt, ẩn/khôi phục đánh giá vi phạm (ghi nhận tên Admin xử lý & AuditLog).

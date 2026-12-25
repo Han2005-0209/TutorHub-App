@@ -1,5 +1,5 @@
 /**
- * Thành phần Giao diện dùng chung theo phong cách tối giản lấy cảm hứng từ Superprof,
+ * Thành phần Giao diện dùng chung,
  * vẫn tách biệt rõ ràng 4 cổng vai trò (Khách công khai, Cổng Học sinh, Cổng Gia sư, Cổng Quản trị).
  */
 import { api, layAccessToken, luuPhienToken, xoaPhienToken } from './api.js';
@@ -319,7 +319,7 @@ export function renderHeader(selector = '#khung-header') {
   };
 
   if (!user) {
-    // 1. KHÁCH CÔNG KHAI — Tối giản tinh tế kiểu Superprof: Logo + thanh tìm gọn (hiện khi cuộn / ở trang trong) + 3 nút tròn nhẹ
+    // 1. KHÁCH CÔNG KHAI — Tối giản tinh tế: Logo + thanh tìm gọn (hiện khi cuộn / ở trang trong) + 3 nút tròn nhẹ
     centerHtml = formTimHeaderHtml(laTrangChu);
     rightHtml = `
       <a class="sp-icon-circle" href="/index.html#so-sanh-hinh-thuc" title="So sánh Học trực tuyến &amp; Tại nhà" aria-label="Cách học trực tuyến và tại nhà">
@@ -329,7 +329,7 @@ export function renderHeader(selector = '#khung-header') {
       <a class="sp-pill-action primary" href="/pages/dang-nhap.html">Đăng nhập</a>
     `;
   } else {
-    // 2. NGƯỜI DÙNG ĐÃ ĐĂNG NHẬP — Tinh gọn tối đa chuẩn Superprof (Không hiện tiền ví ở header, không nhét menu dàn ngang)
+    // 2. NGƯỜI DÙNG ĐÃ ĐĂNG NHẬP — Tinh gọn tối đa (Không hiện tiền ví ở header, không nhét menu dàn ngang)
     centerHtml = formTimHeaderHtml(laTrangChu);
     rightHtml = `
       <a class="sp-icon-circle" href="/index.html#so-sanh-hinh-thuc" title="So sánh Học trực tuyến &amp; Tại nhà" aria-label="Cách học trực tuyến và tại nhà">
@@ -408,7 +408,7 @@ export function renderHeader(selector = '#khung-header') {
     });
   }
 
-  // Hiện thanh tìm kiếm gọn trên Header khi cuộn qua Hero (chuẩn Superprof: chỉ khi cuộn qua hết tìm kiếm mới trôi hiện lên)
+  // Hiện thanh tìm kiếm gọn trên Header khi cuộn qua Hero (chỉ khi cuộn qua hết tìm kiếm mới trôi hiện lên)
   if (laTrangChu) {
     const heroSearch = document.getElementById('form-tim-nhanh');
     const headerEl = el.querySelector('#header-chinh');

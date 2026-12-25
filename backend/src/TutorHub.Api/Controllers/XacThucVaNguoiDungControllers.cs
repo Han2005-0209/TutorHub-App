@@ -9,7 +9,7 @@ using TutorHub.Application.Services;
 namespace TutorHub.Api.Controllers;
 
 /// <summary>
-/// Controller Module 1 — Xác thực (`/api/xac-thuc/*`).
+/// Controller Xác thực (`/api/xac-thuc/*`).
 /// Không chứa logic nghiệp vụ, chỉ uỷ quyền sang `IXacThucService`.
 /// </summary>
 [ApiController]
@@ -142,7 +142,7 @@ public sealed class TepCongKhaiController : ControllerBase
 }
 
 /// <summary>
-/// Controller Module 1 — Hồ sơ cá nhân người dùng đang đăng nhập (`/api/nguoi-dung/toi`).
+/// Controller Hồ sơ cá nhân người dùng đang đăng nhập (`/api/nguoi-dung/toi`).
 /// </summary>
 [ApiController]
 [Route("api/nguoi-dung/toi")]

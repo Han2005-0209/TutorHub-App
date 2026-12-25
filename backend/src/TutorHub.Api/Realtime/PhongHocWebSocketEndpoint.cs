@@ -21,6 +21,7 @@ public static class PhongHocWebSocketEndpoint
 {
     private const int KichThuocTinNhanToiDaBytes = 256 * 1024;
 
+    /// <summary>Xác thực người dùng, kiểm tra họ thuộc đơn này và phòng đang mở, rồi giữ kết nối tới khi rời phòng.</summary>
     public static async Task HandleAsync(HttpContext context, Guid donId)
     {
         if (!context.WebSockets.IsWebSocketRequest)
@@ -200,6 +201,9 @@ public static class PhongHocWebSocketEndpoint
         }
     }
 
+    /// <summary>
+    /// Phân loại thông điệp: nét vẽ, tin nhắn, nhịp hiện diện và tín hiệu bắt tay WebRTC chuyển cho bên kia.
+    /// </summary>
     private static async Task XuLyThongDiepAsync(
         IServiceProvider serviceProvider,
         PhongHocRealtimeManager roomManager,
@@ -406,6 +410,7 @@ public static class PhongHocWebSocketEndpoint
         }
     }
 
+    /// <summary>Ghép các mảnh thành một thông điệp đủ, vượt giới hạn cỡ thì đóng kết nối.</summary>
     private static async Task<(WebSocketMessageType MessageType, string? Text)> NhanTinNhanDayDuAsync(
         WebSocket webSocket,
         CancellationToken ct)

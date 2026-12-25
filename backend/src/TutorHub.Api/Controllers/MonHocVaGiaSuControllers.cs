@@ -10,7 +10,7 @@ using TutorHub.Domain.Enums;
 namespace TutorHub.Api.Controllers;
 
 /// <summary>
-/// Controller Module 3 — Danh mục Môn học (`/api/mon-hoc`).
+/// Controller Danh mục Môn học (`/api/mon-hoc`).
 /// </summary>
 [ApiController]
 [Route("api/mon-hoc")]
@@ -35,7 +35,7 @@ public sealed class MonHocController : ControllerBase
 }
 
 /// <summary>
-/// Controller Module 2 & 3 — Tìm kiếm Gia sư công khai, Khung giờ trống, Đánh giá & Quản lý Hồ sơ Gia sư của tôi (`/api/gia-su/*`).
+/// Controller Tìm kiếm Gia sư công khai, Khung giờ trống, Đánh giá & Quản lý Hồ sơ Gia sư của tôi (`/api/gia-su/*`).
 /// </summary>
 [ApiController]
 [Route("api/gia-su")]
@@ -149,7 +149,7 @@ public sealed class GiaSuController : ControllerBase
             new MetaPhanTrangDto(kq.Trang, kq.KichThuocTrang, kq.Tong, kq.TongTrang)));
     }
 
-    // ── Module 2 & 3: Quản lý hồ sơ, môn học, lịch rảnh & giấy tờ của Gia sư đang đăng nhập ──
+    // ── Quản lý hồ sơ, môn học, lịch rảnh & giấy tờ của Gia sư đang đăng nhập ──
 
     [HttpGet("toi")]
     [Authorize(Roles = "GIA_SU")]
@@ -322,7 +322,7 @@ public sealed class GiaSuController : ControllerBase
 }
 
 /// <summary>
-/// Controller Module 2 — Xem tệp giấy tờ gia sư trong kho Private qua Signed URL có thời hạn (`/api/giay-to/{id}/url-xem`).
+/// Controller Xem tệp giấy tờ gia sư trong kho Private qua Signed URL có thời hạn (`/api/giay-to/{id}/url-xem`).
 /// </summary>
 [ApiController]
 [Route("api/giay-to")]
@@ -377,7 +377,7 @@ public sealed class GiayToController : ControllerBase
 }
 
 /// <summary>
-/// Controller Module 3 — Danh sách Gia sư Yêu thích của Học sinh (`/api/muc-yeu-thich`).
+/// Controller Danh sách Gia sư Yêu thích của Học sinh (`/api/muc-yeu-thich`).
 /// </summary>
 [ApiController]
 [Route("api/muc-yeu-thich")]

@@ -8,7 +8,7 @@ using TutorHub.Application.Services;
 namespace TutorHub.Api.Controllers;
 
 /// <summary>
-/// Controller Đánh giá buổi học (Module 6 — `/api/danh-gia`).
+/// Controller Đánh giá buổi học (`/api/danh-gia`).
 /// </summary>
 [ApiController]
 [Route("api/danh-gia")]

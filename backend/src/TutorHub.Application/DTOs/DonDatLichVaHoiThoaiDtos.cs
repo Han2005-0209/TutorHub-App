@@ -3,7 +3,7 @@ using TutorHub.Domain.Enums;
 
 namespace TutorHub.Application.DTOs;
 
-// ── Đặt lịch học (Module 4 — DonDatLich) ──
+// ── Đặt lịch học (DonDatLich) ──
 
 public sealed record TaoDonDatLichYeuCauDto(
     Guid GiaSuMonHocId,
@@ -87,7 +87,7 @@ public sealed record DonDatLichChiTietDto(
     DanhGiaDonTomTatDto? DanhGia = null,
     DeXuatDoiLichDto? DeXuatDoiLich = null);
 
-// ── Nhắn tin & Hội thoại (Module 8 — HoiThoai & TinNhan) ──
+// ── Nhắn tin & Hội thoại (HoiThoai & TinNhan) ──
 
 public sealed record MoHoiThoaiYeuCauDto(
     Guid GiaSuId);

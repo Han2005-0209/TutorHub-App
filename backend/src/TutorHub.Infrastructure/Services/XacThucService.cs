@@ -18,6 +18,7 @@ using TutorHub.Infrastructure.Persistence;
 
 namespace TutorHub.Infrastructure.Services;
 
+/// <summary>Đăng ký, đăng nhập, phiên làm việc, mã OTP và hồ sơ cá nhân.</summary>
 public sealed class XacThucService : IXacThucService
 {
     private const int SoLanSaiMatKhauToiDa = 5;
@@ -52,6 +53,7 @@ public sealed class XacThucService : IXacThucService
         _logger = logger;
     }
 
+    /// <summary>Băm mật khẩu bằng PBKDF2 với muối riêng, lặp 100.000 vòng để việc dò mật khẩu rất chậm.</summary>
     public static string BamMatKhau(string matKhau)
     {
         var salt = RandomNumberGenerator.GetBytes(16);
@@ -65,6 +67,7 @@ public sealed class XacThucService : IXacThucService
         return $"PBKDF2$100000${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
     }
 
+    /// <summary>So mật khẩu với bản băm theo thời gian cố định, tránh lộ thông tin qua thời gian trả lời.</summary>
     public static bool XacMinhMatKhau(string matKhau, string matKhauHash)
     {
         if (string.IsNullOrWhiteSpace(matKhau) || string.IsNullOrWhiteSpace(matKhauHash))
@@ -97,6 +100,7 @@ public sealed class XacThucService : IXacThucService
         }
     }
 
+    /// <summary>Mật khẩu dài 8 đến 72 ký tự, có cả chữ và số.</summary>
     public static void KiemTraDoManhMatKhau(string? matKhau)
     {
         if (string.IsNullOrWhiteSpace(matKhau) ||
@@ -112,6 +116,9 @@ public sealed class XacThucService : IXacThucService
         }
     }
 
+    /// <summary>
+    /// Tạo tài khoản cùng ví rồi gửi mã xác thực. Gửi thư lỗi thì tài khoản vẫn được tạo, người dùng xin mã sau.
+    /// </summary>
     public async Task<KetQuaDangNhapDto> DangKyAsync(DangKyYeuCauDto yeuCau, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(yeuCau.Email) || !yeuCau.Email.Contains('@'))
@@ -251,6 +258,10 @@ public sealed class XacThucService : IXacThucService
         return await TaoKetQuaDangNhapAsync(nguoiDungMoi, vi.SoDu, daGuiEmailXacThuc, cancellationToken);
     }
 
+    /// <summary>
+    /// Đăng nhập. Sai 5 lần liên tiếp thì tạm khóa email 15 phút; thông báo không cho biết sai email hay sai mật
+    /// khẩu.
+    /// </summary>
     public async Task<KetQuaDangNhapDto> DangNhapAsync(DangNhapYeuCauDto yeuCau, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(yeuCau.Email) || string.IsNullOrWhiteSpace(yeuCau.MatKhau))
@@ -305,6 +316,7 @@ public sealed class XacThucService : IXacThucService
         return await TaoKetQuaDangNhapAsync(nguoiDung, soDuVi, cancellationToken: cancellationToken);
     }
 
+    /// <summary>Đổi mã làm mới lấy phiên mới. Mỗi mã chỉ dùng một lần để mã bị lộ không dùng lại được.</summary>
     public async Task<KetQuaDangNhapDto> LamMoiTokenAsync(LamMoiTokenYeuCauDto yeuCau, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(yeuCau.RefreshToken))
@@ -351,6 +363,7 @@ public sealed class XacThucService : IXacThucService
             .Where(x => x.NguoiDungId == nguoiDungId)
             .ExecuteDeleteAsync(cancellationToken);
 
+    /// <summary>Kiểm tra mã 6 chữ số và ghi nhận email đã xác thực.</summary>
     public async Task<NguoiDungHienTaiDto> XacThucEmailAsync(
         Guid? nguoiDungId,
         string token,
@@ -380,6 +393,7 @@ public sealed class XacThucService : IXacThucService
         return await LayThongTinToiAsync(nguoiDung.Id, cancellationToken);
     }
 
+    /// <summary>Gửi lại mã xác thực, hai lần cách nhau ít nhất 60 giây.</summary>
     public async Task<KetQuaGuiEmailOtpDto> GuiLaiXacThucEmailAsync(Guid nguoiDungId, CancellationToken cancellationToken = default)
     {
         var nguoiDung = await _db.NguoiDungs
@@ -417,6 +431,7 @@ public sealed class XacThucService : IXacThucService
             CooldownGiay: CooldownGuiEmailGiay);
     }
 
+    /// <summary>Bước 1 của quên mật khẩu: gửi mã về email đã đăng ký.</summary>
     public async Task<KetQuaGuiEmailOtpDto> QuenMatKhauAsync(string email, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
@@ -466,6 +481,7 @@ public sealed class XacThucService : IXacThucService
             CooldownGiay: CooldownGuiEmailGiay);
     }
 
+    /// <summary>Bước 2: mã đúng thì cấp phiếu dùng một lần, có hạn 10 phút.</summary>
     public async Task<PhieuDatLaiMatKhauDto> KiemTraMaDatLaiAsync(KiemTraMaDatLaiYeuCauDto yeuCau, CancellationToken cancellationToken = default)
     {
         var email = (yeuCau.Email ?? string.Empty).Trim().ToLowerInvariant();
@@ -493,6 +509,7 @@ public sealed class XacThucService : IXacThucService
         return new PhieuDatLaiMatKhauDto(phieu, PhutHetHanPhieuDatLai);
     }
 
+    /// <summary>Bước 3: đổi mật khẩu bằng phiếu rồi thu hồi mọi phiên cũ.</summary>
     public async Task DatLaiMatKhauAsync(DatLaiMatKhauYeuCauDto yeuCau, CancellationToken cancellationToken = default)
     {
         KiemTraDoManhMatKhau(yeuCau.MatKhauMoi);
@@ -581,6 +598,7 @@ public sealed class XacThucService : IXacThucService
         return await LayThongTinToiAsync(nguoiDungId, cancellationToken);
     }
 
+    /// <summary>Đổi mật khẩu khi biết mật khẩu cũ, các thiết bị khác phải đăng nhập lại.</summary>
     public async Task DoiMatKhauAsync(
         Guid nguoiDungId,
         DoiMatKhauYeuCauDto yeuCau,
@@ -602,6 +620,7 @@ public sealed class XacThucService : IXacThucService
         await DangXuatAsync(nguoiDungId, cancellationToken);
     }
 
+    /// <summary>Tự vô hiệu hóa tài khoản; còn đơn đang mở hoặc đang tranh chấp thì không cho.</summary>
     public async Task VoHieuHoaTaiKhoanAsync(Guid nguoiDungId, CancellationToken cancellationToken = default)
     {
         var nguoiDung = await _db.NguoiDungs
@@ -630,11 +649,13 @@ public sealed class XacThucService : IXacThucService
         await DangXuatAsync(nguoiDungId, cancellationToken);
     }
 
+    /// <summary>Kiểm tra ở mỗi yêu cầu để tài khoản vừa bị khóa mất quyền ngay, không chờ mã hết hạn.</summary>
     public Task<bool> TaiKhoanDangHoatDongAsync(Guid nguoiDungId, CancellationToken cancellationToken = default) =>
         _db.NguoiDungs
             .AsNoTracking()
             .AnyAsync(x => x.Id == nguoiDungId && x.TrangThai == TrangThaiNguoiDung.HOAT_DONG, cancellationToken);
 
+    /// <summary>Tạo mã truy cập 60 phút và mã làm mới 7 ngày; CSDL chỉ lưu bản băm của mã làm mới.</summary>
     private async Task<KetQuaDangNhapDto> TaoKetQuaDangNhapAsync(
         NguoiDung nguoiDung,
         int? soDuVi,
@@ -715,6 +736,7 @@ public sealed class XacThucService : IXacThucService
             SoDuVi: soDuVi,
             TaoLuc: nguoiDung.TaoLuc);
 
+    /// <summary>Đếm số lần sai theo email để tạm khóa.</summary>
     private static void GhiNhanSaiMatKhau(string emailChuan)
     {
         BoDemSaiMatKhau.AddOrUpdate(
@@ -730,6 +752,7 @@ public sealed class XacThucService : IXacThucService
             });
     }
 
+    /// <summary>Tạo mã 6 chữ số, chỉ lưu bản băm. Mã mới thay mã cũ.</summary>
     private async Task<string> TaoMaOtp6SoAsync(
         Guid nguoiDungId,
         string email,
@@ -777,6 +800,7 @@ public sealed class XacThucService : IXacThucService
                 cancellationToken);
     }
 
+    /// <summary>Đối chiếu mã; đúng thì xóa để không dùng lại, sai đủ 5 lần thì hủy mã.</summary>
     private async Task<Guid> KiemTraVaTieuThuOtpAsync(
         string khoa,
         string maOtp,
@@ -853,6 +877,7 @@ public sealed class XacThucService : IXacThucService
         }
     }
 
+    /// <summary>Chặn việc xin mã liên tục.</summary>
     private static void KiemTraCooldownGuiEmail(string khoa)
     {
         if (KhoCooldownGuiEmail.TryGetValue(khoa, out var lanCuoi))
@@ -868,6 +893,7 @@ public sealed class XacThucService : IXacThucService
         }
     }
 
+    /// <summary>Che bớt địa chỉ email khi hiện lại cho người dùng.</summary>
     private static string CheEmail(string email)
     {
         var parts = email.Split('@');

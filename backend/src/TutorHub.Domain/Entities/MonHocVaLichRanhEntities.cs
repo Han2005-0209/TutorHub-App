@@ -6,7 +6,7 @@ using TutorHub.Domain.Enums;
 namespace TutorHub.Domain.Entities;
 
 /// <summary>
-/// Danh mục Môn học (`03-class-v4.drawio`, mxCell id="59").
+/// Danh mục Môn học.
 /// Thuộc tính `/slug` được dẫn xuất từ `Ten`, KHÔNG tạo cột vật lý.
 /// </summary>
 public sealed class MonHoc : ThucTheGoc
@@ -49,7 +49,7 @@ public sealed class MonHoc : ThucTheGoc
 }
 
 /// <summary>
-/// Cấu hình Môn dạy & Học phí của Gia sư (`03-class-v4.drawio`, mxCell id="63").
+/// Cấu hình Môn dạy & Học phí của Gia sư.
 /// Quan hệ Composition `GiaSu 1 ◆—— 0..* GiaSuMonHoc`, ràng buộc `{unique(GiaSuId, MonHocId)}`.
 /// </summary>
 public sealed class GiaSuMonHoc : ThucTheGoc
@@ -66,7 +66,7 @@ public sealed class GiaSuMonHoc : ThucTheGoc
 }
 
 /// <summary>
-/// Lớp trừu tượng Lịch rảnh của Gia sư (`03-class-v4.drawio`, mxCell id="67").
+/// Lớp trừu tượng Lịch rảnh của Gia sư.
 /// Ánh xạ TPT (Table-per-Type) sang bảng `LichRanh` và 2 bảng con `LichLapHangTuan`, `LichNgayCuThe`.
 /// </summary>
 public abstract class LichRanh : ThucTheGoc
@@ -76,7 +76,7 @@ public abstract class LichRanh : ThucTheGoc
 }
 
 /// <summary>
-/// Lịch rảnh lặp hằng tuần của Gia sư (`03-class-v4.drawio`, mxCell id="348").
+/// Lịch rảnh lặp hằng tuần của Gia sư.
 /// Ràng buộc NOTE 406: `ThuTrongTuan ∈ 1..7`, `GioKetThuc > GioBatDau`.
 /// Hỗ trợ phân biệt hình thức nhận lớp: TRUC_TUYEN, TRUC_TIEP, CA_HAI (mặc định).
 /// </summary>
@@ -89,7 +89,7 @@ public sealed class LichLapHangTuan : LichRanh
 }
 
 /// <summary>
-/// Lịch ngày cụ thể (bổ sung hoặc nghỉ phép / báo bận) của Gia sư (`03-class-v4.drawio`, mxCell id="352").
+/// Lịch ngày cụ thể (bổ sung hoặc nghỉ phép / báo bận) của Gia sư.
 /// Hỗ trợ khoảng ngày nghỉ: `NgayCuThe` (từ ngày) đến `NgayKetThuc` (đến ngày) và lý do nghỉ.
 /// Ràng buộc NOTE 406: `GioBatDau/GioKetThuc` rỗng = cả ngày; nếu có đủ 2 mốc thì `GioKetThuc > GioBatDau`.
 /// </summary>

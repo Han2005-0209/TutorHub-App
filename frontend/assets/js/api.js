@@ -1,3 +1,6 @@
+/**
+ * Mọi lời gọi tới máy chủ đều đi qua tệp này: gắn mã đăng nhập, tự gia hạn phiên và đổi lỗi thành câu dễ hiểu.
+ */
 import { API_BASE_URL } from './config.js';
 
 const KHOA_ACCESS_TOKEN = 'tutorhub_access_token';
@@ -19,6 +22,7 @@ export function layAccessToken() {
   }
 }
 
+/** Lưu phiên vào cả localStorage và sessionStorage; giá trị rỗng thì xóa. */
 export function luuPhienToken({ accessToken, refreshToken = null }) {
   tokenTrongBoNho = accessToken || null;
   try {
@@ -61,6 +65,7 @@ function docPhanThanToken(token) {
   }
 }
 
+/** Coi như hết hạn sớm 60 giây để không gửi mã vừa hết hạn trên đường đi. */
 function tokenConHan(token, soGiayDuPhong = 60) {
   const than = docPhanThanToken(token);
   return Boolean(than?.exp) && than.exp * 1000 - Date.now() > soGiayDuPhong * 1000;
@@ -81,6 +86,7 @@ function dsKhoCungTaiKhoan(chu) {
   }
 }
 
+/** Đổi mã làm mới lấy phiên mới. Mã làm mới chỉ dùng một lần nên nhiều tab phải dùng chung một lần đổi. */
 async function lamMoiPhien(tokenCu) {
   const chu = chuTaiKhoan(tokenCu);
   const dsKho = dsKhoCungTaiKhoan(chu);
@@ -165,6 +171,7 @@ export class LoiApi extends Error {
 
 let soRequestDangChoThucDay = 0;
 
+/** Hiện dòng báo máy chủ đang khởi động khi yêu cầu phải chờ lâu. */
 function capNhatThanhKhoiDongMayChu(hien) {
   if (typeof document === 'undefined' || !document.body) return;
   const id = 'tutorhub-wakeup-banner';

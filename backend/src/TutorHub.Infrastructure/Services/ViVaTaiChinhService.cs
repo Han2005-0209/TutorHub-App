@@ -14,6 +14,11 @@ using TutorHub.Infrastructure.Persistence;
 
 namespace TutorHub.Infrastructure.Services;
 
+/// <summary>
+/// Xử lý mọi việc liên quan đến tiền: thanh toán tạm giữ, giải ngân, hoàn tiền, nạp và rút tiền, khiếu nại,
+/// phòng học và tác vụ chạy nền. Số dư ví chỉ đổi cùng lúc với một dòng sổ cái, nên cộng sổ cái luôn ra đúng
+/// số dư.
+/// </summary>
 public sealed class ViVaTaiChinhService : IViVaTaiChinhService
 {
     public const int SoTienRutToiThieu = 100_000;
@@ -48,6 +53,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         _config = config;
     }
 
+    /// <summary>Thanh toán giả lập chỉ bật bằng cấu hình khi phát triển, bản triển khai luôn tắt.</summary>
     private bool ChoPhepThanhToanGiaLap()
     {
         var env = _config?["ASPNETCORE_ENVIRONMENT"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
@@ -59,6 +65,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return string.Equals(_config?["Payment:AllowMockPayment"], "true", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Che số tài khoản, chỉ để lại 4 số cuối khi trả ra giao diện.</summary>
     public static string CheSoTaiKhoan(string? soTaiKhoan)
     {
         var sach = (soTaiKhoan ?? string.Empty).Trim();
@@ -74,6 +81,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // API 1..5 — CỔNG VÍ GIA SƯ (CHỈ VAI TRÒ GIA_SU)
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Số dư, tiền đang chờ rút, tiền đang tạm giữ và tài khoản nhận tiền của gia sư.</summary>
     public async Task<TongQuanViGiaSuDto> LayTongQuanViGiaSuAsync(
         Guid giaSuId,
         CancellationToken cancellationToken = default)
@@ -126,6 +134,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             NganHang: nganHang);
     }
 
+    /// <summary>Các dòng sổ cái của gia sư, có lọc và phân trang.</summary>
     public async Task<KetQuaPhanTrangDto<GiaoDichViGiaSuDto>> LayDsGiaoDichViGiaSuAsync(
         Guid giaSuId,
         string? loai = null,
@@ -280,6 +289,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             tongTrang);
     }
 
+    /// <summary>
+    /// Tạo yêu cầu rút tiền. Số tiền chuyển ngay từ số dư khả dụng sang phần chờ rút để không rút được hai lần;
+    /// khóa chống gửi trùng giúp bấm nhiều lần chỉ tạo một yêu cầu.
+    /// </summary>
     public async Task<KetQuaTaoYeuCauRutTienDto> TaoYeuCauRutTienAsync(
         Guid giaSuId,
         TaoYeuCauRutTienDto yeuCau,
@@ -384,6 +397,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             SoDuDangXuLyRutMoi: vi.SoDuDangXuLyRut);
     }
 
+    /// <summary>Gia sư tự hủy khi yêu cầu còn chờ: trả tiền về số dư khả dụng, xóa yêu cầu và ghi nhật ký.</summary>
     public async Task<KetQuaTaoYeuCauRutTienDto> HuyYeuCauRutTienGiaSuAsync(
         Guid giaSuId,
         Guid yeuCauId,
@@ -473,6 +487,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // API 6 — ĐỔI TÀI KHOẢN NGÂN HÀNG CÓ XÁC NHẬN MẬT KHẨU + AUDIT LOG
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Lưu tài khoản nhận tiền. Phải nhập lại mật khẩu vì đổi tài khoản này là đổi nơi tiền đi tới.</summary>
     public async Task<TaiKhoanNganHangCheDto> CapNhatNganHangGiaSuAsync(
         Guid giaSuId,
         CapNhatNganHangYeuCauDto yeuCau,
@@ -563,6 +578,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // API 7..9 — THANH TOÁN PREPAID ESCROW, XÁC NHẬN HOÀN THÀNH SỚM & KHIẾU NẠI (HOC_SINH)
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>
+    /// Trừ ví học sinh và chuyển học phí sang trạng thái tạm giữ. Chạy trong giao dịch có khóa ví, nên hai lần
+    /// bấm chỉ trừ một lần.
+    /// </summary>
     public async Task<ThanhToanKetQuaDto> ThanhToanDonAsync(
         Guid hocSinhId,
         Guid donId,
@@ -744,6 +763,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             UrlChuyenHuong: null);
     }
 
+    /// <summary>Học sinh xác nhận buổi học đã xong thì giải ngân ngay, không chờ đủ 24 giờ.</summary>
     public async Task<DonDatLichChiTietDto> XacNhanHoanThanhSomAsync(
         Guid hocSinhId,
         Guid donId,
@@ -789,6 +809,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return AnhXaDonDatLichChiTiet(don);
     }
 
+    /// <summary>Mở khiếu nại trong 24 giờ sau buổi học. Đơn chuyển sang TRANH_CHAP để tác vụ nền không giải ngân.</summary>
     public async Task<KhieuNaiChiTietDto> MoKhieuNaiAsync(
         Guid hocSinhId,
         Guid donId,
@@ -948,6 +969,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return ds.Select(AnhXaKhieuNaiChiTiet).ToList();
     }
 
+    /// <summary>Gia sư gửi giải trình khi khiếu nại chưa được phân xử.</summary>
     public async Task<KhieuNaiChiTietDto> PhanHoiKhieuNaiGiaSuAsync(
         Guid giaSuId,
         Guid khieuNaiId,
@@ -1009,6 +1031,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return AnhXaKhieuNaiChiTiet(kn);
     }
 
+    /// <summary>Lưu tệp minh chứng vào kho riêng tư, chỉ xem được qua đường dẫn có hạn.</summary>
     public async Task<TepBangChungKetQuaDto> TaiLenBangChungKhieuNaiAsync(
         Guid nguoiDungId,
         Stream luongTep,
@@ -1076,6 +1099,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // PHÒNG HỌC TRỰC TUYẾN MỨC 1 — ĐIỂM DANH GIỜ MÁY CHỦ & HEARTBEAT
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Cho biết phòng học đã mở chưa và thời gian có mặt của hai bên.</summary>
     public async Task<ThongTinPhongHocDto> LayThongTinPhongHocAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -1146,6 +1170,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             : [new IceServerDto(urls, taiKhoan, matKhau)];
     }
 
+    /// <summary>Kiểm tra giờ mở phòng rồi ghi một lượt vào phòng.</summary>
     public async Task<PhienPhongHocKetQuaDto> VaoPhongHocAsync(
         Guid nguoiDungId,
         VaiTro vaiTro,
@@ -1227,6 +1252,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             NhatKy: TinhTomTatNhatKyPhongHoc(don, don.DsNhatKyPhongHoc.ToList(), now));
     }
 
+    /// <summary>Nhận nhịp hiện diện từ trình duyệt để biết người học còn trong phòng tới lúc nào.</summary>
     public async Task<TomTatNhatKyPhongHocDto> CapNhatNhipPhongHocAsync(
         Guid nguoiDungId,
         Guid donId,
@@ -1257,6 +1283,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return TinhTomTatNhatKyPhongHoc(don, don.DsNhatKyPhongHoc.ToList(), now);
     }
 
+    /// <summary>Phòng mở từ trước giờ học 15 phút tới sau giờ kết thúc 30 phút.</summary>
     private static (bool ChoPhep, string? LyDo) KiemTraCuaSoMoPhong(DonDatLich don, DateTime nowUtc)
     {
         if (don.TrangThai != TrangThaiDonDatLich.DA_XAC_NHAN)
@@ -1283,6 +1310,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return (true, null);
     }
 
+    /// <summary>Tính số phút có mặt của từng người và số phút cùng có mặt, làm căn cứ khi có khiếu nại.</summary>
     public static TomTatNhatKyPhongHocDto TinhTomTatNhatKyPhongHoc(
         DonDatLich don,
         IReadOnlyList<NhatKyPhongHoc> dsPhien,
@@ -1369,6 +1397,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             Qua15PhutGiaSuChuaVao: qua15PhutChuaVao);
     }
 
+    /// <summary>Gộp các lượt vào phòng chồng nhau để không đếm trùng phút.</summary>
     private static List<(DateTime Start, DateTime End)> GopKhoangThoiGian(List<(DateTime Start, DateTime End)> ds)
     {
         if (ds.Count == 0)
@@ -1401,6 +1430,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return (int)Math.Round(tong, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>Số phút hai bên cùng có mặt.</summary>
     private static int TinhTongPhutGiaoNhau(
         List<(DateTime Start, DateTime End)> a,
         List<(DateTime Start, DateTime End)> b)
@@ -1472,6 +1502,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             tongTrang);
     }
 
+    /// <summary>
+    /// Quản trị viên chi trả (ghi sổ cái RUT_TIEN) hoặc từ chối (trả tiền về số dư). Khóa ví và kiểm tra lại
+    /// trạng thái để hai quản trị viên không xử lý chồng nhau.
+    /// </summary>
     public async Task<YeuCauRutTienDto> XuLyYeuCauRutTienAsync(
         Guid quanTriId,
         Guid yeuCauId,
@@ -1622,6 +1656,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             tongTrang);
     }
 
+    /// <summary>
+    /// Phân xử khiếu nại: hoàn toàn bộ, hoàn một phần hoặc bác. Chia tiền, đóng đơn và lưu kết luận trong cùng
+    /// một giao dịch.
+    /// </summary>
     public async Task<KhieuNaiChiTietDto> GiaiQuyetKhieuNaiAsync(
         Guid quanTriId,
         Guid khieuNaiId,
@@ -1812,6 +1850,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // NỘI BỘ DÙNG CHUNG & BACKGROUND JOB ĐỊNH KỲ
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Hoàn toàn bộ học phí đang giữ; nơi gọi phải mở sẵn giao dịch CSDL.</summary>
     public async Task HoanToanBoVeViHocSinhTrongGiaoDichAsync(
         ThanhToan thanhToan,
         Guid hocSinhId,
@@ -1841,6 +1880,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             cancellationToken);
     }
 
+    /// <summary>
+    /// Một lượt của tác vụ nền: giải ngân đơn quá 24 giờ, đóng đơn hết hạn và hoàn tiền, xóa đề xuất đổi giờ quá
+    /// hạn, nhắc lịch trước 60 phút. Mỗi đơn được đọc lại sau khi khóa để không xử lý hai lần.
+    /// </summary>
     public async Task<KetQuaChuKyTuDongDto> ChayChuKyTuDongXuLyDonVaGiaiNganAsync(
         DateTime? mocThoiGianUtc = null,
         CancellationToken cancellationToken = default)
@@ -2090,6 +2133,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // HÀM NỘI BỘ HỖ TRỢ
     // ══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Bắt nhập lại mật khẩu trước thao tác nhạy cảm; sai 5 lần thì tạm chặn 15 phút.</summary>
     private async Task XacNhanMatKhauNhayCamAsync(
         NguoiDung nguoiDung,
         string? matKhauXacNhan,
@@ -2135,6 +2179,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         }
     }
 
+    /// <summary>
+    /// Trừ phí nền tảng 12% rồi cộng phần còn lại vào ví gia sư kèm một dòng THU_NHAP. Ràng buộc duy nhất (thanh
+    /// toán, loại) ở CSDL chặn việc giải ngân lần hai.
+    /// </summary>
     private async Task GiaiNganDonTrongGiaoDichAsync(
         DonDatLich don,
         TaiKhoanVi viGs,
@@ -2244,6 +2292,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         }
     }
 
+    /// <summary>Cộng tiền hoàn vào ví học sinh kèm một dòng HOAN_TIEN trong sổ cái.</summary>
     private async Task HoanTienVeViHocSinhNoiBoAsync(
         ThanhToan tt,
         TaiKhoanVi viHs,
@@ -2277,6 +2326,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         }
     }
 
+    /// <summary>Số thứ tự tiếp theo của sổ cái trong một ví; chỉ gọi khi ví đã được khóa.</summary>
     private async Task<int> LaySoThuTuTiepTheoAsync(Guid taiKhoanViId, CancellationToken cancellationToken)
     {
         var maxStt = await _db.GiaoDichVis
@@ -2379,6 +2429,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             EmailNguoiThucHien: emailNguoiThucHien);
     }
 
+    /// <summary>Mã ngắn của lệnh rút để ghi vào nội dung chuyển khoản.</summary>
     private static string TaoMaLenhRut(YeuCauRutTien r)
     {
         var ngay = r.TaoLuc == default ? DateTime.UtcNow : r.TaoLuc;
@@ -2386,6 +2437,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return $"RUT-{ngay:yyMMdd}-{hauTo}";
     }
 
+    /// <summary>Tìm mã BIN của ngân hàng để tạo mã VietQR chi trả.</summary>
     private static string? TraCuuMaBinTheoTenNganHang(string? tenNganHang)
     {
         if (string.IsNullOrWhiteSpace(tenNganHang))
@@ -2761,6 +2813,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return ("Hệ thống TutorHub", null, null);
     }
 
+    /// <summary>Tạo lệnh nạp có hạn 15 phút và xin mã VietQR từ PayOS. Chưa cộng tiền ở bước này.</summary>
     public async Task<YeuCauNapTienDto> TaoYeuCauNapTienVietQrAsync(
         Guid hocSinhId,
         TaoYeuCauNapTienDto yeuCau,
@@ -2840,6 +2893,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return AnhXaYeuCauNapTien(entity);
     }
 
+    /// <summary>Trang ví hỏi lại trạng thái: hỏi thẳng PayOS để không phụ thuộc việc webhook có tới hay không.</summary>
     public async Task<YeuCauNapTienDto> KiemTraVaDongBoNapTienAsync(
         Guid hocSinhId,
         Guid yeuCauNapTienId,
@@ -2896,6 +2950,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return AnhXaYeuCauNapTien(yeuCau, soDuHienTai);
     }
 
+    /// <summary>Hủy lệnh nạp. Nếu tiền đã vào trước đó thì không cho hủy.</summary>
     public async Task<YeuCauNapTienDto> HuyYeuCauNapTienAsync(
         Guid hocSinhId,
         Guid yeuCauNapTienId,
@@ -2929,6 +2984,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         return AnhXaYeuCauNapTien(yeuCau);
     }
 
+    /// <summary>
+    /// Nhận thông báo từ PayOS. Kiểm tra chữ ký trước khi đọc nội dung, sai thì từ chối vì ai cũng gọi được địa
+    /// chỉ này.
+    /// </summary>
     public async Task<bool> XuLyWebhookPayOsAsync(
         string rawJsonBody,
         CancellationToken cancellationToken = default)
@@ -3013,6 +3072,10 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         }
     }
 
+    /// <summary>
+    /// Cộng tiền nạp đúng một lần: webhook và lần hỏi trạng thái có thể tới cùng lúc nên phải khóa rồi đọc lại
+    /// lệnh trước khi cộng.
+    /// </summary>
     public async Task<YeuCauNapTienDto> HoanTatNapTienTrongGiaoDichAsync(
         Guid yeuCauNapTienId,
         string? maThamChieuNganHang,

@@ -120,6 +120,10 @@ public sealed class GuiEmailService : IGuiEmailService
         return GuiEmailThucTeAsync(denEmail, tieuDe, noiDungHtml, cancellationToken);
     }
 
+    /// <summary>
+    /// Chọn cách gửi theo cấu hình đang có: Google Apps Script, Resend hoặc SMTP. Không có cấu hình nào thì báo
+    /// lỗi để người dùng biết.
+    /// </summary>
     private async Task GuiEmailThucTeAsync(
         string denEmail,
         string tieuDe,
@@ -273,6 +277,7 @@ public sealed class GuiEmailService : IGuiEmailService
         }
     }
 
+    /// <summary>Đọc cấu hình theo khóa, không có thì lấy ở biến môi trường.</summary>
     private string? LayCauHinh(string keyJson, string keyEnv)
     {
         var v = _config[keyJson];

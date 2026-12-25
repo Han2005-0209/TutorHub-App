@@ -3,6 +3,7 @@ using TutorHub.Application.Services;
 
 namespace TutorHub.Infrastructure.Persistence;
 
+/// <summary>Cho biết máy chủ và CSDL có đang hoạt động không.</summary>
 public sealed class KiemTraSucKhoeService : IKiemTraSucKhoeService
 {
     private readonly AppDbContext _dbContext;

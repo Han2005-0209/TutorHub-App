@@ -4,6 +4,7 @@ using TutorHub.Domain.Enums;
 
 namespace TutorHub.Api.Common;
 
+/// <summary>Đọc mã người dùng và vai trò từ JWT của yêu cầu hiện tại.</summary>
 public static class ClaimsPrincipalExtensions
 {
     public static Guid LayNguoiDungId(this ClaimsPrincipal user)

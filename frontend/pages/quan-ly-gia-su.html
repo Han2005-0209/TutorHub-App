@@ -1001,7 +1001,7 @@
             </div>
           </section>
 
-          <!-- TAB 5.8: Đánh giá từ học sinh (Module 6 — DanhGia & Phản hồi 1 lần) -->
+          <!-- TAB 5.8: Đánh giá từ học sinh (DanhGia & Phản hồi 1 lần) -->
           <section id="tab-danh-gia" class="tab-panel" style="display: none">
             <div style="display: flex; flex-direction: column; gap: 1.1rem">
               <div class="card" style="padding: 1.35rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap">
@@ -1473,7 +1473,7 @@
       document.getElementById('gs-ico-3').innerHTML = icons.star(17);
       document.getElementById('gs-ico-4').innerHTML = icons.bookOpen(17);
 
-      // Popover tài khoản góc dưới sidebar (phong cách Claude / AI Workspace)
+      // Popover tài khoản góc dưới sidebar
       const btnGsPill = document.getElementById('btn-gs-user-pill');
       const popGsMenu = document.getElementById('gs-user-popover');
       btnGsPill?.addEventListener('click', (e) => {
@@ -4227,7 +4227,7 @@
       });
 
       // ══════════════════════════════════════════════════════════════════════
-      // TAB 5.8: ĐÁNH GIÁ TỪ HỌC SINH & PHẢN HỒI GIA SƯ (Module 6)
+      // TAB 5.8: ĐÁNH GIÁ TỪ HỌC SINH & PHẢN HỒI GIA SƯ
       // ══════════════════════════════════════════════════════════════════════
       async function taiDsDanhGiaGiaSu(trang = 1) {
         const elList = document.getElementById('gs-ds-danh-gia');

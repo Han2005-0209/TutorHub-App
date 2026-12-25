@@ -3,7 +3,7 @@ using TutorHub.Domain.Enums;
 namespace TutorHub.Domain.Entities;
 
 /// <summary>
-/// Lớp trừu tượng gốc của cây kế thừa người dùng (`03-class-v4.drawio`, mxCell id="7").
+/// Lớp trừu tượng gốc của cây kế thừa người dùng.
 /// Ánh xạ TPT (Table-per-Type) sang bảng `NguoiDung`.
 /// </summary>
 public abstract class NguoiDung : ThucTheGoc
@@ -42,7 +42,7 @@ public abstract class NguoiDung : ThucTheGoc
 }
 
 /// <summary>
-/// Lớp trừu tượng đại diện cho thành viên tham gia giao dịch học tập (`03-class-v4.drawio`, mxCell id="19").
+/// Lớp trừu tượng đại diện cho thành viên tham gia giao dịch học tập.
 /// Sở hữu đúng 1 `TaiKhoanVi` theo quan hệ Composition (`◆—>`).
 /// </summary>
 public abstract class NguoiDungThamGia : NguoiDung
@@ -51,7 +51,7 @@ public abstract class NguoiDungThamGia : NguoiDung
 }
 
 /// <summary>
-/// Lớp thực thể Quản trị viên (`03-class-v4.drawio`, mxCell id="23").
+/// Lớp thực thể Quản trị viên.
 /// </summary>
 public sealed class QuanTriVien : NguoiDung
 {
@@ -59,7 +59,7 @@ public sealed class QuanTriVien : NguoiDung
 }
 
 /// <summary>
-/// Lớp thực thể Học sinh (`03-class-v4.drawio`, mxCell id="27").
+/// Lớp thực thể Học sinh.
 /// </summary>
 public sealed class HocSinh : NguoiDungThamGia
 {
@@ -70,7 +70,7 @@ public sealed class HocSinh : NguoiDungThamGia
 }
 
 /// <summary>
-/// Lớp thực thể Gia sư (`03-class-v4.drawio`, mxCell id="35").
+/// Lớp thực thể Gia sư.
 /// </summary>
 public sealed class GiaSu : NguoiDungThamGia
 {
@@ -131,7 +131,7 @@ public sealed class GiaSu : NguoiDungThamGia
     }
 
     /// <summary>
-    /// Thuộc tính dẫn xuất `- /daXacMinh : Boolean` (BR-TUT-02) — chỉ true khi có ít nhất 1 giấy tờ
+    /// Thuộc tính dẫn xuất `- /daXacMinh : Boolean` — chỉ true khi có ít nhất 1 giấy tờ
     /// thuộc loại `BANG_CAP` hoặc `CHUNG_CHI` ở trạng thái `DA_DUYET`. KHÔNG tạo cột vật lý.
     /// </summary>
     public bool DaXacMinh =>
@@ -177,7 +177,7 @@ public sealed class GiaSu : NguoiDungThamGia
 }
 
 /// <summary>
-/// Lớp liên kết (Association Class) `MucYeuThich` giữa `HocSinh` và `GiaSu` (`03-class-v4.drawio`, mxCell id="31").
+/// Lớp liên kết (Association Class) `MucYeuThich` giữa `HocSinh` và `GiaSu`.
 /// Khóa chính kết hợp `(HocSinhId, GiaSuId)`.
 /// </summary>
 public sealed class MucYeuThich
@@ -192,7 +192,7 @@ public sealed class MucYeuThich
 }
 
 /// <summary>
-/// Tài khoản ngân hàng nhận chi trả của Gia sư (`03-class-v4.drawio`, mxCell id="356").
+/// Tài khoản ngân hàng nhận chi trả của Gia sư.
 /// Quan hệ Composition `GiaSu 1 ◆—> 0..1 TaiKhoanNganHang`, khóa tự nhiên `(TenNganHang, SoTaiKhoan)`.
 /// </summary>
 public sealed class TaiKhoanNganHang
@@ -206,7 +206,7 @@ public sealed class TaiKhoanNganHang
 }
 
 /// <summary>
-/// Giấy tờ xác minh của Gia sư (`03-class-v4.drawio`, mxCell id="71").
+/// Giấy tờ xác minh của Gia sư.
 /// Quan hệ Composition `GiaSu 1 ◆—> 0..* GiayToGiaSu`. Lưu trong kho Private.
 /// </summary>
 public sealed class GiayToGiaSu : ThucTheGoc

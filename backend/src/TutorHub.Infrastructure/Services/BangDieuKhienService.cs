@@ -10,6 +10,7 @@ using TutorHub.Infrastructure.Persistence;
 
 namespace TutorHub.Infrastructure.Services;
 
+/// <summary>Số liệu tổng quan của ba vai trò và các thao tác của quản trị viên.</summary>
 public sealed class BangDieuKhienService : IBangDieuKhienService
 {
     private readonly AppDbContext _db;
@@ -312,6 +313,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         return row;
     }
 
+    /// <summary>Thống kê doanh thu, thu nhập, phí nền tảng và trạng thái đơn theo khoảng thời gian đã chọn.</summary>
     public async Task<ThongKeChiTietQuanTriDto> LayThongKeChiTietQuanTriAsync(
         string? phamVi = "30_ngay",
         CancellationToken cancellationToken = default)
@@ -990,6 +992,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
             TongTrang: tongTrang);
     }
 
+    /// <summary>Duyệt hoặc từ chối hồ sơ; chỉ hồ sơ đã duyệt mới hiện trên trang tìm kiếm.</summary>
     public async Task<GiaSuQuanTriDto> DuyetHoSoGiaSuAsync(
         Guid quanTriId,
         Guid giaSuId,
@@ -1037,6 +1040,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         return AnhXaGiaSuQuanTri(giaSu);
     }
 
+    /// <summary>Duyệt từng giấy tờ. Huy hiệu xác minh dựa vào bằng cấp hoặc chứng chỉ đã duyệt.</summary>
     public async Task<GiayToQuanTriDto> DuyetGiayToGiaSuAsync(
         Guid quanTriId,
         Guid giayToId,
@@ -1137,6 +1141,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
             TongTrang: tongTrang);
     }
 
+    /// <summary>Khóa tài khoản và thu hồi phiên. Không khóa được chính mình hoặc quản trị viên khác.</summary>
     public async Task<NguoiDungQuanTriDto> KhoaTaiKhoanAsync(
         Guid quanTriId,
         Guid nguoiDungId,
@@ -1249,6 +1254,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         return new MonHocQuanTriDto(mon.Id, mon.Ten, mon.Slug, mon.DangHoatDong, 0);
     }
 
+    /// <summary>Sửa tên hoặc tạm ẩn môn học.</summary>
     public async Task<MonHocQuanTriDto> CapNhatMonHocAsync(
         Guid monHocId,
         CapNhatMonHocYeuCauDto yeuCau,
@@ -1437,6 +1443,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         return AnhXaMaGiamGiaQuanTri(mgg);
     }
 
+    /// <summary>Kiểm tra mức giảm, số lượt và thời hạn của mã trước khi lưu.</summary>
     private static void KiemTraThongSoMaGiamGia(
         LoaiMaGiamGia loai,
         int giaTri,

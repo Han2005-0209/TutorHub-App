@@ -26,6 +26,7 @@ public sealed class PhongHocRealtimeManager
 
     private readonly ConcurrentDictionary<Guid, PhongHocTrangThai> _phongs = new();
 
+    /// <summary>Lấy phòng đang mở của đơn, chưa có thì tạo trong bộ nhớ.</summary>
     public PhongHocTrangThai LayHoacTaoPhong(Guid donDatLichId)
     {
         DonDepPhongNhanRoi();
@@ -53,6 +54,7 @@ public sealed class PhongHocRealtimeManager
         return cu;
     }
 
+    /// <summary>Chỉ gỡ đúng phiên vừa đóng, để cửa sổ mở sau không bị đẩy ra theo cửa sổ cũ.</summary>
     public bool RoiPhong(PhongHocTrangThai phong, Guid nguoiDungId, Guid phienId)
     {
         phong.CapNhatCuoiUtc = DateTime.UtcNow;
@@ -63,6 +65,7 @@ public sealed class PhongHocRealtimeManager
         return false;
     }
 
+    /// <summary>Lưu nét vẽ để người vào sau vẫn thấy đủ bảng trắng; học sinh chỉ vẽ được khi gia sư cho phép.</summary>
     public bool ThemNetVe(PhongHocTrangThai phong, VaiTro vaiTro, JsonElement netVe)
     {
         lock (phong.LockTrangThai)
@@ -195,6 +198,7 @@ public sealed class PhongHocRealtimeManager
         return msg;
     }
 
+    /// <summary>Toàn bộ bảng trắng hiện tại, gửi cho người vừa vào hoặc vừa kết nối lại.</summary>
     public object TaoAnhChupBangTrang(PhongHocTrangThai phong)
     {
         lock (phong.LockTrangThai)
@@ -253,6 +257,7 @@ public sealed class PhongHocRealtimeManager
         }
     }
 
+    /// <summary>Gửi thông điệp cho mọi người trong phòng, có thể trừ người gửi.</summary>
     public static async Task PhatToiPhongAsync(
         PhongHocTrangThai phong,
         object duLieu,
@@ -269,6 +274,7 @@ public sealed class PhongHocRealtimeManager
         }
     }
 
+    /// <summary>Bỏ những phòng trống quá 60 phút để không tốn bộ nhớ.</summary>
     private void DonDepPhongNhanRoi()
     {
         var nguong = DateTime.UtcNow.AddMinutes(-60);
