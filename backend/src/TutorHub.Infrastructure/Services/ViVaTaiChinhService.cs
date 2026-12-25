@@ -3045,8 +3045,15 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         var yeuCau = await _db.YeuCauNapTiens.FirstAsync(n => n.Id == thongTin.Id, cancellationToken);
         var vi = await _db.TaiKhoanVis.FirstAsync(v => v.Id == viId, cancellationToken);
 
-        if (yeuCau.TrangThai == TrangThaiNapTien.THANH_CONG)
+        // Người gọi có thể đã nạp hai bản ghi này trước khi khóa; đọc lại để webhook và lượt hỏi trạng thái không cùng cộng tiền
+        await _db.Entry(yeuCau).ReloadAsync(cancellationToken);
+        await _db.Entry(vi).ReloadAsync(cancellationToken);
+
+        if (yeuCau.GiaoDichViId is not null)
         {
+            // Tiền đã vào ví: khôi phục trạng thái nếu lượt hủy hoặc hết hạn chạy song song vừa ghi đè
+            yeuCau.TrangThai = TrangThaiNapTien.THANH_CONG;
+            await _db.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
             return AnhXaYeuCauNapTien(yeuCau, vi.SoDu);
         }

@@ -12,6 +12,7 @@ using TutorHub.Domain.Enums;
 using TutorHub.Infrastructure;
 using TutorHub.Infrastructure.Payments;
 using TutorHub.Infrastructure.Persistence;
+using TutorHub.Infrastructure.Services;
 using Xunit;
 
 namespace TutorHub.UnitTests;
@@ -221,6 +222,68 @@ public sealed class PayOsVietQrNapTienTests : IDisposable
         Assert.Equal("FT2632699999", yeuCauSau.MaThamChieuNganHang);
         Assert.Equal(dsGd[0].Id, yeuCauSau.GiaoDichViId);
         Assert.NotNull(tb);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NapTienVi_HoiTrangThaiTrungLucWebhook_ChiCongTienMotLan(bool biGhiDeThanhDaHuy)
+    {
+        Guid viId;
+        Guid yeuCauId;
+        using (var setupScope = _sp.CreateScope())
+        {
+            var db = setupScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var hs = new HocSinh
+            {
+                Email = "hs.trungluc@tutorhub.test",
+                MatKhauHash = "hash",
+                HoTen = "Nguyễn Văn Test",
+                XacThucEmailLuc = DateTime.UtcNow,
+                TrangThai = TrangThaiNguoiDung.HOAT_DONG
+            };
+            var vi = new TaiKhoanVi { NguoiDungThamGiaId = hs.Id };
+            var yeuCau = new YeuCauNapTien
+            {
+                NguoiDungThamGiaId = hs.Id,
+                MaDonPayOs = 2612250000001,
+                SoTien = 50_000,
+                CongThanhToan = "PAYOS_VIETQR",
+                TrangThai = TrangThaiNapTien.CHO_THANH_TOAN,
+                NoiDungChuyenKhoan = "THNAP 000001"
+            };
+            db.AddRange(hs, vi, yeuCau);
+            await db.SaveChangesAsync();
+            viId = vi.Id;
+            yeuCauId = yeuCau.Id;
+        }
+
+        // Lượt hỏi trạng thái đã đọc yêu cầu lúc còn chờ, rồi webhook cộng tiền xong trước
+        using var hoiScope = _sp.CreateScope();
+        var hoiDb = hoiScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var banCu = await hoiDb.YeuCauNapTiens.FirstAsync(n => n.Id == yeuCauId);
+
+        using (var webhookScope = _sp.CreateScope())
+        {
+            await ((ViVaTaiChinhService)webhookScope.ServiceProvider.GetRequiredService<IViVaTaiChinhService>())
+                .HoanTatNapTienTrongGiaoDichAsync(yeuCauId, "FT-1");
+        }
+
+        if (biGhiDeThanhDaHuy)
+        {
+            banCu.TrangThai = TrangThaiNapTien.DA_HUY;
+            await hoiDb.SaveChangesAsync();
+        }
+
+        var ketQua = await ((ViVaTaiChinhService)hoiScope.ServiceProvider.GetRequiredService<IViVaTaiChinhService>())
+            .HoanTatNapTienTrongGiaoDichAsync(yeuCauId, null);
+
+        using var verifyScope = _sp.CreateScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(50_000, (await verifyDb.TaiKhoanVis.AsNoTracking().FirstAsync(v => v.Id == viId)).SoDu);
+        Assert.Single(await verifyDb.GiaoDichVis.AsNoTracking().Where(g => g.TaiKhoanViId == viId).ToListAsync());
+        Assert.Equal(50_000, ketQua.SoDuMoi);
+        Assert.Equal(TrangThaiNapTien.THANH_CONG, ketQua.TrangThai);
     }
 
     [Fact]
