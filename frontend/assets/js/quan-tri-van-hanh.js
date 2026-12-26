@@ -8,6 +8,7 @@ import { layNhanPhuongThucThanhToan, layNhanTrangThaiDonDatLich, layNhanTrangTha
 const O_MAT_KHAU = { ten: 'matKhauXacNhan', nhan: 'Mật khẩu của bạn', loai: 'password', goiY: 'Nhập lại để xác nhận' };
 
 const TEN_HANH_DONG = {
+  DOI_LICH_DON: 'Đổi lịch buổi học',
   HOAN_TIEN_THU_CONG: 'Hoàn tiền thủ công',
   TAO_QUAN_TRI_VIEN: 'Tạo quản trị viên',
   KHOA_QUAN_TRI_VIEN: 'Khóa quản trị viên',
@@ -256,7 +257,7 @@ function docGiaTri(json) {
     return Object.entries(obj)
       .filter(([k, v]) => v !== null && v !== '' && !(k.length > 2 && k.endsWith('Id')))
       .map(([k, v]) => {
-        const chu = typeof v === 'boolean' ? (v ? 'Có' : 'Không') : typeof v === 'number' ? v.toLocaleString('vi-VN') : typeof v === 'object' ? JSON.stringify(v) : v;
+        const chu = typeof v === 'boolean' ? (v ? 'Có' : 'Không') : typeof v === 'number' ? v.toLocaleString('vi-VN') : typeof v === 'object' ? JSON.stringify(v) : k.endsWith('Luc') ? dinhDangNgayGioVn(v) || v : v;
         return `${escapeHtml(TEN_TRUONG[k] || k)}: <strong>${escapeHtml(String(chu))}</strong>`;
       })
       .join(' · ');
