@@ -110,6 +110,7 @@
               const giaSuId = btn.dataset.giaSuId;
               try {
                 await api.delete(`/muc-yeu-thich/${giaSuId}`);
+                hienToast('Đã bỏ gia sư khỏi danh sách yêu thích.', 'success');
                 await taiDsYeuThich();
               } catch (err) {
                 hienToast(err.message || 'Không thể xóa khỏi danh sách yêu thích.', 'danger');

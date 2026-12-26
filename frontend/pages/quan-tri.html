@@ -2322,6 +2322,13 @@
                   nguyHiem: true,
                 });
                 if (!lyDoTuChoi) return;
+              } else {
+                const dongY = await xacNhanHanhDong({
+                  tieuDe: 'Duyệt hồ sơ gia sư này?',
+                  noiDung: 'Hồ sơ sẽ hiện trên trang tìm kiếm và học sinh có thể đặt lịch.',
+                  nutXacNhan: 'Duyệt hồ sơ',
+                });
+                if (!dongY) return;
               }
               await xuLyDuyetGiaSu(btn.dataset.id, pheDuyet, lyDoTuChoi);
             });
@@ -2341,11 +2348,19 @@
 
           el.querySelectorAll('.btn-duyet-gt').forEach((btn) => {
             btn.addEventListener('click', async () => {
+              const pheDuyet = btn.dataset.ok === 'true';
+              const dongY = await xacNhanHanhDong({
+                tieuDe: pheDuyet ? 'Duyệt giấy tờ này?' : 'Từ chối giấy tờ này?',
+                noiDung: pheDuyet
+                  ? 'Hãy chắc chắn bạn đã mở xem tệp và thông tin khớp với hồ sơ.'
+                  : 'Gia sư sẽ phải tải lại giấy tờ khác.',
+                nutXacNhan: pheDuyet ? 'Duyệt giấy tờ' : 'Từ chối giấy tờ',
+                nguyHiem: !pheDuyet,
+              });
+              if (!dongY) return;
               try {
-                await api.post(`/quan-tri/giay-to/${btn.dataset.id}/duyet`, {
-                  pheDuyet: btn.dataset.ok === 'true',
-                });
-                hienThongBao('Đã cập nhật trạng thái xác minh giấy tờ thành công!', 'success');
+                await api.post(`/quan-tri/giay-to/${btn.dataset.id}/duyet`, { pheDuyet });
+                hienThongBao(pheDuyet ? 'Đã duyệt giấy tờ.' : 'Đã từ chối giấy tờ.', 'success');
                 await Promise.all([taiTongQuan(), taiDsGiaSu(trangGsQt)]);
               } catch (err) {
                 hienThongBao(err.message, 'danger');
@@ -2523,6 +2538,15 @@
 
         tbody.querySelectorAll('.btn-doi-tt-mon').forEach((b) => {
           b.addEventListener('click', async () => {
+            if (b.dataset.active === 'true') {
+              const dongY = await xacNhanHanhDong({
+                tieuDe: `Ẩn môn ${b.dataset.ten}?`,
+                noiDung: 'Gia sư và học sinh sẽ không chọn được môn này cho đến khi bạn mở lại.',
+                nutXacNhan: 'Ẩn môn học',
+                nguyHiem: true,
+              });
+              if (!dongY) return;
+            }
             try {
               await api.patch(`/quan-tri/mon-hoc/${b.dataset.id}`, {
                 ten: b.dataset.ten,
@@ -2661,6 +2685,15 @@
           btn.addEventListener('click', async () => {
             const m = dsMaGiamGiaQtCache.find((x) => x.id === btn.dataset.id);
             if (!m) return;
+            if (m.dangHoatDong) {
+              const dongY = await xacNhanHanhDong({
+                tieuDe: `Tạm dừng mã ${m.ma}?`,
+                noiDung: 'Học sinh sẽ không dùng được mã này cho đến khi bạn bật lại.',
+                nutXacNhan: 'Tạm dừng mã',
+                nguyHiem: true,
+              });
+              if (!dongY) return;
+            }
             try {
               await api.patch(`/quan-tri/ma-giam-gia/${m.id}`, {
                 loai: m.loai,
@@ -3383,6 +3416,13 @@
                 hienThongBao('Vui lòng nhập ghi chú kết luận tối thiểu 3 ký tự.', 'danger');
                 return;
               }
+              const dongY = await xacNhanHanhDong({
+                tieuDe: soTienHoan === 0 ? 'Bác khiếu nại này?' : `Hoàn ${dinhDangTienVnd(soTienHoan)} cho học sinh?`,
+                noiDung: 'Tiền được chuyển ngay sau khi xác nhận và không hoàn tác được.',
+                nutXacNhan: 'Chốt kết luận',
+                nguyHiem: true,
+              });
+              if (!dongY) return;
               const btnSub = form.querySelector('button[type="submit"]');
               if (btnSub) btnSub.disabled = true;
               try {
@@ -3552,11 +3592,11 @@
             btn.addEventListener('click', async () => {
               const lyDoAn = await nhapLyDoModal({
                 tieuDe: `Ẩn đánh giá đơn ${btn.dataset.ma}`,
-                moTa: 'Đánh giá bị ẩn sẽ không còn xuất hiện trên hồ sơ công khai và điểm trung bình của gia sư sẽ tự động tính lại.',
+                noiDung: 'Đánh giá bị ẩn sẽ không còn xuất hiện trên hồ sơ công khai và điểm trung bình của gia sư sẽ tự động tính lại.',
                 placeholder: 'VD: Nội dung chứa ngôn từ không phù hợp / thông tin sai sự thật...',
                 nutXacNhan: 'Xác nhận ẩn đánh giá',
                 nguyHiem: true,
-                toiThieu: 5,
+                doDaiToiThieu: 5,
               });
               if (!lyDoAn) return;
               try {

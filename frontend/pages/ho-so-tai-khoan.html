@@ -320,6 +320,7 @@
           await api.delete('/nguoi-dung/toi');
           xoaPhienToken();
           luuNguoiDungHienTai(null);
+          sessionStorage.setItem('tutorhub_tin_dang_nhap', 'Tài khoản của bạn đã được vô hiệu hóa.');
           window.location.href = '/pages/dang-nhap.html';
         } catch (err) {
           thongBao(err.message, 'danger');

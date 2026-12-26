@@ -9,6 +9,12 @@ import { icons } from './icons.js';
 import { layNhanVaiTro } from './trang-thai.js';
 import './kiem-tra-noi-dung-ui.js';
 
+// Nạp phông chữ sau khi trang đã hiện: mạng tới Google chậm thì dùng tạm phông của máy, trang không bị trắng
+const thePhongChu = document.createElement('link');
+thePhongChu.rel = 'stylesheet';
+thePhongChu.href = 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap';
+document.head.append(thePhongChu);
+
 const KHOA_NGUOI_DUNG = 'tutorhub_nguoi_dung';
 
 const ANH_CHAN_DUNG_MAC_DINH = {
@@ -120,6 +126,7 @@ export async function dangXuatHeThong() {
   }
   xoaPhienToken();
   luuNguoiDungHienTai(null);
+  sessionStorage.setItem('tutorhub_tin_dang_nhap', 'Bạn đã đăng xuất.');
   window.location.href = '/pages/dang-nhap.html';
 }
 

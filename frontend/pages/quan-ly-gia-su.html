@@ -1341,11 +1341,11 @@
                 </div>
                 <label style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.83rem; cursor: pointer">
                   <input type="radio" name="huongXuLyXungDot" value="DOI_LICH" checked style="margin-top: 0.15rem; accent-color: #3b82f6" />
-                  <span><strong>Đề nghị dời lịch:</strong> Gửi thông báo đề xuất dời buổi học sang ca khác cho học sinh.</span>
+                  <span><strong>Giữ buổi học, tự đổi giờ:</strong> Buổi học vẫn giữ nguyên; bạn mở từng buổi và bấm Đổi giờ để gửi giờ mới cho học sinh.</span>
                 </label>
                 <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.83rem; cursor: pointer">
                   <input type="radio" name="huongXuLyXungDot" value="HUY_BUOI" style="margin-top: 0.15rem; accent-color: #e2535c" />
-                  <span><strong>Hủy buổi học:</strong> Hoàn 100% học phí ký quỹ cho học sinh và gửi thông báo cáo lỗi.</span>
+                  <span><strong>Hủy các buổi học:</strong> Học sinh được hoàn 100% học phí đang tạm giữ và nhận thông báo kèm lý do nghỉ.</span>
                 </label>
               </div>
 
@@ -1824,8 +1824,9 @@
           await api.post('/thong-bao/doc-tat-ca', {});
           dsThongBaoGiaSu = dsThongBaoGiaSu.map((t) => ({ ...t, docLuc: t.docLuc || new Date().toISOString() }));
           renderThongBaoGiaSu();
-        } catch {
-          // Bỏ qua
+          hienThongBao('Đã đánh dấu đọc tất cả thông báo.', 'success');
+        } catch (err) {
+          hienThongBao(err.message || 'Chưa đánh dấu được thông báo.', 'danger');
         }
       });
 
@@ -2041,6 +2042,7 @@
       // State lưu các ca dạy theo thứ: { 2: [{ bd: '18:30', kt: '21:00', hinhThuc: 'CA_HAI' }], ... }
       let lichTuanState = {};
       let dangXuLyNghi = null;
+      let dsBuoiXungDot = [];
 
       function hienThongBao(msg, loai = 'success') {
         hienToast(msg, loai, 5000);
@@ -2470,6 +2472,12 @@
 
             elLich.querySelectorAll('.btn-xac-nhan-don-gs').forEach((btn) => {
               btn.addEventListener('click', async () => {
+                const dongY = await xacNhanHanhDong({
+                  tieuDe: 'Nhận lớp này?',
+                  noiDung: 'Khung giờ này sẽ được giữ cho học sinh. Nếu bận, bạn có thể đề xuất đổi giờ hoặc hủy trước giờ học.',
+                  nutXacNhan: 'Nhận lớp',
+                });
+                if (!dongY) return;
                 btn.disabled = true;
                 try {
                   await api.post(`/don-dat-lich/${btn.dataset.donId}/xac-nhan`, {});
@@ -4067,23 +4075,44 @@
         if (!dangXuLyNghi) return;
         const huong = document.querySelector('input[name="huongXuLyXungDot"]:checked')?.value || 'DOI_LICH';
 
+        const btnXuLy = document.getElementById('btn-xac-nhan-modal-xung-dot');
+        const dsBuoi = dsBuoiXungDot;
+        btnXuLy.disabled = true;
         try {
           await api.post('/gia-su/toi/lich-ngay-cu-the', dangXuLyNghi);
+
+          // Hủy từng buổi qua đúng API hủy/từ chối để học phí được hoàn và học sinh nhận thông báo
+          const lyDoHuy = `Gia sư báo nghỉ${dangXuLyNghi.lyDo ? `: ${dangXuLyNghi.lyDo}` : ''}`;
+          const dsChuaHuy = [];
+          if (huong === 'HUY_BUOI') {
+            for (const buoi of dsBuoi) {
+              const duongDan = buoi.trangThai === 'CHO_XAC_NHAN' ? 'tu-choi' : 'huy';
+              try {
+                await api.post(`/don-dat-lich/${buoi.donDatLichId}/${duongDan}`, { lyDo: lyDoHuy });
+              } catch (err) {
+                dsChuaHuy.push(`${buoi.maDon} (${err.message})`);
+              }
+            }
+          }
           dongModalXungDot();
           document.getElementById('form-lich-ngoai-le')?.reset();
           if (chkCaNgay) chkCaNgay.checked = true;
           if (colGioBd) colGioBd.style.display = 'none';
           if (colGioKt) colGioKt.style.display = 'none';
 
-          hienThongBao(
-            `Đã lưu ngày nghỉ thành công! Hệ thống đã ghi nhận xử lý các buổi học bị ảnh hưởng theo hướng ${
-              huong === 'DOI_LICH' ? 'đề nghị dời lịch với học sinh' : 'hủy buổi học & hoàn tiền cho học sinh'
-            }.`,
-            'success'
-          );
+          if (huong === 'DOI_LICH') {
+            hienThongBao(`Đã lưu ngày nghỉ. Còn ${dsBuoi.length} buổi trùng ngày nghỉ, hãy bấm Đổi giờ ở từng buổi.`, 'warning');
+            chuyenTab('tab-tong-quan');
+          } else if (dsChuaHuy.length > 0) {
+            hienThongBao(`Đã lưu ngày nghỉ nhưng chưa hủy được: ${dsChuaHuy.join('; ')}.`, 'danger');
+          } else {
+            hienThongBao(`Đã lưu ngày nghỉ, hủy ${dsBuoi.length} buổi học và báo cho học sinh.`, 'success');
+          }
           await Promise.all([taiHoSoGiaSu(), taiTongQuanGiaSu()]);
         } catch (err) {
           hienThongBao(err.message, 'danger');
+        } finally {
+          btnXuLy.disabled = false;
         }
       });
 
@@ -4097,9 +4126,10 @@
         el.innerHTML = ds
           .map((l) => {
             const gioStr = l.gioBatDau && l.gioKetThuc ? `${l.gioBatDau} – ${l.gioKetThuc}` : 'Cả ngày';
+            const ngayVn = (n) => n.split('-').reverse().join('/');
             const ngayStr = l.ngayKetThuc && l.ngayKetThuc !== l.ngayCuThe
-              ? `${l.ngayCuThe} → ${l.ngayKetThuc}`
-              : l.ngayCuThe;
+              ? `${ngayVn(l.ngayCuThe)} → ${ngayVn(l.ngayKetThuc)}`
+              : ngayVn(l.ngayCuThe);
             const lyDoStr = l.lyDo ? `· Lý do: <em>${escapeHtml(l.lyDo)}</em>` : '';
 
             return `
@@ -4185,6 +4215,7 @@
           if (dataConflict && dataConflict.coXungDot && dataConflict.dsXungDot?.length > 0) {
             // Có xung đột: Mở Modal cảnh báo bắt buộc xử lý
             dangXuLyNghi = payload;
+            dsBuoiXungDot = dataConflict.dsXungDot;
             document.getElementById('tieu-de-modal-xung-dot').textContent =
               `Phát hiện trùng với ${dataConflict.soLuongXungDot} buổi học đã đặt!`;
 
@@ -4195,7 +4226,7 @@
                 return `
                   <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.65rem; border-bottom: 1px solid #fecaca; font-size: 0.82rem">
                     <div>
-                      <strong>${escapeHtml(d.tenHocSinh)}</strong> · <span>${d.ngay} (${d.gioBatDau} – ${d.gioKetThuc})</span>
+                      <strong>${escapeHtml(d.tenHocSinh)}</strong> · <span>${d.ngay.split('-').reverse().join('/')} (${d.gioBatDau} – ${d.gioKetThuc})</span>
                       <div style="color: #64748b; font-size: 0.76rem; margin-top: 0.15rem">Mã đơn: ${escapeHtml(d.maDon)}</div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.4rem">
@@ -4300,10 +4331,10 @@
             btn.addEventListener('click', async () => {
               const phanHoi = await nhapLyDoModal({
                 tieuDe: `Phản hồi đánh giá của ${btn.dataset.hs || 'học sinh'}`,
-                moTa: 'Mỗi đánh giá chỉ được gửi phản hồi công khai 1 lần. Không đính kèm số điện thoại hay đường dẫn liên hệ ngoài nền tảng.',
+                noiDung: 'Mỗi đánh giá chỉ được gửi phản hồi công khai 1 lần. Không đính kèm số điện thoại hay đường dẫn liên hệ ngoài nền tảng.',
                 placeholder: 'Cảm ơn em đã tham gia buổi học...',
                 nutXacNhan: 'Gửi phản hồi công khai',
-                toiThieu: 3,
+                doDaiToiThieu: 3,
               });
               if (!phanHoi) return;
               try {

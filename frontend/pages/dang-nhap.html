@@ -53,6 +53,13 @@
       const oEmail = lay('email');
       const oMatKhau = lay('mat-khau');
 
+      // Tin để lại từ trang trước (đăng xuất, vô hiệu hóa tài khoản)
+      const tinTruoc = sessionStorage.getItem('tutorhub_tin_dang_nhap');
+      if (tinTruoc) {
+        sessionStorage.removeItem('tutorhub_tin_dang_nhap');
+        hienThongBao(tinTruoc, 'success');
+      }
+
       // Vừa đặt lại mật khẩu xong: điền sẵn email để đăng nhập ngay
       const emailVuaDatLai = sessionStorage.getItem('tutorhub_email_vua_dat_lai');
       if (emailVuaDatLai) {

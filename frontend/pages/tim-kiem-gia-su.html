@@ -1129,6 +1129,7 @@
                 btn.dataset.daYeuThich = 'true';
                 btn.innerHTML = icons.heart(17, true);
               }
+              hienToast(daYeuThich ? 'Đã bỏ gia sư khỏi danh sách yêu thích.' : 'Đã lưu gia sư vào danh sách yêu thích.', 'success');
             } catch (err) {
               hienToast(err.message || 'Không thể cập nhật yêu thích.', 'danger');
             }

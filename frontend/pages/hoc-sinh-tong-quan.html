@@ -689,7 +689,8 @@
                     <div style="font-size: 0.76rem; font-weight: 700; color: var(--th-blush-text); margin-bottom: 0.5rem">
                       Mở App Ngân hàng / MoMo và quét mã VietQR bên dưới
                     </div>
-                    <img id="img-vietqr-nap" src="" alt="Mã VietQR nạp tiền TutorHub" width="230" height="230" style="width: 224px; height: 224px; border-radius: 14px; border: 1px solid #f1e4e6; background: #ffffff; padding: 6px; margin: 0 auto; display: block; object-fit: contain" />
+                    <img id="img-vietqr-nap" src="" alt="Mã VietQR nạp tiền TutorHub" width="230" height="230" style="width: 224px; height: 224px; border-radius: 14px; border: 1px solid #f1e4e6; background: #ffffff; padding: 6px; margin: 0 auto; display: none; object-fit: contain" />
+                    <div id="nap-qr-tin-anh" role="status" style="padding: 2.2rem 0.75rem; font-size: 0.84rem; color: #475569">Đang tải mã QR...</div>
                     <div style="margin-top: 0.55rem; font-size: 1.15rem; font-weight: 900; color: #0f172a" id="nap-qr-so-tien">0 ₫</div>
                     <div style="margin-top: 0.25rem; font-size: 0.76rem; font-weight: 700; color: #047857" id="nap-qr-trang-thai">
                       🔄 Đang chờ ngân hàng xác nhận tự động... (<span id="nap-dem-nguoc">15:00</span>)
@@ -1057,8 +1058,9 @@
           await api.post('/thong-bao/doc-tat-ca', {});
           dsThongBaoHs = dsThongBaoHs.map((t) => ({ ...t, docLuc: t.docLuc || new Date().toISOString() }));
           renderThongBaoHs();
-        } catch {
-          // Bỏ qua
+          hienThongBaoHs('Đã đánh dấu đọc tất cả thông báo.');
+        } catch (err) {
+          hienThongBaoHs(err.message || 'Chưa đánh dấu được thông báo.', 'danger');
         }
       });
 
@@ -1408,6 +1410,7 @@
                 btn.dataset.daYeuThich = 'true';
                 btn.innerHTML = icons.heart(17, true);
               }
+              hienThongBaoHs(daYeuThich ? 'Đã bỏ gia sư khỏi danh sách yêu thích.' : 'Đã lưu gia sư vào danh sách yêu thích.');
               await taiYeuThichNhanh();
               const res = await api.get('/hoc-sinh/toi/tong-quan');
               if (res?.duLieu) {
@@ -2052,8 +2055,9 @@
             try {
               const resHt = await api.post('/hoi-thoai', { giaSuId: btn.dataset.gsId });
               if (resHt?.duLieu?.id) hsHoiThoaiDangChonId = resHt.duLieu.id;
-            } catch {
-              // Bỏ qua
+            } catch (err) {
+              hienThongBaoHs(err.message || 'Không mở được cuộc trò chuyện.', 'danger');
+              return;
             }
             chuyenTabHs('tab-tin-nhan');
           });
@@ -2358,8 +2362,9 @@
               if (resHt?.duLieu?.id) {
                 hsHoiThoaiDangChonId = resHt.duLieu.id;
               }
-            } catch {
-              // Bỏ qua
+            } catch (err) {
+              hienThongBaoHs(err.message || 'Không mở được cuộc trò chuyện.', 'danger');
+              return;
             }
             chuyenTabHs('tab-tin-nhan');
           });
@@ -2989,6 +2994,44 @@
         }
       }
 
+      // Ảnh QR lấy từ dịch vụ ngoài: nguồn đầu lỗi hoặc quá 8 giây thì đổi nguồn, hết nguồn thì chỉ cách khác
+      function hienAnhQrNap(dto) {
+        const img = document.getElementById('img-vietqr-nap');
+        const elTinQr = document.getElementById('nap-qr-tin-anh');
+        if (!img || !elTinQr) return;
+        const dsNguon = [];
+        if (dto.qrCode) {
+          dsNguon.push(`https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(dto.qrCode)}`);
+        }
+        if (dto.maBinNganHang && dto.soTaiKhoan) {
+          dsNguon.push(`https://img.vietqr.io/image/${encodeURIComponent(dto.maBinNganHang)}-${encodeURIComponent(dto.soTaiKhoan)}-compact2.png?amount=${dto.soTien}&addInfo=${encodeURIComponent(dto.noiDungChuyenKhoan || '')}&accountName=${encodeURIComponent(dto.chuTaiKhoan || '')}`);
+        }
+        let henGio = null;
+        const thuNguonKe = () => {
+          clearTimeout(henGio);
+          if (yeuCauNapHienTai?.id !== dto.id) return;
+          const nguon = dsNguon.shift();
+          if (!nguon) {
+            img.onerror = null;
+            img.style.display = 'none';
+            elTinQr.textContent = 'Không tải được ảnh QR. Hãy bấm Mở PayOS, hoặc chuyển khoản đúng số tài khoản và nội dung bên dưới.';
+            return;
+          }
+          img.src = nguon;
+          henGio = setTimeout(thuNguonKe, 8000);
+        };
+        img.onload = () => {
+          clearTimeout(henGio);
+          img.style.display = 'block';
+          elTinQr.style.display = 'none';
+        };
+        img.onerror = thuNguonKe;
+        img.style.display = 'none';
+        elTinQr.textContent = 'Đang tải mã QR...';
+        elTinQr.style.display = 'block';
+        thuNguonKe();
+      }
+
       function hienThiBuocQrNap(dto) {
         yeuCauNapHienTai = dto;
         document.getElementById('form-nap-tien-hs').style.display = 'none';
@@ -2996,14 +3039,7 @@
         const b2 = document.getElementById('nap-buoc-qr');
         if (b2) b2.style.display = 'flex';
 
-        const img = document.getElementById('img-vietqr-nap');
-        if (img) {
-          if (dto.qrCode) {
-            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(dto.qrCode)}`;
-          } else if (dto.maBinNganHang && dto.soTaiKhoan) {
-            img.src = `https://img.vietqr.io/image/${encodeURIComponent(dto.maBinNganHang)}-${encodeURIComponent(dto.soTaiKhoan)}-compact2.png?amount=${dto.soTien}&addInfo=${encodeURIComponent(dto.noiDungChuyenKhoan || '')}&accountName=${encodeURIComponent(dto.chuTaiKhoan || '')}`;
-          }
-        }
+        hienAnhQrNap(dto);
 
         document.getElementById('nap-qr-so-tien').textContent = dinhDangTienVnd(dto.soTien);
         document.getElementById('nap-qr-ngan-hang').textContent = dto.tenNganHang || 'Ngân hàng VietQR';
@@ -3146,10 +3182,19 @@
           dongModalNapTienHs();
           return;
         }
+        const dongY = await xacNhanHanhDong({
+          tieuDe: 'Hủy lệnh nạp tiền này?',
+          noiDung: 'Nếu bạn đã chuyển khoản, hãy chọn Quay lại và chờ hệ thống xác nhận.',
+          nutXacNhan: 'Hủy lệnh nạp',
+          nutHuy: 'Quay lại',
+          nguyHiem: true,
+        });
+        if (!dongY) return;
         try {
           await api.post(`/vi/hoc-sinh/nap-tien/${yeuCauNapHienTai.id}/huy`, {});
-        } catch {
-          // Bỏ qua
+          hienThongBaoHs('Đã hủy lệnh nạp tiền.');
+        } catch (err) {
+          hienThongBaoHs(err.message || 'Không hủy được lệnh nạp tiền.', 'danger');
         }
         dongModalNapTienHs();
         await taiViVaLichSuHs();
@@ -3168,7 +3213,7 @@
               btn.textContent = old;
             }, 1400);
           } catch {
-            // Bỏ qua
+            hienThongBaoHs('Trình duyệt không cho sao chép. Bạn hãy chọn và chép tay.', 'warning');
           }
         });
       });

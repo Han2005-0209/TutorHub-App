@@ -1798,7 +1798,14 @@
         }
       }
 
-      btnRoiPhong?.addEventListener('click', () => {
+      btnRoiPhong?.addEventListener('click', async () => {
+        const dongY = await xacNhanHanhDong({
+          tieuDe: 'Rời phòng học?',
+          noiDung: 'Bạn có thể vào lại khi buổi học chưa kết thúc.',
+          nutXacNhan: 'Rời phòng',
+          nutHuy: 'Ở lại',
+        });
+        if (!dongY) return;
         roiPhongVaDonDep();
         window.location.href = backLink?.href || '/index.html';
       });
