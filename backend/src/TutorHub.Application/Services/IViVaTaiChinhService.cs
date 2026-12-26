@@ -145,6 +145,26 @@ public interface IViVaTaiChinhService
         CancellationToken cancellationToken = default);
 
     // Nội bộ: hoàn 100% về ví học sinh trong transaction hiện tại (dùng khi từ chối / hủy / hết hạn)
+    Task<KetQuaPhanTrangDto<ThanhToanQuanTriDto>> LayDsThanhToanQuanTriAsync(
+        TrangThaiThanhToan? trangThai = null,
+        string? tuKhoa = null,
+        int trang = 1,
+        int kichThuocTrang = 15,
+        CancellationToken cancellationToken = default);
+
+    Task<ThanhToanQuanTriDto> HoanTienThuCongAsync(
+        Guid quanTriId,
+        Guid thanhToanId,
+        HoanTienThuCongYeuCauDto yeuCau,
+        string? diaChiIp = null,
+        CancellationToken cancellationToken = default);
+
+    Task<HoaDonDto> LayHoaDonAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donDatLichId,
+        CancellationToken cancellationToken = default);
+
     Task HoanToanBoVeViHocSinhTrongGiaoDichAsync(
         ThanhToan thanhToan,
         Guid hocSinhId,

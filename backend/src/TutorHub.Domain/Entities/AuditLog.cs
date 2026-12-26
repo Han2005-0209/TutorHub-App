@@ -2,8 +2,8 @@ namespace TutorHub.Domain.Entities;
 
 /// <summary>
 /// Nhật ký kiểm toán bảo mật (append-only).
-/// CHỈ ghi 3 nhóm sự kiện không có bảng nghiệp vụ khác lưu: đổi ngân hàng (che STK),
-/// nhập sai mật khẩu xác nhận khi rút tiền / đổi ngân hàng, và địa chỉ IP thao tác nhạy cảm.
+/// Ghi mọi thao tác làm thay đổi dữ liệu của quản trị viên, việc đổi ngân hàng (che STK)
+/// và các lần nhập sai mật khẩu xác nhận. Không ghi mật khẩu hay khóa bí mật.
 /// </summary>
 public sealed class AuditLog : ThucTheGoc
 {

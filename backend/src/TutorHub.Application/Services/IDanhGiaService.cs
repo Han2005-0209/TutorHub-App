@@ -38,6 +38,20 @@ public interface IDanhGiaService
         string? tuKhoa = null,
         int trang = 1,
         int kichThuocTrang = 15,
+        CancellationToken cancellationToken = default,
+        bool chiBiBaoCao = false);
+
+    /// <summary>Học sinh hoặc gia sư báo cáo một đánh giá vi phạm.</summary>
+    Task BaoCaoDanhGiaAsync(
+        Guid nguoiBaoCaoId,
+        Guid danhGiaId,
+        BaoCaoDanhGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Quản trị viên giữ nguyên đánh giá và đóng các báo cáo đang chờ.</summary>
+    Task BoQuaBaoCaoAsync(
+        Guid quanTriId,
+        Guid danhGiaId,
         CancellationToken cancellationToken = default);
 
     Task<DanhGiaChiTietDto> KiemDuyetDanhGiaAsync(

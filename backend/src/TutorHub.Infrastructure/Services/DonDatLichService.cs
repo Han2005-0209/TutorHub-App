@@ -13,8 +13,6 @@ namespace TutorHub.Infrastructure.Services;
 public sealed class DonDatLichService : IDonDatLichService
 {
     public const int ThoiLuongBuoiDauPhut = 60;
-    private const int SoLanDoiLichToiDa = 2;
-    private const int SoGioDoiLichToiThieu = 12;
     private const int SoTuanLapToiDa = 12;
     private const string HanhDongDoiLich = "DOI_LICH_DON";
     private static readonly int[] ThoiLuongThuongHopLe = [60, 90, 120, 180];
@@ -704,9 +702,9 @@ public sealed class DonDatLichService : IDonDatLichService
         await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
         var (don, giaSuId) = await KhoaVaNapDonDoiLichAsync(nguoiDungId, vaiTro, donId, cancellationToken);
 
-        if (nowUtc.AddHours(SoGioDoiLichToiThieu) > don.BatDauLuc)
+        if (nowUtc.AddHours(_policy.SoGioDoiLichToiThieu) > don.BatDauLuc)
         {
-            throw new LoiUngDungException("DOI_LICH_QUA_SAT", $"Chỉ hỗ trợ đổi lịch trước giờ học hiện tại ít nhất {SoGioDoiLichToiThieu} giờ.", 422);
+            throw new LoiUngDungException("DOI_LICH_QUA_SAT", $"Chỉ hỗ trợ đổi lịch trước giờ học hiện tại ít nhất {_policy.SoGioDoiLichToiThieu} giờ.", 422);
         }
 
         var ketThucMoiUtc = await KiemTraGioMoiAsync(don, giaSuId, batDauMoiUtc, nowUtc, cancellationToken);
@@ -985,9 +983,9 @@ public sealed class DonDatLichService : IDonDatLichService
         var doiTuongDon = $"DonDatLich:{don.Id}";
         var soLanDaDoi = await _db.AuditLogs
             .CountAsync(a => a.HanhDong == HanhDongDoiLich && a.DoiTuong == doiTuongDon, cancellationToken);
-        if (soLanDaDoi >= SoLanDoiLichToiDa)
+        if (soLanDaDoi >= _policy.SoLanDoiLichToiDa)
         {
-            throw new LoiUngDungException("VUOT_SO_LAN_DOI_LICH", $"Mỗi buổi học chỉ được đổi lịch tối đa {SoLanDoiLichToiDa} lần.", 422);
+            throw new LoiUngDungException("VUOT_SO_LAN_DOI_LICH", $"Mỗi buổi học chỉ được đổi lịch tối đa {_policy.SoLanDoiLichToiDa} lần.", 422);
         }
 
         var thoiLuongPhut = Math.Max(30, (int)Math.Round((don.KetThucLuc - don.BatDauLuc).TotalMinutes));

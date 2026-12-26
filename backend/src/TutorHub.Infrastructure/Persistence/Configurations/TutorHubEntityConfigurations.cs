@@ -610,6 +610,45 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(x => x.TaoLuc).IsRequired();
 
         builder.HasIndex(x => new { x.NguoiDungId, x.TaoLuc });
+        builder.HasIndex(x => x.TaoLuc);
+    }
+}
+
+public sealed class BaoCaoDanhGiaConfiguration : IEntityTypeConfiguration<BaoCaoDanhGia>
+{
+    public void Configure(EntityTypeBuilder<BaoCaoDanhGia> builder)
+    {
+        builder.ToTable("BaoCaoDanhGia");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.LyDo).IsRequired().HasMaxLength(500);
+        builder.HasIndex(x => new { x.DanhGiaId, x.NguoiBaoCaoId }).IsUnique();
+        builder.HasIndex(x => x.XuLyLuc);
+
+        builder.HasOne(x => x.DanhGia)
+            .WithMany(d => d.DsBaoCao)
+            .HasForeignKey(x => x.DanhGiaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.NguoiBaoCao)
+            .WithMany()
+            .HasForeignKey(x => x.NguoiBaoCaoId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class CauHinhHeThongConfiguration : IEntityTypeConfiguration<CauHinhHeThong>
+{
+    public void Configure(EntityTypeBuilder<CauHinhHeThong> builder)
+    {
+        builder.ToTable("CauHinhHeThong", t => t.HasCheckConstraint("CK_CauHinhHeThong_GiaTri", "[GiaTri] >= 0"));
+        builder.HasKey(x => x.Khoa);
+        builder.Property(x => x.Khoa).HasMaxLength(60).IsUnicode(false);
+        builder.Property(x => x.GiaTri).HasPrecision(18, 2);
+
+        builder.HasOne(x => x.NguoiCapNhat)
+            .WithMany()
+            .HasForeignKey(x => x.NguoiCapNhatId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 

@@ -1034,6 +1034,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
                 : $"Hồ sơ chưa được duyệt. Lý do: {giaSu.LyDoTuChoi} Bạn có thể chỉnh sửa rồi gửi duyệt lại.",
             TaoLuc = DateTime.UtcNow
         });
+        GhiNhatKy(quanTriId, yeuCau.PheDuyet ? "DUYET_HO_SO_GIA_SU" : "TU_CHOI_HO_SO_GIA_SU", $"GiaSu:{giaSu.Id}", new { giaSu.HoTen, LyDoTuChoi = NhatKyJson.Cat(giaSu.LyDoTuChoi) });
         await _db.SaveChangesAsync(cancellationToken);
 
         giaSu.NguoiDuyet = await _db.QuanTriViens.FirstOrDefaultAsync(q => q.Id == quanTriId, cancellationToken);
@@ -1064,6 +1065,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
                 : $"Tệp \"{giayTo.TenTepGoc}\" không được chấp nhận. Vui lòng tải lên bản khác rõ ràng, đúng loại.",
             TaoLuc = DateTime.UtcNow
         });
+        GhiNhatKy(quanTriId, yeuCau.PheDuyet ? "DUYET_GIAY_TO" : "TU_CHOI_GIAY_TO", $"GiayToGiaSu:{giayTo.Id}", new { giayTo.TenTepGoc, giayTo.GiaSuId });
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -1169,6 +1171,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         }
 
         user.TrangThai = TrangThaiNguoiDung.BI_KHOA;
+        GhiNhatKy(quanTriId, "KHOA_TAI_KHOAN", $"NguoiDung:{user.Id}", new { user.HoTen });
         await _db.SaveChangesAsync(cancellationToken);
 
         var soDu = await _db.TaiKhoanVis.AsNoTracking()
@@ -1182,6 +1185,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
     }
 
     public async Task<NguoiDungQuanTriDto> MoKhoaTaiKhoanAsync(
+        Guid quanTriId,
         Guid nguoiDungId,
         CancellationToken cancellationToken = default)
     {
@@ -1193,7 +1197,13 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
             throw new LoiUngDungException("TAI_KHOAN_DA_XOA", "Tài khoản đã bị xóa, không thể khóa hoặc mở khóa.", 409);
         }
 
+        if (user.VaiTro == VaiTro.QUAN_TRI)
+        {
+            throw new LoiUngDungException("KHONG_DUOC_PHEP", "Hãy mở khóa quản trị viên ở mục Tài khoản quản trị.", 403);
+        }
+
         user.TrangThai = TrangThaiNguoiDung.HOAT_DONG;
+        GhiNhatKy(quanTriId, "MO_KHOA_TAI_KHOAN", $"NguoiDung:{user.Id}", new { user.HoTen });
         await _db.SaveChangesAsync(cancellationToken);
 
         var soDu = await _db.TaiKhoanVis.AsNoTracking()
@@ -1229,6 +1239,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
     }
 
     public async Task<MonHocQuanTriDto> TaoMonHocAsync(
+        Guid quanTriId,
         TaoMonHocYeuCauDto yeuCau,
         CancellationToken cancellationToken = default)
     {
@@ -1248,6 +1259,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
 
         var mon = new MonHoc { Ten = ten, DangHoatDong = true };
         _db.MonHocs.Add(mon);
+        GhiNhatKy(quanTriId, "TAO_MON_HOC", $"MonHoc:{mon.Id}", new { mon.Ten });
         await _db.SaveChangesAsync(cancellationToken);
         _cache?.Remove(GiaSuVaMonHocService.CacheKeyDsMonHoc);
 
@@ -1256,6 +1268,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
 
     /// <summary>Sửa tên hoặc tạm ẩn môn học.</summary>
     public async Task<MonHocQuanTriDto> CapNhatMonHocAsync(
+        Guid quanTriId,
         Guid monHocId,
         CapNhatMonHocYeuCauDto yeuCau,
         CancellationToken cancellationToken = default)
@@ -1283,6 +1296,7 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
 
         mon.Ten = ten;
         mon.DangHoatDong = yeuCau.DangHoatDong;
+        GhiNhatKy(quanTriId, "CAP_NHAT_MON_HOC", $"MonHoc:{mon.Id}", new { mon.Ten, mon.DangHoatDong });
         await _db.SaveChangesAsync(cancellationToken);
         _cache?.Remove(GiaSuVaMonHocService.CacheKeyDsMonHoc);
 
@@ -1442,6 +1456,16 @@ public sealed class BangDieuKhienService : IBangDieuKhienService
         await _db.SaveChangesAsync(cancellationToken);
         return AnhXaMaGiamGiaQuanTri(mgg);
     }
+
+    private void GhiNhatKy(Guid quanTriId, string hanhDong, string doiTuong, object giaTriMoi) =>
+        _db.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            NguoiDungId = quanTriId,
+            HanhDong = hanhDong,
+            DoiTuong = doiTuong,
+            GiaTriMoiJson = NhatKyJson.Tao(giaTriMoi)
+        });
 
     /// <summary>Kiểm tra mức giảm, số lượt và thời hạn của mã trước khi lưu.</summary>
     private static void KiemTraThongSoMaGiamGia(

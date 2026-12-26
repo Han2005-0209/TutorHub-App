@@ -163,7 +163,7 @@ public sealed class QuanTriController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var dto = await _service.MoKhoaTaiKhoanAsync(id, cancellationToken);
+        var dto = await _service.MoKhoaTaiKhoanAsync(User.LayNguoiDungId(), id, cancellationToken);
         return Ok(new PhanHoiApi<NguoiDungQuanTriDto>(dto));
     }
 
@@ -179,7 +179,7 @@ public sealed class QuanTriController : ControllerBase
         [FromBody] TaoMonHocYeuCauDto yeuCau,
         CancellationToken cancellationToken)
     {
-        var dto = await _service.TaoMonHocAsync(yeuCau, cancellationToken);
+        var dto = await _service.TaoMonHocAsync(User.LayNguoiDungId(), yeuCau, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, new PhanHoiApi<MonHocQuanTriDto>(dto));
     }
 
@@ -189,7 +189,7 @@ public sealed class QuanTriController : ControllerBase
         [FromBody] CapNhatMonHocYeuCauDto yeuCau,
         CancellationToken cancellationToken)
     {
-        var dto = await _service.CapNhatMonHocAsync(id, yeuCau, cancellationToken);
+        var dto = await _service.CapNhatMonHocAsync(User.LayNguoiDungId(), id, yeuCau, cancellationToken);
         return Ok(new PhanHoiApi<MonHocQuanTriDto>(dto));
     }
 
@@ -282,12 +282,13 @@ public sealed class QuanTriController : ControllerBase
     [ProducesResponseType(typeof(PhanHoiApi<IReadOnlyList<DanhGiaChiTietDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PhanHoiApi<IReadOnlyList<DanhGiaChiTietDto>>>> LayDsDanhGia(
         [FromQuery] bool? biAn = null,
+        [FromQuery] bool biBaoCao = false,
         [FromQuery] string? tuKhoa = null,
         [FromQuery] int trang = 1,
         [FromQuery] int kichThuocTrang = 15,
         CancellationToken cancellationToken = default)
     {
-        var kq = await _danhGia.LayDsDanhGiaQuanTriAsync(biAn, tuKhoa, trang, kichThuocTrang, cancellationToken);
+        var kq = await _danhGia.LayDsDanhGiaQuanTriAsync(biAn, tuKhoa, trang, kichThuocTrang, cancellationToken, biBaoCao);
         return Ok(new PhanHoiApi<IReadOnlyList<DanhGiaChiTietDto>>(
             kq.DuLieu,
             new MetaPhanTrangDto(kq.Trang, kq.KichThuocTrang, kq.Tong, kq.TongTrang)));

@@ -295,6 +295,9 @@
               <span class="studio-nav-btn-left">Giải quyết khiếu nại</span>
               <span class="admin-nav-badge" id="badge-khieu-nai" style="display: none">0</span>
             </button>
+            <button type="button" class="admin-nav-btn" data-tab="qt-giao-dich" id="qt-nav-giao-dich">
+              <span class="studio-nav-btn-left">Giao dịch &amp; Hoàn tiền</span>
+            </button>
           </nav>
 
           <div class="admin-nav-section-label">An toàn &amp; Kiểm duyệt</div>
@@ -304,6 +307,19 @@
             </button>
             <button type="button" class="admin-nav-btn" data-tab="qt-kiem-duyet" id="qt-nav-kiem-duyet">
               <span class="studio-nav-btn-left">Kiểm duyệt nội dung web</span>
+            </button>
+          </nav>
+
+          <div class="admin-nav-section-label">Hệ thống</div>
+          <nav class="admin-nav">
+            <button type="button" class="admin-nav-btn" data-tab="qt-quan-tri-vien" id="qt-nav-quan-tri-vien">
+              <span class="studio-nav-btn-left">Tài khoản quản trị</span>
+            </button>
+            <button type="button" class="admin-nav-btn" data-tab="qt-nhat-ky" id="qt-nav-nhat-ky">
+              <span class="studio-nav-btn-left">Nhật ký kiểm toán</span>
+            </button>
+            <button type="button" class="admin-nav-btn" data-tab="qt-tham-so" id="qt-nav-tham-so">
+              <span class="studio-nav-btn-left">Tham số hệ thống</span>
             </button>
           </nav>
         </div>
@@ -444,7 +460,7 @@
                 <div>
                   <h2 class="qt-chart-title">Biến động doanh thu &amp; đơn đặt lịch (30 ngày qua)</h2>
                   <p class="qt-chart-sub" id="qt-tq-chart-sub">
-                    Theo dõi nhanh dòng tiền học phí, phí nền tảng 12% và nhịp đặt lịch theo từng ngày
+                    Theo dõi nhanh dòng tiền học phí, phí nền tảng và nhịp đặt lịch theo từng ngày
                   </p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap">
@@ -524,7 +540,7 @@
               </div>
               <div class="kpi-card">
                 <div class="kpi-top">
-                  <span class="kpi-label">Doanh thu phí nền tảng (12%)</span>
+                  <span class="kpi-label">Doanh thu phí nền tảng</span>
                   <span class="qt-tk-trend-pill neutral" id="tk-trend-phi">—</span>
                 </div>
                 <div class="kpi-value" style="color: #047857" id="tk-val-phi">—</div>
@@ -578,7 +594,7 @@
                 <div>
                   <h3 class="qt-chart-title">1. Biến động Doanh thu học phí, Phí nền tảng &amp; Thu nhập gia sư</h3>
                   <p class="qt-chart-sub">
-                    Cột xanh biểu thị tổng học phí thanh toán; đường nét liền là phí nền tảng (12%) và đường nét đứt là thu nhập gia sư thực nhận
+                    Cột xanh biểu thị tổng học phí thanh toán; đường nét liền là phí nền tảng và đường nét đứt là thu nhập gia sư thực nhận
                   </p>
                 </div>
                 <span class="badge badge-info" id="tk-badge-don-vi">Theo ngày</span>
@@ -977,6 +993,7 @@
                     <button type="button" class="mode-pill active btn-loc-dg-qt" data-an="">Tất cả</button>
                     <button type="button" class="mode-pill btn-loc-dg-qt" data-an="false">Đang hiển thị</button>
                     <button type="button" class="mode-pill btn-loc-dg-qt" data-an="true">Đã ẩn</button>
+                    <button type="button" class="mode-pill btn-loc-dg-qt" data-an="bao-cao">Bị báo cáo</button>
                   </div>
                 </div>
               </div>
@@ -986,6 +1003,12 @@
             </div>
             <div id="qt-phan-trang-dg" style="display: flex; justify-content: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 1rem"></div>
           </section>
+
+          <!-- Bốn mục dưới đây do quan-tri-van-hanh.js vẽ khi mở lần đầu -->
+          <section id="qt-giao-dich" class="qt-panel" style="display: none"></section>
+          <section id="qt-quan-tri-vien" class="qt-panel" style="display: none"></section>
+          <section id="qt-nhat-ky" class="qt-panel" style="display: none"></section>
+          <section id="qt-tham-so" class="qt-panel" style="display: none"></section>
 
           <!-- TAB 5: Kiểm duyệt nội dung hiển thị web & nội dung người dùng -->
           <section id="qt-kiem-duyet" class="qt-panel" style="display: none">
@@ -1044,6 +1067,7 @@
         layNhanTrangThaiRutTien,
         layNhanVaiTro,
       } from '/assets/js/trang-thai.js';
+      import { moMucVanHanh } from '/assets/js/quan-tri-van-hanh.js';
 
       if (!layAccessToken()) {
         moTrangDangNhap();
@@ -1060,6 +1084,14 @@
       document.getElementById('qt-nav-khieu-nai').innerHTML = `<span class="studio-nav-btn-left">${icons.shieldAlert(16)} <span>Giải quyết khiếu nại</span></span><span class="admin-nav-badge" id="badge-khieu-nai" style="display: none">0</span>`;
       document.getElementById('qt-nav-danh-gia').innerHTML = `<span class="studio-nav-btn-left">${icons.star(16)} <span>Kiểm duyệt đánh giá</span></span>`;
       document.getElementById('qt-nav-kiem-duyet').innerHTML = `<span class="studio-nav-btn-left">${icons.alertTriangle(16)} <span>Kiểm duyệt nội dung web</span></span>`;
+      for (const [id, icon] of [
+        ['qt-nav-giao-dich', icons.fileText],
+        ['qt-nav-quan-tri-vien', icons.shieldCheck],
+        ['qt-nav-nhat-ky', icons.list],
+        ['qt-nav-tham-so', icons.sliders],
+      ]) {
+        document.querySelector(`#${id} .studio-nav-btn-left`).insertAdjacentHTML('afterbegin', `${icon(16)} `);
+      }
       document.getElementById('qt-link-account').innerHTML = `${icons.settings(14)} <span>Cài đặt tài khoản</span>`;
       document.getElementById('qt-btn-logout').innerHTML = `${icons.logout(14)} <span>Đăng xuất</span>`;
       const elIcoQtBell = document.getElementById('ico-qt-bell');
@@ -1272,6 +1304,10 @@
         'qt-khieu-nai': 'Giải quyết khiếu nại học phí',
         'qt-danh-gia': 'Kiểm duyệt đánh giá buổi học',
         'qt-kiem-duyet': 'Kiểm duyệt nội dung hiển thị web',
+        'qt-giao-dich': 'Giao dịch học phí & Hoàn tiền',
+        'qt-quan-tri-vien': 'Tài khoản quản trị viên',
+        'qt-nhat-ky': 'Nhật ký kiểm toán',
+        'qt-tham-so': 'Tham số hệ thống',
       };
 
       function chuyenTab(tabId) {
@@ -1283,6 +1319,7 @@
           p.style.display = p.id === tabId ? (isFlex ? 'flex' : 'block') : 'none';
         });
         document.getElementById('qt-tieu-de-tab').textContent = tieuDeTheoTab[tabId] || 'Quản trị hệ thống';
+        moMucVanHanh(tabId, renderThanhPhanTrangQt);
         if (tabId === 'qt-thong-ke') {
           if (thongKeChiTietCache) {
             requestAnimationFrame(() => renderToanBoBieuDoChiTiet(thongKeChiTietCache));
@@ -1582,7 +1619,7 @@
               },
               {
                 type: 'line',
-                label: 'Phí nền tảng (12%)',
+                label: 'Phí nền tảng',
                 data: series.map((x) => x.phiNenTang || 0),
                 borderColor: '#10b981',
                 backgroundColor: 'rgba(16, 185, 129, 0.14)',
@@ -1675,7 +1712,7 @@
                 },
                 {
                   type: 'line',
-                  label: 'Phí nền tảng (12%)',
+                  label: 'Phí nền tảng',
                   data: series.map((x) => x.phiNenTang || 0),
                   borderColor: '#10b981',
                   backgroundColor: 'rgba(16, 185, 129, 0.16)',
@@ -3529,6 +3566,7 @@
           trangDgQt = trang;
           const p = new URLSearchParams({ trang: String(trang), kichThuocTrang: '12' });
           if (locAnDgQt === 'true' || locAnDgQt === 'false') p.set('biAn', locAnDgQt);
+          if (locAnDgQt === 'bao-cao') p.set('biBaoCao', 'true');
           const tk = document.getElementById('qt-tim-dg')?.value?.trim();
           if (tk) p.set('tuKhoa', tk);
 
@@ -3565,6 +3603,7 @@
                           ? `<button type="button" class="btn btn-emerald btn-sm btn-khoi-phuc-dg-qt" data-id="${dg.id}" data-ma="${escapeHtml(dg.maDon)}">Khôi phục hiển thị</button>`
                           : `<button type="button" class="btn btn-danger btn-sm btn-an-dg-qt" data-id="${dg.id}" data-ma="${escapeHtml(dg.maDon)}">Ẩn đánh giá</button>`
                       }
+                      ${dg.dsBaoCaoCho?.length ? `<button type="button" class="btn btn-secondary btn-sm btn-bo-qua-bc-qt" data-id="${dg.id}" data-ma="${escapeHtml(dg.maDon)}">Bỏ qua báo cáo</button>` : ''}
                     </div>
                   </div>
                   <p style="margin: 0.65rem 0 0; font-size: 0.87rem; color: #1e293b; line-height: 1.55">${escapeHtml(dg.binhLuan)}</p>
@@ -3575,6 +3614,13 @@
                          </div>`
                       : ''
                   }
+                  ${(dg.dsBaoCaoCho || [])
+                    .map(
+                      (bc) => `<div style="margin-top: 0.55rem; padding: 0.5rem 0.75rem; border-radius: 9px; background: #fffbeb; border: 1px solid #fde68a; font-size: 0.8rem; color: #78350f">
+                           <strong>${escapeHtml(bc.tenNguoiBaoCao)}</strong> (${layNhanVaiTro(bc.vaiTro)}) báo cáo lúc ${dinhDangNgayGioVn(bc.taoLuc)}: ${escapeHtml(bc.lyDo)}
+                         </div>`
+                    )
+                    .join('')}
                   ${
                     dg.biAn
                       ? `<div style="margin-top: 0.55rem; padding: 0.5rem 0.75rem; border-radius: 9px; background: #fef2f2; border: 1px solid #fecaca; font-size: 0.79rem; color: #991b1b">
@@ -3605,6 +3651,24 @@
                 await taiDsDanhGiaQuanTri(trangDgQt);
               } catch (err) {
                 hienThongBao(err.message || 'Không thể ẩn đánh giá lúc này.', 'danger');
+              }
+            });
+          });
+
+          elList.querySelectorAll('.btn-bo-qua-bc-qt').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const ok = await xacNhanHanhDong({
+                tieuDe: `Bỏ qua báo cáo ở đơn ${btn.dataset.ma}`,
+                noiDung: 'Đánh giá vẫn hiển thị công khai. Người báo cáo sẽ nhận thông báo rằng đánh giá không vi phạm.',
+                nutXacNhan: 'Bỏ qua báo cáo',
+              });
+              if (!ok) return;
+              try {
+                await api.post(`/quan-tri/danh-gia/${btn.dataset.id}/bo-qua-bao-cao`);
+                hienThongBao('Đã đóng báo cáo, đánh giá vẫn hiển thị.', 'success');
+                await taiDsDanhGiaQuanTri(trangDgQt);
+              } catch (err) {
+                hienThongBao(err.message || 'Không thể đóng báo cáo.', 'danger');
               }
             });
           });

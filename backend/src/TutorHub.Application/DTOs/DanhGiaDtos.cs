@@ -46,4 +46,6 @@ public sealed record DanhGiaChiTietDto(
     string? EmailNguoiKiemDuyet,
     DateTime TaoLuc,
     bool CoTheSua,
-    bool CoThePhanHoi);
+    bool CoThePhanHoi,
+    bool DaBaoCao = false,
+    IReadOnlyList<BaoCaoDanhGiaDto>? DsBaoCaoCho = null);

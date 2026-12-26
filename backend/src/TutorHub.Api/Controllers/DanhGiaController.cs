@@ -86,4 +86,16 @@ public sealed class DanhGiaController : ControllerBase
         var kq = await _service.PhanHoiDanhGiaAsync(giaSuId, id, yeuCau, cancellationToken);
         return Ok(new PhanHoiApi<DanhGiaChiTietDto>(kq));
     }
+
+    /// <summary>Học sinh hoặc gia sư báo cáo đánh giá vi phạm.</summary>
+    [HttpPost("{id:guid}/bao-cao")]
+    [Authorize(Roles = "HOC_SINH,GIA_SU")]
+    public async Task<IActionResult> BaoCaoDanhGia(
+        Guid id,
+        [FromBody] BaoCaoDanhGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken)
+    {
+        await _service.BaoCaoDanhGiaAsync(User.LayNguoiDungId(), id, yeuCau, cancellationToken);
+        return NoContent();
+    }
 }

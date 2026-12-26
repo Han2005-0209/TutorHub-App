@@ -7,7 +7,7 @@ namespace TutorHub.Infrastructure.Persistence;
 
 /// <summary>
 /// DbContext chính của TutorHub trên EF Core 10 (SQL Server).
-/// Ánh xạ 30 lớp thực thể sang bảng, mỗi lớp trong cây kế thừa có một bảng riêng (TPT).
+/// Ánh xạ 32 lớp thực thể sang bảng, mỗi lớp trong cây kế thừa có một bảng riêng (TPT).
 /// </summary>
 public sealed class AppDbContext : DbContext
 {
@@ -42,6 +42,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<YeuCauNapTien> YeuCauNapTiens => Set<YeuCauNapTien>();
     public DbSet<YeuCauRutTien> YeuCauRutTiens => Set<YeuCauRutTien>();
     public DbSet<DanhGia> DanhGias => Set<DanhGia>();
+    public DbSet<BaoCaoDanhGia> BaoCaoDanhGias => Set<BaoCaoDanhGia>();
     public DbSet<KhieuNai> KhieuNais => Set<KhieuNai>();
     public DbSet<NhatKyPhongHoc> NhatKyPhongHocs => Set<NhatKyPhongHoc>();
 
@@ -50,6 +51,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<TinNhan> TinNhans => Set<TinNhan>();
     public DbSet<ThongBao> ThongBaos => Set<ThongBao>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<CauHinhHeThong> CauHinhHeThongs => Set<CauHinhHeThong>();
     public DbSet<PhienDangNhap> PhienDangNhaps => Set<PhienDangNhap>();
     public DbSet<DeXuatDoiLich> DeXuatDoiLichs => Set<DeXuatDoiLich>();
     public DbSet<MaOtp> MaOtps => Set<MaOtp>();

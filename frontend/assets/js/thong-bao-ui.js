@@ -599,3 +599,110 @@ export function nhapLyDoModal({
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
   });
 }
+
+/**
+ * Hộp nhập nhiều ô. `xuLy` chạy khi bấm xác nhận: ném lỗi thì hộp vẫn mở và hiện lỗi, xong thì hộp đóng và trả kết quả.
+ * @param {{ tieuDe: string, noiDung?: string, truong: Array<{ ten: string, nhan: string, loai?: string, giaTri?: string, goiY?: string, batBuoc?: boolean, khoa?: boolean }>, nutXacNhan?: string, nguyHiem?: boolean, xuLy: (giaTri: Record<string, string>) => Promise<any> }} tuyChon
+ */
+export function nhapNhieuTruongModal({ tieuDe, noiDung = '', truong, nutXacNhan = 'Xác nhận', nguyHiem = false, xuLy }) {
+  damBaoStyleDuPhong();
+  return new Promise((resolve) => {
+    const tao = (the, lop, chu) => {
+      const el = document.createElement(the);
+      if (lop) el.className = lop;
+      if (chu) el.textContent = chu;
+      return el;
+    };
+
+    const nen = tao('div', 'th-dialog-backdrop');
+    nen.setAttribute('role', 'dialog');
+    nen.setAttribute('aria-modal', 'true');
+    nen.setAttribute('aria-label', tieuDe);
+    const the = tao('div', 'th-dialog-card');
+    the.style.maxHeight = '92vh';
+    the.style.overflowY = 'auto';
+    const dau = tao('div', 'th-dialog-head');
+    const nutX = tao('button', 'th-toast-close', '×');
+    nutX.type = 'button';
+    nutX.setAttribute('aria-label', 'Đóng');
+    dau.append(tao('h3', 'th-dialog-title', tieuDe), nutX);
+    the.append(dau);
+    if (noiDung) the.append(tao('p', 'th-dialog-desc', noiDung));
+
+    const form = tao('form');
+    form.noValidate = true;
+    const dsO = truong.map((t) => {
+      const nhan = tao('label');
+      nhan.style.cssText = 'display: block; margin-bottom: 0.7rem; font-size: 0.82rem; font-weight: 600; color: #334155';
+      nhan.append(t.nhan);
+      const o = document.createElement(t.loai === 'textarea' ? 'textarea' : 'input');
+      if (t.loai !== 'textarea') o.type = t.loai || 'text';
+      o.name = t.ten;
+      o.className = 'th-dialog-input';
+      o.style.cssText = `display: block; margin-top: 0.3rem; font-weight: 400; min-height: ${t.loai === 'textarea' ? '76px' : '0'}`;
+      o.value = t.giaTri || '';
+      o.placeholder = t.goiY || '';
+      o.readOnly = Boolean(t.khoa);
+      // Mật khẩu xác nhận phải tự gõ, không để trình duyệt điền sẵn
+      if (t.loai === 'password') o.autocomplete = 'new-password';
+      nhan.append(o);
+      form.append(nhan);
+      return o;
+    });
+
+    const loi = tao('div', 'th-dialog-err');
+    loi.setAttribute('role', 'alert');
+    const chan = tao('div', 'th-dialog-actions');
+    const nutHuy = tao('button', 'th-dialog-btn cancel', 'Hủy');
+    nutHuy.type = 'button';
+    const nutOk = tao('button', `th-dialog-btn ${nguyHiem ? 'danger' : 'primary'}`, nutXacNhan);
+    nutOk.type = 'submit';
+    chan.append(nutHuy, nutOk);
+    form.append(loi, chan);
+    the.append(form);
+    nen.append(the);
+    document.body.append(nen);
+
+    let dangChay = false;
+    const dong = (ketQua) => {
+      document.removeEventListener('keydown', khiBamPhim);
+      nen.remove();
+      resolve(ketQua);
+    };
+    const huy = () => {
+      if (!dangChay) dong(null);
+    };
+    const khiBamPhim = (e) => {
+      if (e.key === 'Escape') huy();
+    };
+    document.addEventListener('keydown', khiBamPhim);
+    nutX.addEventListener('click', huy);
+    nutHuy.addEventListener('click', huy);
+    form.addEventListener('input', () => {
+      loi.textContent = '';
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (dangChay) return;
+      const thieu = truong.findIndex((t, i) => t.batBuoc !== false && !dsO[i].value.trim());
+      if (thieu >= 0) {
+        loi.textContent = `Vui lòng nhập ${truong[thieu].nhan.toLowerCase()}.`;
+        dsO[thieu].focus();
+        return;
+      }
+      const giaTri = Object.fromEntries(dsO.map((o) => [o.name, o.type === 'password' ? o.value : o.value.trim()]));
+      dangChay = true;
+      nutOk.disabled = true;
+      nutOk.textContent = 'Đang xử lý...';
+      try {
+        dong((await xuLy(giaTri)) ?? true);
+      } catch (err) {
+        dangChay = false;
+        nutOk.disabled = false;
+        nutOk.textContent = nutXacNhan;
+        loi.textContent = err?.message || 'Không thực hiện được, bạn thử lại nhé.';
+      }
+    });
+    (dsO.find((o) => !o.readOnly) || nutOk).focus();
+  });
+}

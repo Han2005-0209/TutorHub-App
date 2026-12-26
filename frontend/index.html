@@ -372,6 +372,7 @@
         layTrangChinhTheoVaiTro,
         moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
+      import { hoiTroLy, quenTieuChi } from '/assets/js/tro-ly.js';
       import { layNhanVaiTro } from '/assets/js/trang-thai.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
 
@@ -827,6 +828,7 @@
       }
 
       btnAiNewChat?.addEventListener('click', () => {
+        quenTieuChi();
         if (spAiChatThread) {
           spAiChatThread.innerHTML = '';
           spAiChatThread.style.display = 'none';
@@ -860,86 +862,6 @@
         }
       });
 
-      function phanTichYeuCauAi(prompt) {
-        const text = prompt.toLowerCase().trim();
-
-        // 1. Chào hỏi / hội thoại xã giao
-        const dsChaoHoi = ['hello', 'hi', 'xin chào', 'chào', 'chào bạn', 'alo', 'hey', 'bạn là ai'];
-        if (dsChaoHoi.includes(text) || (text.length <= 10 && dsChaoHoi.some((w) => text === w))) {
-          return { loai: 'CHAO_HOI' };
-        }
-
-        // 2. Hỏi về học phí / giá
-        if (text.includes('học phí') || text.includes('giá bao nhiêu') || text.includes('bao nhiêu tiền') || text.includes('chi phí')) {
-          return { loai: 'HOI_GIA' };
-        }
-
-        // 3. Hỏi về cách học trực tuyến / tại nhà
-        if ((text.includes('học online') || text.includes('học trực tuyến') || text.includes('học tại nhà')) && text.split(' ').length <= 5) {
-          return { loai: 'HOI_HINH_THUC' };
-        }
-
-        // 4. Trích xuất thông tin tìm gia sư (Môn học, Khu vực, Hình thức)
-        let monHoc = '';
-        const dsMon = [
-          { tu: ['ngữ văn', 'văn học', 'môn văn', 'học văn', 'nghị luận', 'văn'], ten: 'Ngữ văn' },
-          { tu: ['tiếng anh', 'ielts', 'toeic', 'anh văn', 'tiếng anh giao tiếp'], ten: 'Tiếng Anh' },
-          { tu: ['toán học', 'môn toán', 'học toán', 'đại số', 'hình học', 'toán'], ten: 'Toán' },
-          { tu: ['vật lý', 'môn lý', 'học lý', 'vật lí', 'lý'], ten: 'Vật lý' },
-          { tu: ['hóa học', 'môn hóa', 'học hóa', 'hóa'], ten: 'Hóa học' },
-          { tu: ['tin học', 'lập trình', 'công nghệ thông tin', 'python', 'tin'], ten: 'Tin học' },
-          { tu: ['tiếng trung', 'hsk', 'hoa ngữ'], ten: 'Tiếng Trung' },
-          { tu: ['tiếng nhật', 'jlpt'], ten: 'Tiếng Nhật' },
-          { tu: ['tiếng hàn', 'topik'], ten: 'Tiếng Hàn' },
-          { tu: ['tiếng đức'], ten: 'Tiếng Đức' },
-          { tu: ['sinh học', 'môn sinh', 'sinh'], ten: 'Sinh học' },
-          { tu: ['lịch sử', 'môn sử', 'sử'], ten: 'Lịch sử' },
-          { tu: ['địa lý', 'địa lí', 'địa'], ten: 'Địa lý' },
-          { tu: ['piano', 'đàn piano', 'organ', 'guitar'], ten: 'Nghệ thuật & Âm nhạc' }
-        ];
-
-        for (const m of dsMon) {
-          if (m.tu.some((k) => new RegExp(`(^|\\b|\\s)${k}(\\b|\\s|$)`, 'i').test(text))) {
-            monHoc = m.ten;
-            break;
-          }
-        }
-        if (!monHoc && dsMonHocHeThong.length > 0) {
-          const hitAi = timKiemMonHocThongMinh(dsMonHocHeThong, text, 1)[0];
-          if (hitAi) monHoc = hitAi.ten;
-        }
-
-        let khuVuc = '';
-        const dsKhuVuc = [
-          { tu: ['hà nội', 'cầu giấy', 'đống đa', 'ba đình', 'hoàn kiếm', 'thanh xuân', 'hà đông', 'hai bà trưng'], ten: 'Hà Nội' },
-          { tu: ['hồ chí minh', 'tphcm', 'tp hcm', 'tp.hcm', 'sài gòn', 'quận 1', 'quận 3', 'quận 7', 'thủ đức', 'bình thạnh'], ten: 'Hồ Chí Minh' },
-          { tu: ['cần thơ', 'ninh kiều', 'bình thủy', 'cái răng'], ten: 'Cần Thơ' },
-          { tu: ['đà nẵng', 'hải châu', 'sơn trà'], ten: 'Đà Nẵng' },
-          { tu: ['hải phòng'], ten: 'Hải Phòng' }
-        ];
-
-        for (const kv of dsKhuVuc) {
-          if (kv.tu.some((k) => text.includes(k))) {
-            khuVuc = kv.ten;
-            break;
-          }
-        }
-
-        let hinhThuc = '';
-        if (text.includes('trực tuyến') || text.includes('online') || text.includes('từ xa')) {
-          hinhThuc = 'TRUC_TUYEN';
-        } else if (text.includes('tại nhà') || text.includes('trực tiếp') || text.includes('offline') || text.includes('kèm riêng')) {
-          hinhThuc = 'TRUC_TIEP';
-        }
-
-        return {
-          loai: 'TIM_KIEM',
-          monHoc,
-          khuVuc,
-          hinhThuc
-        };
-      }
-
       async function guiTinNhanAi(prompt) {
         if (!prompt) return;
         if (spAiHeroGreet) spAiHeroGreet.style.display = 'none';
@@ -970,114 +892,24 @@
         spAiBody.scrollTo({ top: spAiBody.scrollHeight, behavior: 'smooth' });
 
         try {
-          const phanTich = phanTichYeuCauAi(prompt);
-          await new Promise((r) => setTimeout(r, 600));
-
-          // A. Xử lý Chào hỏi
-          if (phanTich.loai === 'CHAO_HOI') {
-            thinkWrap.innerHTML = `
-              <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">
-                Chào bạn! 👋 Mình là <strong>Trợ lý AI kết nối gia sư TutorHub</strong>.<br />
-                Mình có thể giúp bạn tìm gia sư dạy 1-1 trực tuyến toàn quốc hoặc kèm trực tiếp tại nhà với hồ sơ bằng cấp đã được xác minh.<br /><br />
-                Bạn đang muốn tìm gia sư cho <strong>môn học nào</strong>, <strong>lớp mấy</strong> và ở <strong>khu vực nào</strong> (hoặc học online)?
-              </div>
-            `;
-            spAiBody.scrollTo({ top: spAiBody.scrollHeight, behavior: 'smooth' });
-            return;
-          }
-
-          // B. Xử lý Hỏi giá / học phí
-          if (phanTich.loai === 'HOI_GIA') {
-            thinkWrap.innerHTML = `
-              <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">
-                Học phí gia sư trên TutorHub dao động từ <strong>150.000 ₫ – 350.000 ₫/giờ</strong> tùy theo môn học và bằng cấp của gia sư (Cử nhân Sư phạm, Thạc sĩ, Giảng viên chuyên bồi dưỡng HSG hoặc luyện thi). Nhiều gia sư có chính sách <strong>học thử buổi đầu miễn phí</strong> hoặc học phí ưu đãi.<br /><br />
-                Bạn đang quan tâm gia sư môn gì để mình gợi ý mức học phí cụ thể nhé?
-              </div>
-            `;
-            spAiBody.scrollTo({ top: spAiBody.scrollHeight, behavior: 'smooth' });
-            return;
-          }
-
-          // C. Xử lý Hỏi hình thức học
-          if (phanTich.loai === 'HOI_HINH_THUC') {
-            thinkWrap.innerHTML = `
-              <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">
-                TutorHub hỗ trợ 2 hình thức học linh hoạt:<br />
-                • <strong>Học Trực tuyến (Online 1-1)</strong>: Học qua phòng video chuyên dụng tích hợp sẵn, học mọi lúc mọi nơi với gia sư giỏi trên toàn quốc.<br />
-                • <strong>Học Trực tiếp tại nhà</strong>: Gia sư đến kèm tại nhà trong khu vực bạn sinh sống (Hà Nội, Cần Thơ, TP.HCM...).<br /><br />
-                Bạn muốn tìm gia sư môn gì theo hình thức nào?
-              </div>
-            `;
-            spAiBody.scrollTo({ top: spAiBody.scrollHeight, behavior: 'smooth' });
-            return;
-          }
-
-          // D. Tìm kiếm gia sư theo NLU
-          const params = new URLSearchParams();
-          if (phanTich.monHoc) params.set('tuKhoa', phanTich.monHoc);
-          else params.set('tuKhoa', prompt);
-
-          if (phanTich.khuVuc) params.set('khuVuc', phanTich.khuVuc);
-          if (phanTich.hinhThuc) params.set('hinhThuc', phanTich.hinhThuc);
-
-          let res = await api.get(`/gia-su?${params.toString()}`);
-          let ds = res?.duLieu || [];
-
-          // Nếu tìm kiếm chặt (môn + khu vực) chưa ra, thử nới lỏng tìm theo môn học (toàn quốc online)
-          let dsOnlineMoRong = [];
-          if (ds.length === 0 && phanTich.monHoc) {
-            const resMon = await api.get(`/gia-su?tuKhoa=${encodeURIComponent(phanTich.monHoc)}`);
-            dsOnlineMoRong = resMon?.duLieu || [];
-          }
-
-          if (ds.length > 0) {
-            // Có kết quả khớp chính xác
-            const moTaKhop = [
-              phanTich.monHoc ? `môn <strong>${escapeHtml(phanTich.monHoc)}</strong>` : '',
-              phanTich.khuVuc ? `tại <strong>${escapeHtml(phanTich.khuVuc)}</strong>` : ''
-            ].filter(Boolean).join(' ');
-
-            thinkWrap.innerHTML = `
-              <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">
-                Dựa trên yêu cầu của bạn về ${moTaKhop || `<strong>"${escapeHtml(prompt)}"</strong>`}, mình đã quét và tìm thấy <strong>${ds.length} gia sư</strong> có chuyên môn và bằng cấp đã xác minh phù hợp nhất:
-              </div>
-              <div class="sp-ai-result-cards">
-                ${ds.slice(0, 3).map((gs) => renderCardGiaSu(gs)).join('')}
-              </div>
-            `;
-          } else if (dsOnlineMoRong.length > 0) {
-            // Có gia sư dạy môn đó nhưng ở khu vực khác hoặc dạy Online
-            thinkWrap.innerHTML = `
-              <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">
-                Hiện tại chưa có gia sư dạy môn <strong>${escapeHtml(phanTich.monHoc)}</strong> kèm trực tiếp tại <strong>${escapeHtml(phanTich.khuVuc || 'khu vực này')}</strong>. Tuy nhiên, bạn có thể tham khảo <strong>${dsOnlineMoRong.length} gia sư</strong> dạy môn này theo hình thức <strong>Trực tuyến (Online 1-1)</strong> toàn quốc:
-              </div>
-              <div class="sp-ai-result-cards">
-                ${dsOnlineMoRong.slice(0, 3).map((gs) => renderCardGiaSu(gs)).join('')}
-              </div>
-            `;
-          } else {
-            // Hoàn toàn chưa có gia sư môn này — TRUNG THỰC, KHÔNG GÁN GHÉP BẬY
-            const fallbackRes = await api.get('/gia-su/goi-y?soLuong=3');
-            const dsGoiY = fallbackRes?.duLieu || [];
-
-            thinkWrap.innerHTML = `
-              <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">
-                Rất tiếc, hệ thống TutorHub hiện tại chưa có gia sư cho yêu cầu <strong>"${escapeHtml(prompt)}"</strong>.<br />
-                Bạn có thể thử tìm kiếm theo môn học văn hóa chính (Toán, Ngữ văn, Tiếng Anh, Hóa học, Vật lý, Tin học) hoặc duyệt <a href="/pages/tim-kiem-gia-su.html" style="color: var(--th-blush-text); font-weight: 600">toàn bộ danh sách gia sư</a>.<br /><br />
-                <span style="font-weight: 600; color: #64748b">Gợi ý một số gia sư tiêu biểu được đánh giá cao trên TutorHub:</span>
-              </div>
-              <div class="sp-ai-result-cards">
-                ${dsGoiY.slice(0, 3).map((gs) => renderCardGiaSu(gs)).join('')}
-              </div>
-            `;
-          }
+          const kq = await hoiTroLy(prompt);
+          const linkTimKiem = kq.dsLienKet
+            .map((l) => `<a class="btn btn-secondary btn-sm" href="${escapeHtml(l.duongDan)}">${escapeHtml(l.nhan)}</a>`)
+            .join('');
+          const goiY = kq.cauHoiGoiY.map((q) => `<button type="button" class="sp-ai-chip" data-hoi>${escapeHtml(q)}</button>`).join('');
+          thinkWrap.innerHTML = `
+            <div style="font-size: 0.98rem; color: #1e293b; line-height: 1.6">${escapeHtml(kq.traLoi)}</div>
+            ${kq.dsGiaSu.length ? `<div class="sp-ai-result-cards">${kq.dsGiaSu.map((gs) => renderCardGiaSu(gs)).join('')}</div>` : ''}
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem">${linkTimKiem}${goiY}</div>
+          `;
+          thinkWrap.querySelectorAll('[data-hoi]').forEach((nut) => nut.addEventListener('click', () => guiTinNhanAi(nut.textContent)));
 
           ganSuKienYeuThich(thinkWrap);
           spAiBody.scrollTo({ top: spAiBody.scrollHeight, behavior: 'smooth' });
         } catch (err) {
           thinkWrap.innerHTML = `
             <div class="alert alert-danger" style="margin: 0">
-              Có lỗi kết nối khi tìm kiếm: ${escapeHtml(err.message)}
+              ${escapeHtml(err.message || 'Chưa trả lời được, bạn thử lại nhé.')}
             </div>
           `;
         }

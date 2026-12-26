@@ -155,7 +155,9 @@ public sealed class DanhGiaService : IDanhGiaService
             .Include(x => x.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
             .Where(x => x.DonDatLich != null &&
                         x.DonDatLich.GiaSuMonHoc != null &&
-                        x.DonDatLich.GiaSuMonHoc.GiaSuId == giaSuId);
+                        x.DonDatLich.GiaSuMonHoc.GiaSuId == giaSuId)
+            .Include(x => x.DsBaoCao.Where(b => b.NguoiBaoCaoId == giaSuId))
+            .AsQueryable();
 
         var tong = await truyVan.CountAsync(cancellationToken);
         var tongTrang = tong == 0 ? 0 : (int)Math.Ceiling(tong / (double)kichThuocChuan);
@@ -167,7 +169,7 @@ public sealed class DanhGiaService : IDanhGiaService
             .ToListAsync(cancellationToken);
 
         return new KetQuaPhanTrangDto<DanhGiaChiTietDto>(
-            DuLieu: ds.Select(AnhXaChiTiet).ToList(),
+            DuLieu: ds.Select(x => AnhXaChiTiet(x) with { DaBaoCao = x.DsBaoCao.Count > 0 }).ToList(),
             Trang: trangChuan,
             KichThuocTrang: kichThuocChuan,
             Tong: tong,
@@ -233,7 +235,8 @@ public sealed class DanhGiaService : IDanhGiaService
         string? tuKhoa = null,
         int trang = 1,
         int kichThuocTrang = 15,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool chiBiBaoCao = false)
     {
         var trangChuan = Math.Max(1, trang);
         var kichThuocChuan = Math.Clamp(kichThuocTrang, 1, 50);
@@ -244,7 +247,13 @@ public sealed class DanhGiaService : IDanhGiaService
             .Include(x => x.DonDatLich)!.ThenInclude(d => d!.HocSinh)
             .Include(x => x.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
             .Include(x => x.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
+            .Include(x => x.DsBaoCao.Where(b => b.XuLyLuc == null)).ThenInclude(b => b.NguoiBaoCao)
             .AsQueryable();
+
+        if (chiBiBaoCao)
+        {
+            truyVan = truyVan.Where(x => x.DsBaoCao.Any(b => b.XuLyLuc == null));
+        }
 
         if (biAn.HasValue)
         {
@@ -274,7 +283,13 @@ public sealed class DanhGiaService : IDanhGiaService
             .ToListAsync(cancellationToken);
 
         return new KetQuaPhanTrangDto<DanhGiaChiTietDto>(
-            DuLieu: ds.Select(AnhXaChiTiet).ToList(),
+            DuLieu: ds.Select(x => AnhXaChiTiet(x) with
+            {
+                DsBaoCaoCho = x.DsBaoCao
+                    .OrderBy(b => b.TaoLuc)
+                    .Select(b => new BaoCaoDanhGiaDto(b.NguoiBaoCao!.HoTen, b.NguoiBaoCao.VaiTro, b.LyDo, b.TaoLuc))
+                    .ToList()
+            }).ToList(),
             Trang: trangChuan,
             KichThuocTrang: kichThuocChuan,
             Tong: tong,
@@ -327,6 +342,12 @@ public sealed class DanhGiaService : IDanhGiaService
                     TaoLuc = DateTime.UtcNow
                 });
             }
+
+            await DongBaoCaoAsync(
+                dg.Id,
+                "Đánh giá bạn báo cáo đã bị ẩn",
+                "Quản trị viên đã xem báo cáo và ẩn đánh giá vi phạm. Cảm ơn bạn đã báo cho TutorHub.",
+                cancellationToken);
         }
         else
         {
@@ -347,6 +368,98 @@ public sealed class DanhGiaService : IDanhGiaService
 
         await _db.SaveChangesAsync(cancellationToken);
         return AnhXaChiTiet(dg, yeuCau.AnDanhGia ? quanTri : null);
+    }
+
+    /// <summary>Báo cáo đánh giá vi phạm; người viết đánh giá không tự báo cáo được.</summary>
+    public async Task BaoCaoDanhGiaAsync(
+        Guid nguoiBaoCaoId,
+        Guid danhGiaId,
+        BaoCaoDanhGiaYeuCauDto yeuCau,
+        CancellationToken cancellationToken = default)
+    {
+        var lyDo = yeuCau.LyDo?.Trim() ?? string.Empty;
+        if (lyDo.Length < 5 || lyDo.Length > 500)
+        {
+            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Vui lòng nêu lý do báo cáo (từ 5 đến 500 ký tự).", 400);
+        }
+
+        var dg = await _db.DanhGias
+            .AsNoTracking()
+            .Include(x => x.DonDatLich)
+            .FirstOrDefaultAsync(x => x.Id == danhGiaId, cancellationToken);
+        if (dg is null || dg.BiAn)
+        {
+            throw new LoiUngDungException("KHONG_TIM_THAY", "Đánh giá này không còn hiển thị.", 404);
+        }
+
+        if (dg.DonDatLich?.HocSinhId == nguoiBaoCaoId)
+        {
+            throw new LoiUngDungException("KHONG_DUOC_TU_THAO_TAC", "Bạn không thể báo cáo đánh giá do chính mình viết.", 422);
+        }
+
+        if (await _db.BaoCaoDanhGias.AnyAsync(b => b.DanhGiaId == danhGiaId && b.NguoiBaoCaoId == nguoiBaoCaoId, cancellationToken))
+        {
+            throw new LoiUngDungException("DA_BAO_CAO", "Bạn đã báo cáo đánh giá này rồi.", 409);
+        }
+
+        _db.BaoCaoDanhGias.Add(new BaoCaoDanhGia
+        {
+            Id = Guid.NewGuid(),
+            DanhGiaId = danhGiaId,
+            NguoiBaoCaoId = nguoiBaoCaoId,
+            LyDo = lyDo
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task BoQuaBaoCaoAsync(
+        Guid quanTriId,
+        Guid danhGiaId,
+        CancellationToken cancellationToken = default)
+    {
+        var soBaoCao = await DongBaoCaoAsync(
+            danhGiaId,
+            "Đã xem báo cáo đánh giá của bạn",
+            "Quản trị viên đã xem báo cáo và thấy đánh giá không vi phạm nên vẫn giữ hiển thị.",
+            cancellationToken);
+        if (soBaoCao == 0)
+        {
+            throw new LoiUngDungException("DA_XU_LY", "Đánh giá này không có báo cáo nào đang chờ.", 409);
+        }
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            NguoiDungId = quanTriId,
+            HanhDong = "BO_QUA_BAO_CAO_DANH_GIA",
+            DoiTuong = $"DanhGia:{danhGiaId}",
+            GiaTriMoiJson = JsonSerializer.Serialize(new { SoBaoCao = soBaoCao })
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Đóng các báo cáo đang chờ và báo kết quả cho người gửi; nơi gọi tự lưu.</summary>
+    private async Task<int> DongBaoCaoAsync(Guid danhGiaId, string tieuDe, string noiDung, CancellationToken cancellationToken)
+    {
+        var ds = await _db.BaoCaoDanhGias
+            .Where(b => b.DanhGiaId == danhGiaId && b.XuLyLuc == null)
+            .ToListAsync(cancellationToken);
+        var now = DateTime.UtcNow;
+        foreach (var baoCao in ds)
+        {
+            baoCao.XuLyLuc = now;
+            _db.ThongBaos.Add(new ThongBao
+            {
+                Id = Guid.NewGuid(),
+                NguoiNhanId = baoCao.NguoiBaoCaoId,
+                Loai = LoaiThongBao.DANH_GIA,
+                TieuDe = tieuDe,
+                NoiDung = noiDung,
+                TaoLuc = now
+            });
+        }
+
+        return ds.Count;
     }
 
     private static void KiemTraDiemVaBinhLuan(int diem, string? binhLuan)

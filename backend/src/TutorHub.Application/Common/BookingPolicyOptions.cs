@@ -1,11 +1,14 @@
 namespace TutorHub.Application.Common;
 
 /// <summary>
-/// Cấu hình chính sách đặt lịch & giải ngân đọc từ section `BookingPolicy` trong appsettings.json.
-/// Dùng 1 nguồn duy nhất cho tỷ lệ phí nền tảng và cửa sổ 24h (khiếu nại / tự giải ngân).
+/// Tham số vận hành đang có hiệu lực, dùng chung cho mọi dịch vụ.
+/// Mặc định đọc từ `BookingPolicy` trong appsettings.json; giá trị quản trị viên lưu trong CSDL ghi đè lên khi khởi động và khi lưu.
 /// </summary>
 public sealed class BookingPolicyOptions
 {
-    public decimal DefaultPlatformFeePercent { get; init; } = 12m;
-    public int AutoDisbursementHours { get; init; } = 24;
+    public decimal DefaultPlatformFeePercent { get; set; } = 12m;
+    public int AutoDisbursementHours { get; set; } = 24;
+    public int SoTienRutToiThieu { get; set; } = 100_000;
+    public int SoLanDoiLichToiDa { get; set; } = 2;
+    public int SoGioDoiLichToiThieu { get; set; } = 12;
 }

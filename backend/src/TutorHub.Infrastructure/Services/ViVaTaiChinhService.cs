@@ -21,7 +21,6 @@ namespace TutorHub.Infrastructure.Services;
 /// </summary>
 public sealed class ViVaTaiChinhService : IViVaTaiChinhService
 {
-    public const int SoTienRutToiThieu = 100_000;
     public const int SoTienNapToiThieu = 2_000;
     public const int SoTienNapToiDa = 50_000_000;
     public const int SoLanSaiMatKhauToiDa = 5;
@@ -299,11 +298,11 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         string? diaChiIp = null,
         CancellationToken cancellationToken = default)
     {
-        if (yeuCau.SoTien < SoTienRutToiThieu)
+        if (yeuCau.SoTien < _policy.SoTienRutToiThieu)
         {
             throw new LoiUngDungException(
                 "SO_TIEN_TOI_THIEU",
-                $"Số tiền rút tối thiểu là {SoTienRutToiThieu:N0} ₫.",
+                $"Số tiền rút tối thiểu là {_policy.SoTienRutToiThieu:N0} ₫.",
                 400);
         }
 
@@ -315,6 +314,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
 
         // Xác thực mật khẩu + rate-limit 5 lần/15p + ghi AuditLog nếu sai
         await XacNhanMatKhauNhayCamAsync(
+            _db,
             giaSu,
             yeuCau.MatKhauXacNhan,
             "YeuCauRutTien",
@@ -519,6 +519,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy hồ sơ gia sư.", 404);
 
         await XacNhanMatKhauNhayCamAsync(
+            _db,
             giaSu,
             yeuCau.MatKhauXacNhan,
             "TaiKhoanNganHang",
@@ -1606,6 +1607,15 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             });
         }
 
+        _db.AuditLogs.Add(new AuditLog
+        {
+            NguoiDungId = quanTriId,
+            HanhDong = yeuCau.Duyet ? "DUYET_RUT_TIEN" : "TU_CHOI_RUT_TIEN",
+            DoiTuong = $"YeuCauRutTien:{lenh.Id}",
+            GiaTriMoiJson = NhatKyJson.Tao(new { lenh.SoTien, GiaSu = lenh.GiaSu!.HoTen, GhiChu = NhatKyJson.Cat(ghiChuSach) }),
+            TaoLuc = now
+        });
+
         await _db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
@@ -1839,11 +1849,266 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
             });
         }
 
+        _db.AuditLogs.Add(new AuditLog
+        {
+            NguoiDungId = quanTriId,
+            HanhDong = "GIAI_QUYET_KHIEU_NAI",
+            DoiTuong = $"KhieuNai:{kn.Id}",
+            GiaTriMoiJson = NhatKyJson.Tao(new { don.MaDon, yeuCau.SoTienHoan, KetLuan = NhatKyJson.Cat(ghiChuSach) }),
+            TaoLuc = now
+        });
+
         await _db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
         kn.NguoiGiaiQuyet = quanTriGiaiQuyet;
         return AnhXaKhieuNaiChiTiet(kn);
+    }
+
+    public async Task<KetQuaPhanTrangDto<ThanhToanQuanTriDto>> LayDsThanhToanQuanTriAsync(
+        TrangThaiThanhToan? trangThai = null,
+        string? tuKhoa = null,
+        int trang = 1,
+        int kichThuocTrang = 15,
+        CancellationToken cancellationToken = default)
+    {
+        var trangChuan = Math.Max(1, trang);
+        var kichThuocChuan = Math.Clamp(kichThuocTrang, 1, 50);
+
+        var truyVan = _db.ThanhToans
+            .AsNoTracking()
+            .Include(t => t.DonDatLich)!.ThenInclude(d => d!.HocSinh)
+            .Include(t => t.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
+            .Include(t => t.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
+            .Where(t => trangThai == null || t.TrangThai == trangThai);
+
+        if (!string.IsNullOrWhiteSpace(tuKhoa))
+        {
+            var tk = tuKhoa.Trim();
+            truyVan = truyVan.Where(t =>
+                t.DonDatLich!.MaDon.Contains(tk) ||
+                t.DonDatLich.HocSinh!.HoTen.Contains(tk) ||
+                t.DonDatLich.HocSinh.Email.Contains(tk) ||
+                t.DonDatLich.GiaSuMonHoc!.GiaSu!.HoTen.Contains(tk));
+        }
+
+        var tong = await truyVan.CountAsync(cancellationToken);
+        var ds = await truyVan
+            .OrderByDescending(t => t.ThanhToanLuc ?? t.TaoLuc)
+            .ThenBy(t => t.Id)
+            .Skip((trangChuan - 1) * kichThuocChuan)
+            .Take(kichThuocChuan)
+            .ToListAsync(cancellationToken);
+
+        return new KetQuaPhanTrangDto<ThanhToanQuanTriDto>(
+            DuLieu: ds.Select(AnhXaThanhToanQuanTri).ToList(),
+            Trang: trangChuan,
+            KichThuocTrang: kichThuocChuan,
+            Tong: tong,
+            TongTrang: (int)Math.Ceiling(tong / (double)kichThuocChuan));
+    }
+
+    /// <summary>
+    /// Quản trị viên hoàn học phí đang tạm giữ mà không cần khiếu nại. Hoàn đủ thì hủy đơn; hoàn một phần chỉ khi buổi học
+    /// đã kết thúc, phần còn lại giải ngân ngay cho gia sư.
+    /// </summary>
+    public async Task<ThanhToanQuanTriDto> HoanTienThuCongAsync(
+        Guid quanTriId,
+        Guid thanhToanId,
+        HoanTienThuCongYeuCauDto yeuCau,
+        string? diaChiIp = null,
+        CancellationToken cancellationToken = default)
+    {
+        var lyDo = yeuCau.LyDo?.Trim() ?? string.Empty;
+        if (lyDo.Length < 5 || lyDo.Length > 300)
+        {
+            throw new LoiUngDungException("DU_LIEU_KHONG_HOP_LE", "Vui lòng nhập lý do hoàn tiền (từ 5 đến 300 ký tự).", 400);
+        }
+
+        var quanTri = await _db.QuanTriViens.FirstOrDefaultAsync(
+            q => q.Id == quanTriId && q.TrangThai == TrangThaiNguoiDung.HOAT_DONG, cancellationToken)
+            ?? throw new LoiUngDungException("KHONG_CO_QUYEN", "Tài khoản quản trị viên không hợp lệ.", 403);
+
+        var tt = await _db.ThanhToans
+            .Include(t => t.DonDatLich)!.ThenInclude(d => d!.HocSinh)!.ThenInclude(h => h!.TaiKhoanVi)
+            .Include(t => t.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)!.ThenInclude(g => g!.TaiKhoanVi)
+            .Include(t => t.DonDatLich)!.ThenInclude(d => d!.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
+            .FirstOrDefaultAsync(t => t.Id == thanhToanId, cancellationToken)
+            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy giao dịch thanh toán.", 404);
+
+        var don = tt.DonDatLich!;
+        var viHs = don.HocSinh?.TaiKhoanVi
+            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy ví học sinh.", 404);
+        var viGs = don.GiaSuMonHoc?.GiaSu?.TaiKhoanVi
+            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy ví gia sư.", 404);
+
+        await XacNhanMatKhauNhayCamAsync(_db, quanTri, yeuCau.MatKhauXacNhan, "HoanTienThuCong", diaChiIp, cancellationToken);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await KhoaUngDungSqlHelper.KhoaTaiNguyenTrongGiaoDichAsync(
+            _db,
+            [$"don:{don.Id:N}", $"vi:{viHs.Id:N}", $"vi:{viGs.Id:N}"],
+            cancellationToken);
+        await _db.Entry(don).ReloadAsync(cancellationToken);
+        await _db.Entry(tt).ReloadAsync(cancellationToken);
+        await _db.Entry(viHs).ReloadAsync(cancellationToken);
+
+        if (don.TrangThai == TrangThaiDonDatLich.TRANH_CHAP)
+        {
+            throw new LoiUngDungException("DANG_KHIEU_NAI", "Đơn đang có khiếu nại. Hãy xử lý ở mục Giải quyết khiếu nại.", 409);
+        }
+
+        if (!CoTheHoanThuCong(tt, don))
+        {
+            throw new LoiUngDungException("CHUYEN_TRANG_THAI_SAI", "Chỉ hoàn được học phí đang tạm giữ của đơn chưa hoàn thành.", 409);
+        }
+
+        if (yeuCau.SoTienHoan < 1 || yeuCau.SoTienHoan > tt.SoTien)
+        {
+            throw new LoiUngDungException("TIEN_HOAN_VUOT_QUA", $"Số tiền hoàn phải từ 1 đến {tt.SoTien:N0} ₫.", 422);
+        }
+
+        var now = DateTime.UtcNow;
+        var hoanDu = yeuCau.SoTienHoan == tt.SoTien;
+        if (!hoanDu && !CoTheHoanMotPhan(don, now))
+        {
+            throw new LoiUngDungException(
+                "CHUA_THE_HOAN_MOT_PHAN",
+                "Buổi học chưa kết thúc nên chỉ hoàn được toàn bộ học phí và hủy đơn.",
+                422);
+        }
+
+        await HoanTienVeViHocSinhNoiBoAsync(
+            tt,
+            viHs,
+            yeuCau.SoTienHoan,
+            datDaHoan: hoanDu,
+            $"Quản trị viên {quanTri.HoTen} hoàn tiền thủ công đơn {don.MaDon}",
+            now,
+            cancellationToken);
+
+        if (hoanDu)
+        {
+            don.TrangThai = TrangThaiDonDatLich.DA_HUY;
+            don.LyDoHuy = $"Quản trị viên hoàn tiền: {lyDo}";
+            var deXuat = await _db.DeXuatDoiLichs.FirstOrDefaultAsync(x => x.DonDatLichId == don.Id, cancellationToken);
+            if (deXuat is not null)
+            {
+                _db.DeXuatDoiLichs.Remove(deXuat);
+            }
+        }
+        else
+        {
+            await GiaiNganDonTrongGiaoDichAsync(don, viGs, now, cancellationToken);
+        }
+
+        var ketQua = hoanDu
+            ? $"Buổi học đã hủy, hoàn {yeuCau.SoTienHoan:N0} ₫ về ví học sinh."
+            : $"Hoàn {yeuCau.SoTienHoan:N0} ₫ về ví học sinh, phần còn lại đã giải ngân cho gia sư.";
+        foreach (var nguoiNhanId in new[] { don.HocSinhId, don.GiaSuMonHoc.GiaSuId })
+        {
+            _db.ThongBaos.Add(new ThongBao
+            {
+                NguoiNhanId = nguoiNhanId,
+                Loai = LoaiThongBao.THANH_TOAN,
+                TieuDe = $"Quản trị viên hoàn tiền đơn {don.MaDon}",
+                NoiDung = $"{ketQua} Lý do: {lyDo}",
+                TaoLuc = now
+            });
+        }
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            NguoiDungId = quanTriId,
+            HanhDong = "HOAN_TIEN_THU_CONG",
+            DoiTuong = $"ThanhToan:{tt.Id}",
+            GiaTriMoiJson = NhatKyJson.Tao(new { don.MaDon, yeuCau.SoTienHoan, tt.SoTien, LyDo = lyDo }),
+            DiaChiIp = diaChiIp,
+            TaoLuc = now
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return AnhXaThanhToanQuanTri(tt);
+    }
+
+    /// <summary>Hóa đơn của một buổi học đã thanh toán; chỉ hai bên của đơn và quản trị viên xem được.</summary>
+    public async Task<HoaDonDto> LayHoaDonAsync(
+        Guid nguoiDungId,
+        VaiTro vaiTro,
+        Guid donDatLichId,
+        CancellationToken cancellationToken = default)
+    {
+        var don = await _db.DonDatLichs
+            .AsNoTracking()
+            .Include(d => d.HocSinh)
+            .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.GiaSu)
+            .Include(d => d.GiaSuMonHoc)!.ThenInclude(m => m!.MonHoc)
+            .Include(d => d.DsThanhToan)
+            .FirstOrDefaultAsync(d => d.Id == donDatLichId, cancellationToken)
+            ?? throw new LoiUngDungException("KHONG_TIM_THAY", "Không tìm thấy buổi học.", 404);
+
+        if (vaiTro != VaiTro.QUAN_TRI && don.HocSinhId != nguoiDungId && don.GiaSuMonHoc?.GiaSuId != nguoiDungId)
+        {
+            throw new LoiUngDungException("KHONG_CO_QUYEN", "Bạn không có quyền xem hóa đơn này.", 403);
+        }
+
+        var tt = don.DsThanhToan.FirstOrDefault(t => t.TrangThai is
+            TrangThaiThanhToan.DANG_GIU or TrangThaiThanhToan.DA_GIAI_NGAN or TrangThaiThanhToan.DA_HOAN)
+            ?? throw new LoiUngDungException("CHUA_THANH_TOAN", "Buổi học này chưa thanh toán nên chưa có hóa đơn.", 409);
+
+        return new HoaDonDto(
+            SoHoaDon: $"HD-{don.MaDon}",
+            DonDatLichId: don.Id,
+            MaDon: don.MaDon,
+            ThanhToanLuc: tt.ThanhToanLuc ?? tt.TaoLuc,
+            TenHocSinh: don.HocSinh!.HoTen,
+            EmailHocSinh: vaiTro == VaiTro.GIA_SU ? string.Empty : don.HocSinh.Email,
+            TenGiaSu: don.GiaSuMonHoc!.GiaSu!.HoTen,
+            TenMonHoc: don.GiaSuMonHoc.MonHoc!.Ten,
+            HinhThuc: don.HinhThuc,
+            BatDauLuc: don.BatDauLuc,
+            KetThucLuc: don.KetThucLuc,
+            GiaMoiGio: don.GiaMoiGio,
+            TienGoc: don.TienGoc,
+            TienGiam: don.TienGiam,
+            SoTienDaTra: tt.SoTien,
+            SoTienDaHoan: tt.TienDaHoan,
+            ThucTra: tt.SoTien - tt.TienDaHoan,
+            PhuongThuc: tt.PhuongThuc,
+            TrangThaiThanhToan: tt.TrangThai);
+    }
+
+    private static bool CoTheHoanThuCong(ThanhToan tt, DonDatLich don) =>
+        tt.TrangThai == TrangThaiThanhToan.DANG_GIU &&
+        (don.TrangThai is TrangThaiDonDatLich.CHO_XAC_NHAN or TrangThaiDonDatLich.DA_XAC_NHAN);
+
+    private static bool CoTheHoanMotPhan(DonDatLich don, DateTime now) =>
+        don.TrangThai == TrangThaiDonDatLich.DA_XAC_NHAN && don.KetThucLuc <= now;
+
+    private static ThanhToanQuanTriDto AnhXaThanhToanQuanTri(ThanhToan t)
+    {
+        var don = t.DonDatLich!;
+        var coTheHoan = CoTheHoanThuCong(t, don);
+        return new ThanhToanQuanTriDto(
+            t.Id,
+            don.Id,
+            don.MaDon,
+            don.TrangThai,
+            don.HocSinh?.HoTen ?? string.Empty,
+            don.HocSinh?.Email ?? string.Empty,
+            don.GiaSuMonHoc?.GiaSu?.HoTen ?? string.Empty,
+            don.GiaSuMonHoc?.MonHoc?.Ten ?? string.Empty,
+            don.BatDauLuc,
+            don.KetThucLuc,
+            t.SoTien,
+            t.TienDaHoan,
+            t.PhuongThuc,
+            t.TrangThai,
+            t.ThanhToanLuc,
+            t.GiaiNganLuc,
+            coTheHoan,
+            coTheHoan && CoTheHoanMotPhan(don, DateTime.UtcNow));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -2134,7 +2399,8 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     // ══════════════════════════════════════════════════════════════════════════
 
     /// <summary>Bắt nhập lại mật khẩu trước thao tác nhạy cảm; sai 5 lần thì tạm chặn 15 phút.</summary>
-    private async Task XacNhanMatKhauNhayCamAsync(
+    internal static async Task XacNhanMatKhauNhayCamAsync(
+        AppDbContext db,
         NguoiDung nguoiDung,
         string? matKhauXacNhan,
         string doiTuong,
@@ -2144,7 +2410,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         var now = DateTime.UtcNow;
         var mocCuaSo = now.AddMinutes(-CuaSoKhoaMatKhauPhut);
 
-        var soLanSaiGanDay = await _db.AuditLogs
+        var soLanSaiGanDay = await db.AuditLogs
             .AsNoTracking()
             .CountAsync(a => a.NguoiDungId == nguoiDung.Id &&
                              a.HanhDong == "XAC_NHAN_MAT_KHAU_SAI" &&
@@ -2162,7 +2428,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
         if (string.IsNullOrWhiteSpace(matKhauXacNhan) ||
             !XacThucService.XacMinhMatKhau(matKhauXacNhan, nguoiDung.MatKhauHash))
         {
-            _db.AuditLogs.Add(new AuditLog
+            db.AuditLogs.Add(new AuditLog
             {
                 NguoiDungId = nguoiDung.Id,
                 HanhDong = "XAC_NHAN_MAT_KHAU_SAI",
@@ -2170,7 +2436,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
                 DiaChiIp = diaChiIp,
                 TaoLuc = now
             });
-            await _db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
 
             throw new LoiUngDungException(
                 "MAT_KHAU_SAI",
@@ -2180,7 +2446,7 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
     }
 
     /// <summary>
-    /// Trừ phí nền tảng 12% rồi cộng phần còn lại vào ví gia sư kèm một dòng THU_NHAP. Ràng buộc duy nhất (thanh
+    /// Trừ phí nền tảng rồi cộng phần còn lại vào ví gia sư kèm một dòng THU_NHAP. Ràng buộc duy nhất (thanh
     /// toán, loại) ở CSDL chặn việc giải ngân lần hai.
     /// </summary>
     private async Task GiaiNganDonTrongGiaoDichAsync(
@@ -2791,6 +3057,11 @@ public sealed class ViVaTaiChinhService : IViVaTaiChinhService
                     $"Quản trị viên {knDaGiaiQuyet.NguoiGiaiQuyet.HoTen} (Phân xử khiếu nại)",
                     knDaGiaiQuyet.NguoiGiaiQuyet.Email,
                     "VI_NOI_BO");
+            }
+
+            if (ghiChuLower.Contains("hoàn tiền thủ công"))
+            {
+                return ("Quản trị viên (Hoàn tiền thủ công)", null, "VI_NOI_BO");
             }
 
             if (ghiChuLower.Contains("từ chối") || ghiChuLower.Contains("tu choi"))

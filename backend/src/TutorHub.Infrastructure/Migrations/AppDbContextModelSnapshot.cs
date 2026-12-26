@@ -58,9 +58,73 @@ namespace TutorHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TaoLuc");
+
                     b.HasIndex("NguoiDungId", "TaoLuc");
 
                     b.ToTable("AuditLog", (string)null);
+                });
+
+            modelBuilder.Entity("TutorHub.Domain.Entities.BaoCaoDanhGia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DanhGiaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LyDo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("NguoiBaoCaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("XuLyLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiBaoCaoId");
+
+                    b.HasIndex("XuLyLuc");
+
+                    b.HasIndex("DanhGiaId", "NguoiBaoCaoId")
+                        .IsUnique();
+
+                    b.ToTable("BaoCaoDanhGia", (string)null);
+                });
+
+            modelBuilder.Entity("TutorHub.Domain.Entities.CauHinhHeThong", b =>
+                {
+                    b.Property<string>("Khoa")
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<DateTime>("CapNhatLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("GiaTri")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("NguoiCapNhatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Khoa");
+
+                    b.HasIndex("NguoiCapNhatId");
+
+                    b.ToTable("CauHinhHeThong", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CauHinhHeThong_GiaTri", "[GiaTri] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("TutorHub.Domain.Entities.DanhGia", b =>
@@ -1228,6 +1292,36 @@ namespace TutorHub.Infrastructure.Migrations
                     b.ToTable("HocSinh", (string)null);
                 });
 
+            modelBuilder.Entity("TutorHub.Domain.Entities.BaoCaoDanhGia", b =>
+                {
+                    b.HasOne("TutorHub.Domain.Entities.DanhGia", "DanhGia")
+                        .WithMany("DsBaoCao")
+                        .HasForeignKey("DanhGiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TutorHub.Domain.Entities.NguoiDungThamGia", "NguoiBaoCao")
+                        .WithMany()
+                        .HasForeignKey("NguoiBaoCaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DanhGia");
+
+                    b.Navigation("NguoiBaoCao");
+                });
+
+            modelBuilder.Entity("TutorHub.Domain.Entities.CauHinhHeThong", b =>
+                {
+                    b.HasOne("TutorHub.Domain.Entities.QuanTriVien", "NguoiCapNhat")
+                        .WithMany()
+                        .HasForeignKey("NguoiCapNhatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("NguoiCapNhat");
+                });
+
             modelBuilder.Entity("TutorHub.Domain.Entities.DanhGia", b =>
                 {
                     b.HasOne("TutorHub.Domain.Entities.DonDatLich", "DonDatLich")
@@ -1593,6 +1687,11 @@ namespace TutorHub.Infrastructure.Migrations
                         .HasForeignKey("TutorHub.Domain.Entities.HocSinh", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TutorHub.Domain.Entities.DanhGia", b =>
+                {
+                    b.Navigation("DsBaoCao");
                 });
 
             modelBuilder.Entity("TutorHub.Domain.Entities.DonDatLich", b =>

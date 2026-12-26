@@ -44,12 +44,14 @@ public interface IBangDieuKhienService
         Guid nguoiDungId,
         CancellationToken cancellationToken = default);
     Task<NguoiDungQuanTriDto> MoKhoaTaiKhoanAsync(
+        Guid quanTriId,
         Guid nguoiDungId,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<MonHocQuanTriDto>> LayDsMonHocQuanTriAsync(CancellationToken cancellationToken = default);
-    Task<MonHocQuanTriDto> TaoMonHocAsync(TaoMonHocYeuCauDto yeuCau, CancellationToken cancellationToken = default);
+    Task<MonHocQuanTriDto> TaoMonHocAsync(Guid quanTriId, TaoMonHocYeuCauDto yeuCau, CancellationToken cancellationToken = default);
     Task<MonHocQuanTriDto> CapNhatMonHocAsync(
+        Guid quanTriId,
         Guid monHocId,
         CapNhatMonHocYeuCauDto yeuCau,
         CancellationToken cancellationToken = default);

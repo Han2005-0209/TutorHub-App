@@ -258,7 +258,9 @@
         renderHeader,
         moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
+      import { ganNutBaoCaoDanhGia } from '/assets/js/bao-cao-danh-gia.js';
       import { hienToast } from '/assets/js/thong-bao-ui.js';
+      ganNutBaoCaoDanhGia(document);
 
       renderHeader('#khung-header');
       renderFooter('#khung-footer');
@@ -464,7 +466,10 @@
                         <strong style="font-size: 0.9rem; color: var(--th-text)">${escapeHtml(dg.tenHocSinh)}</strong>
                         <span class="tag-subject">${escapeHtml(dg.tenMonHoc)}</span>
                       </div>
-                      <span style="font-size: 0.76rem; color: var(--th-text-muted)">${dinhDangNgayGioVn(dg.taoLuc)}</span>
+                      <span style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.76rem; color: var(--th-text-muted)">
+                        ${dinhDangNgayGioVn(dg.taoLuc)}
+                        <button type="button" class="btn btn-ghost btn-sm btn-bao-cao-dg" data-id="${dg.id}" style="font-size: 0.74rem; padding: 0.15rem 0.4rem">Báo cáo</button>
+                      </span>
                     </div>
                     <div style="margin-top: 0.38rem; color: #f59e0b; font-size: 0.82rem; font-weight: 700">
                       ${'★'.repeat(dg.diem)}${'☆'.repeat(5 - dg.diem)}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/assets/img/icon-192.svg" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <title>Hóa đơn buổi học — TutorHub</title>
+    <style>
+      body { background: #f1f5f9; }
+      .hoa-don { max-width: 760px; margin: 1.5rem auto; padding: 2rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; color: #0f172a; }
+      .hoa-don header, .hoa-don .hai-cot { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+      .hoa-don header { align-items: center; padding-bottom: 1rem; border-bottom: 2px solid #0f172a; }
+      .hoa-don h1 { margin: 0; font-size: 1.35rem; }
+      .hoa-don .phu { font-size: 0.82rem; color: #64748b; }
+      .hoa-don .hai-cot { margin: 1.2rem 0; }
+      .hoa-don .hai-cot > div { flex: 1 1 260px; font-size: 0.9rem; line-height: 1.6; }
+      .hoa-don table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+      .hoa-don td, .hoa-don th { padding: 0.65rem 0.4rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+      .hoa-don td:last-child, .hoa-don th:last-child { text-align: right; white-space: nowrap; }
+      .hoa-don .tong td { font-size: 1.05rem; font-weight: 700; border-bottom: 0; }
+      .nut-hoa-don { max-width: 760px; margin: 0 auto 2rem; padding-inline: 1rem; display: flex; gap: 0.6rem; justify-content: flex-end; }
+      @media print {
+        @page { margin: 14mm; }
+        body { background: #fff; }
+        .nut-hoa-don, .th-mobile-bottom-nav { display: none !important; }
+        .hoa-don { margin: 0; padding: 0; border: 0; max-width: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hoa-don" id="hoa-don" aria-live="polite">Đang tải hóa đơn...</main>
+    <div class="nut-hoa-don">
+      <button type="button" class="btn btn-primary" id="btn-in" hidden>In hoặc lưu PDF</button>
+    </div>
+
+    <script type="module">
+      import { api, layAccessToken } from '/assets/js/api.js';
+      import { dinhDangNgayGioVn, dinhDangTienVnd } from '/assets/js/dinh-dang.js';
+      import { escapeHtml, moTrangDangNhap } from '/assets/js/giao-dien.js';
+      import { layNhanHinhThucHoc, layNhanPhuongThucThanhToan, layNhanTrangThaiThanhToan } from '/assets/js/trang-thai.js';
+
+      const khung = document.getElementById('hoa-don');
+      const id = new URLSearchParams(window.location.search).get('don');
+      const dong = (nhan, tien) => `<tr><td>${nhan}</td><td>${tien}</td></tr>`;
+
+      async function tai() {
+        try {
+          const hd = (await api.get(`/don-dat-lich/${encodeURIComponent(id || '')}/hoa-don`)).duLieu;
+          const phut = Math.round((new Date(hd.ketThucLuc) - new Date(hd.batDauLuc)) / 60000);
+          document.title = `${hd.soHoaDon} — TutorHub`;
+          khung.innerHTML = `
+            <header>
+              <div style="display: flex; align-items: center; gap: 0.6rem">
+                <img src="/assets/img/icon-192.svg" alt="" width="38" height="38" />
+                <div><h1>Hóa đơn buổi học</h1><div class="phu">TutorHub · Nền tảng kết nối gia sư</div></div>
+              </div>
+              <div style="text-align: right"><strong>${escapeHtml(hd.soHoaDon)}</strong><div class="phu">${dinhDangNgayGioVn(hd.thanhToanLuc)}</div></div>
+            </header>
+            <div class="hai-cot">
+              <div><div class="phu">Học sinh</div><strong>${escapeHtml(hd.tenHocSinh)}</strong><br />${escapeHtml(hd.emailHocSinh)}</div>
+              <div><div class="phu">Gia sư</div><strong>${escapeHtml(hd.tenGiaSu)}</strong></div>
+            </div>
+            <table>
+              <thead><tr><th>Nội dung</th><th>Thành tiền</th></tr></thead>
+              <tbody>
+                ${dong(
+                  `Buổi học ${escapeHtml(hd.tenMonHoc)} · ${escapeHtml(layNhanHinhThucHoc(hd.hinhThuc))}
+                   <div class="phu">Mã đơn ${escapeHtml(hd.maDon)} · ${dinhDangNgayGioVn(hd.batDauLuc)} · ${phut} phút × ${dinhDangTienVnd(hd.giaMoiGio)}/giờ</div>`,
+                  dinhDangTienVnd(hd.tienGoc)
+                )}
+                ${hd.tienGiam > 0 ? dong('Giảm giá', `−${dinhDangTienVnd(hd.tienGiam)}`) : ''}
+                ${dong('Đã thanh toán', dinhDangTienVnd(hd.soTienDaTra))}
+                ${hd.soTienDaHoan > 0 ? dong('Đã hoàn về ví học sinh', `−${dinhDangTienVnd(hd.soTienDaHoan)}`) : ''}
+                <tr class="tong"><td>Thực trả</td><td>${dinhDangTienVnd(hd.thucTra)}</td></tr>
+              </tbody>
+            </table>
+            <p class="phu" style="margin: 1.2rem 0 0">
+              Thanh toán bằng ${escapeHtml(layNhanPhuongThucThanhToan(hd.phuongThuc))}. Trạng thái: ${escapeHtml(layNhanTrangThaiThanhToan(hd.trangThaiThanhToan).nhan)}.
+              Đây là biên nhận của TutorHub, không thay cho hóa đơn giá trị gia tăng.
+            </p>`;
+          document.getElementById('btn-in').hidden = false;
+        } catch (err) {
+          khung.textContent = err.message || 'Không tải được hóa đơn.';
+        }
+      }
+
+      document.getElementById('btn-in').addEventListener('click', () => window.print());
+      if (layAccessToken()) await tai();
+      else moTrangDangNhap();
+    </script>
+  </body>
+</html>

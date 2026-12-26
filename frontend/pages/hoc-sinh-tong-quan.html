@@ -772,7 +772,7 @@
             </div>
           </div>
 
-          <!-- Modal Mở khiếu nại tài chính (chỉ đơn có phí đang tạm giữ trong 24h sau buổi học) -->
+          <!-- Modal Mở khiếu nại tài chính (chỉ đơn có phí đang tạm giữ, trong hạn khiếu nại sau buổi học) -->
           <div id="modal-kn-hs" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1050; align-items: center; justify-content: center; padding: 1rem" role="dialog" aria-modal="true">
             <div class="card" style="max-width: 480px; width: 100%; padding: 1.4rem; border-radius: 18px">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem">
@@ -900,6 +900,7 @@
         layNhanTrangThaiDonDatLich,
         layNhanTrangThaiThanhToan,
       } from '/assets/js/trang-thai.js';
+      import { choThamSo, thamSo } from '/assets/js/tham-so.js';
       import { hienToast, nhapLyDoModal, xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
 
       if (!layAccessToken()) {
@@ -1272,7 +1273,7 @@
       });
 
       const hopThongBao = document.getElementById('hop-thong-bao');
-      const user = await dongBoNguoiDungTuApi();
+      const [user] = await Promise.all([dongBoNguoiDungTuApi(), choThamSo]);
 
       if (user?.email) {
         const elPopEmail = document.getElementById('pop-hs-email');
@@ -2153,7 +2154,7 @@
             const chuaDenGio = nowMs < bdMs;
             const daBatDau = nowMs >= bdMs;
             const daKetThuc = ktMs > 0 && nowMs >= ktMs;
-            const trongCuaSo24h = daBatDau && nowMs < ktMs + 24 * 3600 * 1000;
+            const trongHanKhieuNai = daBatDau && nowMs < ktMs + thamSo.soGioGiaiNganVaKhieuNai * 3600 * 1000;
 
             const canThanhToan =
               Number(d.tongTien || 0) > 0 &&
@@ -2167,7 +2168,7 @@
               d.trangThai === 'DA_XAC_NHAN' &&
               d.trangThaiThanhToan === 'DANG_GIU' &&
               Number(d.tongTien || 0) > 0 &&
-              trongCuaSo24h;
+              trongHanKhieuNai;
             const choMoKhieuNai =
               d.trangThai === 'DA_XAC_NHAN' &&
               d.trangThaiThanhToan === 'DANG_GIU' &&
@@ -2250,13 +2251,18 @@
                     coTheKhieuNai
                       ? `<button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-mo-khieu-nai-hs" data-don-id="${d.id}" style="color: #b91c1c; border-color: #fecaca; font-weight: 700">Khiếu nại</button>`
                       : choMoKhieuNai
-                        ? `<button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn" disabled title="Nút Khiếu nại chỉ mở khi buổi học đã bắt đầu (trong vòng 24 giờ sau khi kết thúc). Trước giờ học bạn có thể bấm Hủy lịch để hoàn 100%." style="opacity: 0.55; cursor: not-allowed">Khiếu nại</button>`
+                        ? `<button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn" disabled title="Nút Khiếu nại chỉ mở khi buổi học đã bắt đầu (trong vòng ${thamSo.soGioGiaiNganVaKhieuNai} giờ sau khi kết thúc). Trước giờ học bạn có thể bấm Hủy lịch để hoàn 100%." style="opacity: 0.55; cursor: not-allowed">Khiếu nại</button>`
                         : ''
                   }
                   <button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-nhan-tin-don-hs" data-gs-id="${d.giaSuId}">Nhắn tin</button>
                   <a class="btn btn-ghost btn-sm lesson-secondary-btn" href="/pages/ho-so-gia-su.html?id=${d.giaSuId}">Hồ sơ</a>
                   ${
-                    !d.deXuatDoiLich && (d.trangThai === 'CHO_XAC_NHAN' || d.trangThai === 'DA_XAC_NHAN') && new Date(d.batDauLuc).getTime() - Date.now() > 12 * 3600 * 1000
+                    ['DANG_GIU', 'DA_GIAI_NGAN', 'DA_HOAN'].includes(d.trangThaiThanhToan)
+                      ? `<a class="btn btn-ghost btn-sm lesson-secondary-btn" href="/pages/hoa-don.html?don=${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Hóa đơn</a>`
+                      : ''
+                  }
+                  ${
+                    !d.deXuatDoiLich && thamSo.soLanDoiLichToiDa > 0 && (d.trangThai === 'CHO_XAC_NHAN' || d.trangThai === 'DA_XAC_NHAN') && new Date(d.batDauLuc).getTime() - Date.now() > thamSo.soGioDoiLichToiThieu * 3600 * 1000
                       ? `<button type="button" class="btn btn-secondary btn-sm lesson-secondary-btn btn-doi-lich-don-hs" data-don-id="${d.id}">Đổi giờ</button>`
                       : ''
                   }

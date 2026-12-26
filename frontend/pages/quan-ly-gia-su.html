@@ -1217,7 +1217,7 @@
                 </div>
                 <div class="form-group">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem">
-                    <label class="form-label" for="inp-so-tien-rut" style="margin: 0">Số tiền muốn rút (₫ · tối thiểu 100.000 ₫) *</label>
+                    <label class="form-label" for="inp-so-tien-rut" style="margin: 0">Số tiền muốn rút (₫ · tối thiểu <span id="nhan-rut-toi-thieu">100.000 ₫</span>) *</label>
                     <button type="button" id="btn-rut-toi-da" class="btn btn-ghost btn-sm" style="padding: 0.15rem 0.5rem; font-size: 0.75rem; font-weight: 700; color: #2563eb">
                       Rút tối đa
                     </button>
@@ -1413,6 +1413,8 @@
         moTrangDangNhap,
       } from '/assets/js/giao-dien.js';
       import { kiemTraNoiDungNguoiDungNhap } from '/assets/js/kiem-tra-noi-dung-ui.js';
+      import { ganNutBaoCaoDanhGia } from '/assets/js/bao-cao-danh-gia.js';
+      import { choThamSo, thamSo } from '/assets/js/tham-so.js';
       import { hienToast, nhapLyDoModal, xacNhanHanhDong } from '/assets/js/thong-bao-ui.js';
       import {
         layNhanDanhMucKhieuNai,
@@ -1791,7 +1793,11 @@
         chuyenTab(tabParam);
       }
 
-      const user = await dongBoNguoiDungTuApi();
+      const [user] = await Promise.all([dongBoNguoiDungTuApi(), choThamSo]);
+      document.getElementById('nhan-rut-toi-thieu').textContent = dinhDangTienVnd(thamSo.soTienRutToiThieu);
+      document.querySelectorAll('.btn-chon-nhanh-rut').forEach((nut) => {
+        nut.hidden = Number(nut.dataset.tien) < thamSo.soTienRutToiThieu;
+      });
       if (user?.email) {
         const elPopGsEmail = document.getElementById('pop-gs-email');
         if (elPopGsEmail) elPopGsEmail.textContent = user.email;
@@ -2427,10 +2433,11 @@
                     ${don.trangThai === 'DA_XAC_NHAN' && !daKetThuc ? `
                       <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; padding-top: 0.35rem; border-top: 1px dashed #dbeafe">
                         ${laOnline ? `<a href="/pages/phong-hoc.html?donId=${encodeURIComponent(don.id)}" class="btn btn-tutor-blue btn-sm" style="height: 32px; font-size: 0.78rem">Mở phòng học</a>` : ''}
-                        ${!don.deXuatDoiLich && parseUtcMs(don.batDauLuc) - nowMs > 12 * 3600 * 1000 ? `<button type="button" class="btn btn-secondary btn-sm btn-doi-lich-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Đổi giờ dạy</button>` : ''}
+                        ${!don.deXuatDoiLich && thamSo.soLanDoiLichToiDa > 0 && parseUtcMs(don.batDauLuc) - nowMs > thamSo.soGioDoiLichToiThieu * 3600 * 1000 ? `<button type="button" class="btn btn-secondary btn-sm btn-doi-lich-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Đổi giờ dạy</button>` : ''}
                         ${parseUtcMs(don.batDauLuc) > nowMs ? `<button type="button" class="btn btn-danger btn-sm btn-huy-don-gs" data-don-id="${don.id}" style="height: 32px; font-size: 0.78rem">Hủy buổi dạy</button>` : ''}
                       </div>
                     ` : ''}
+                    ${['DANG_GIU', 'DA_GIAI_NGAN', 'DA_HOAN'].includes(don.trangThaiThanhToan) ? `<div><a class="btn btn-ghost btn-sm" href="/pages/hoa-don.html?don=${encodeURIComponent(don.id)}" target="_blank" rel="noopener" style="height: 30px; font-size: 0.76rem">Hóa đơn</a></div>` : ''}
                     ${htmlDeXuatDoiLich(don, don.doiTacId, don.tenDoiTac)}
                     ${don.trangThai === 'TRANH_CHAP' ? (() => {
                       const knDon = dsKhieuNaiGiaSu.find((k) => k.donDatLichId === don.id || k.maDon === don.maDon);
@@ -3408,7 +3415,7 @@
         document.getElementById('rut-ngan-hang-nhan').textContent = nh
           ? `${nh.tenNganHang} (${nh.soTaiKhoanChe}) · ${nh.chuTaiKhoan}`
           : 'Chưa thiết lập';
-        if (inpSoTienRut) inpSoTienRut.value = khaDung >= 100000 ? dinhDangSoNgan(Math.min(khaDung, 200000)) : '';
+        if (inpSoTienRut) inpSoTienRut.value = khaDung >= thamSo.soTienRutToiThieu ? dinhDangSoNgan(Math.min(khaDung, Math.max(200000, thamSo.soTienRutToiThieu))) : '';
         if (inpMatKhauRut) inpMatKhauRut.value = '';
         if (errSoTienRut) errSoTienRut.textContent = '';
         if (errMatKhauRut) errMatKhauRut.textContent = '';
@@ -3434,8 +3441,8 @@
         const khaDung = Number(tongQuanViHienTai?.soDuKhaDung ?? 0);
 
         let hopLe = true;
-        if (soTien < 100000) {
-          if (errSoTienRut) errSoTienRut.textContent = 'Số tiền rút tối thiểu là 100.000 ₫.';
+        if (soTien < thamSo.soTienRutToiThieu) {
+          if (errSoTienRut) errSoTienRut.textContent = `Số tiền rút tối thiểu là ${dinhDangTienVnd(thamSo.soTienRutToiThieu)}.`;
           hopLe = false;
         } else if (soTien > khaDung) {
           if (errSoTienRut) errSoTienRut.textContent = `Số tiền rút vượt quá số dư khả dụng (${dinhDangTienVnd(khaDung)}).`;
@@ -4308,6 +4315,13 @@
                         ? `<button type="button" class="btn btn-primary btn-sm btn-phan-hoi-dg-gs" data-id="${dg.id}" data-hs="${escapeHtml(dg.tenHocSinh)}">Phản hồi đánh giá</button>`
                         : ''
                     }
+                    ${
+                      dg.biAn
+                        ? ''
+                        : dg.daBaoCao
+                          ? '<span class="badge badge-neutral">Đã báo cáo</span>'
+                          : `<button type="button" class="btn btn-ghost btn-sm btn-bao-cao-dg" data-id="${dg.id}">Báo cáo vi phạm</button>`
+                    }
                   </div>
                   <p style="margin: 0.65rem 0 0; font-size: 0.87rem; color: #1e293b; line-height: 1.55">${escapeHtml(dg.binhLuan)}</p>
                   ${
@@ -4326,6 +4340,8 @@
               `;
             })
             .join('');
+
+          ganNutBaoCaoDanhGia(elList, () => taiDsDanhGiaGiaSu(trang));
 
           elList.querySelectorAll('.btn-phan-hoi-dg-gs').forEach((btn) => {
             btn.addEventListener('click', async () => {

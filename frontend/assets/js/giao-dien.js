@@ -1067,3 +1067,13 @@ export function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+// Trang bắt buộc đăng nhập mà phiên bị thu hồi (hết hạn, tài khoản bị khóa) thì về trang đăng nhập, không đứng ở khung trống
+if (/hoc-sinh-tong-quan|quan-ly-gia-su|quan-tri|hoi-thoai|ho-so-tai-khoan|phong-hoc|hoa-don/.test(window.location.pathname)) {
+  window.addEventListener('tutorhub:het-phien-dang-nhap', () => moTrangDangNhap(), { once: true });
+}
+
+// Trợ lý hỏi đáp có ở mọi trang dành cho người học và gia sư, trừ nơi nó che mất nội dung chính
+if (!/phong-hoc|quan-tri|hoi-thoai|hoa-don|xac-thuc-email/.test(window.location.pathname)) {
+  import('./tro-ly.js').then((m) => m.ganTroLy()).catch(() => {});
+}

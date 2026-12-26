@@ -210,6 +210,16 @@ builder.Services.AddRateLimiter(options =>
 
         var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
+        if (path.StartsWith("/api/chatbot/", StringComparison.OrdinalIgnoreCase))
+        {
+            return RateLimitPartition.GetFixedWindowLimiter($"chatbot:{ip}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+        }
+
         // Giới hạn nghiêm ngặt hơn cho nhóm endpoint xác thực chống brute-force / credential stuffing
         if (path.StartsWith("/api/xac-thuc/", StringComparison.OrdinalIgnoreCase))
         {
@@ -281,6 +291,19 @@ if (app.Environment.IsDevelopment() || autoMigrateOnStartup || autoSeedOnStartup
     catch (Exception ex)
     {
         app.Logger.LogWarning(ex, "Bỏ qua khởi tạo/seed CSDL tự động khi khởi động.");
+    }
+}
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+{
+    using var scope = app.Services.CreateScope();
+    try
+    {
+        await scope.ServiceProvider.GetRequiredService<IVanHanhService>().NapThamSoAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Chưa đọc được tham số hệ thống trong CSDL, tạm dùng giá trị mặc định.");
     }
 }
 

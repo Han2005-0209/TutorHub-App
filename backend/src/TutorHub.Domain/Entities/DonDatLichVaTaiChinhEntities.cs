@@ -191,6 +191,8 @@ public sealed class DanhGia : ThucTheGoc
     /// </summary>
     public bool BiAn => NguoiKiemDuyetId.HasValue;
 
+    public ICollection<BaoCaoDanhGia> DsBaoCao { get; set; } = new List<BaoCaoDanhGia>();
+
     public DateTime TaoLuc { get; set; } = DateTime.UtcNow;
 }
 

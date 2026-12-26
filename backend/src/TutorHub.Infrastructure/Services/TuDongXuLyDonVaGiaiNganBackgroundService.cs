@@ -44,6 +44,7 @@ public sealed class TuDongXuLyDonVaGiaiNganBackgroundService : BackgroundService
             try
             {
                 using var scope = _scopeFactory.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<IVanHanhService>().NapThamSoAsync(stoppingToken);
                 var taiChinh = scope.ServiceProvider.GetRequiredService<IViVaTaiChinhService>();
                 var kq = await taiChinh.ChayChuKyTuDongXuLyDonVaGiaiNganAsync(null, stoppingToken);
 
